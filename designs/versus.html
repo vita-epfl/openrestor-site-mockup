@@ -82,15 +82,7 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;over
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
-  <nav class="nav" aria-label="OpenRestor">
-    <a href="versus.html" data-nav="arena">Arena</a>
-    <a href="leaderboard.html">Leaderboard</a>
-    <a href="bench.html" data-nav="spar">My bench</a>
-  </nav>
-  <div class="top-right" id="topRight"></div>
-</header>
+<header id="top"></header>
 <main class="stage" id="stage"></main>
 <section class="target" id="target" aria-label="Target audio">
   <button type="button" class="tbtn" id="targetBtn" aria-pressed="false">
@@ -137,6 +129,7 @@ if (Q.get('blind') === '1') S.blindMe = true;
 const setup = ws.setup;
 for (const k of ['target', 'tie', 'bad', 'listen']) if (Q.get(k) === '0') setup[k] = false;
 
+OR.top('arena');
 const stage = $('#stage'), band = $('#band');
 const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
 const COLOR = { a: '#de5417', b: '#3857d6', you: '#1d745f' };
@@ -261,11 +254,11 @@ function paintGate() {
 }
 
 function renderTop() {
-  $$('.nav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === S.mode));
+  $$('.nav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === (S.mode === 'spar' ? 'workspace' : 'arena')));
   const el = $('#topRight');
   if (S.mode === 'arena') { el.innerHTML = `<span class="chip">${esc(S.round.clip.track)}</span><span class="chip">${esc(S.round.clip.degradation)}</span>`; return; }
   const at = STAGES.findIndex(s => s.id === ws.stage);
-  el.innerHTML = `<ol class="life" aria-label="Visibility of Harmonia v2.1">${STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${s.hint}"><i></i>${s.label}</li>`).join('')}</ol>
+  el.innerHTML = `<ol class="life" aria-label="Visibility of this version">${STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${s.hint}"><i></i>${s.label}</li>`).join('')}</ol>
     ${ws.stage === 'published' ? '' : `<button type="button" class="btn" id="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button><button type="button" class="btn solid" id="publish">Publish</button>`}`;
 }
 

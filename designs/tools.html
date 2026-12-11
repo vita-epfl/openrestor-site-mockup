@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · API &amp; tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* API & tools: automate the private half of the workflow from your own machine. */
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+.keys{margin:0;padding:0;list-style:none;display:grid}
+.keys li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.keys code{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="sub"></div>
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Developers</p><h1>API &amp; tools</h1><p>Automate private experiment creation from your local workflow.</p></div>
+  </div>
+  <div class="cols">
+    <section class="panel" aria-labelledby="apiTitle">
+      <h2 id="apiTitle">Private workspace API</h2>
+      <p>A scoped API key can create private model cards, upload metrics and audio, and check validation status.</p>
+      <pre class="code">openrestor evaluate --model ./my-model
+openrestor upload --card harmonia --version v2.1</pre>
+      <p class="fineprint">Illustrative commands only. The API and CLI are not implemented in this preview. The existing audio restoration template uses a container-based workflow that will need updating for local evaluation and uploads.</p>
+      <div class="acts"><button type="button" class="next dark" id="gen">Generate API key</button><button type="button" class="btn" id="template">Audio restoration template ↗</button></div>
+      <ul class="keys" id="keys"></ul>
+    </section>
+    <section class="panel" aria-labelledby="humanTitle">
+      <h2 id="humanTitle">Human-controlled actions</h2>
+      <p>Publishing a result and creating or closing a listening study stay manual, in the account interface. A key cannot do them.</p>
+      <p>Keys should be scoped, revocable and stored securely.</p>
+      <div class="acts"><a class="btn" href="workspace.html">Model cards</a><a class="btn" href="studies.html">Listening studies</a></div>
+    </section>
+  </div>
+</main>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { esc, toast, $ } = OR;
+OR.requireUser();
+OR.top('workspace'); OR.sub('tools');
+// Keys here are labels for the preview. No secret is generated, shown or stored.
+const keys = [];
+function render() {
+  $('#keys').innerHTML = keys.map((k, i) => `<li><span><code>${esc(k.label)}</code> · cards and uploads · created today</span><button type="button" class="btn" data-revoke="${i}">Revoke</button></li>`).join('');
+}
+$('#gen').addEventListener('click', () => {
+  keys.push({ label: `preview-key-${keys.length + 1}` });
+  render(); toast('A real key would be shown once here. Preview only: no key was generated.');
+});
+$('#template').addEventListener('click', () => toast('The template repository would open here. Illustrative link.'));
+$('#keys').addEventListener('click', e => { const b = e.target.closest('[data-revoke]'); if (b) { keys.splice(Number(b.dataset.revoke), 1); render(); } });
+</script>
+</body>
+</html>

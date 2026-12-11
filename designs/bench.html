@@ -13,13 +13,19 @@
 /* Bench: the private page for a model you uploaded. Same vocabulary as the arena, with names and numbers showing.
    Four pads (yours and three others), plus the noisy input and the target audio. One player plays whichever you pick:
    switching is the comparison. The spectrogram, when open, is always the one you are hearing. */
-body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;overflow:hidden}
+body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;overflow:hidden}
 .stage{grid-template-columns:repeat(4,minmax(0,1fr))}
 .listen{gap:3px}
 .listen b{font-size:clamp(24px,min(15cqh,19cqw),70px)}
 .listen>small{font:600 11px/1.2 var(--body);opacity:.78;margin-bottom:5px}
 .name{font-size:clamp(18px,min(5.6cqh,11cqw),32px)}
 .tbtn{flex-basis:440px}
+.blank{grid-column:1/-1;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center;padding:24px;background:color-mix(in oklab,var(--bg) 34%,var(--paper));color:var(--tone)}
+.blank .kicker{color:var(--strong);opacity:1}
+.blank h1{margin:0;font:800 clamp(26px,4.4vw,48px)/1 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.blank p{margin:0;max-width:52ch}
+.blank .next{margin-top:10px;padding:14px 22px;font-size:15px}
+.noresults .target,.noresults .player{display:none}
 .band{grid-template-columns:auto minmax(0,1fr) auto}
 .band-left .col{display:grid;gap:2px}.band-left small{color:#a39b8f;font-size:11.5px}
 
@@ -43,15 +49,8 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;over
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
-  <nav class="nav" aria-label="OpenRestor">
-    <a href="versus.html">Arena</a>
-    <a href="leaderboard.html">Leaderboard</a>
-    <a href="bench.html" aria-current="page">My bench</a>
-  </nav>
-  <div class="top-right" id="topRight"></div>
-</header>
+<header id="top"></header>
+<div id="sub"></div>
 <main class="stage" id="stage"></main>
 <section class="target" aria-label="Input and target">
   <button type="button" class="tbtn" data-src="degraded" aria-pressed="false">
@@ -97,6 +96,11 @@ const WARM = lut([[0, [29, 26, 23]], [0.42, [86, 38, 22]], [0.7, [222, 84, 23]],
 const S = { clip: 0, last: 'you', rival: 'sonic', spec: false, note: null, peekAt: 0 };
 const Q = new URLSearchParams(location.search);
 if (Q.has('clip')) S.clip = clamp(Number(Q.get('clip')) || 0, 0, clips.length - 1);
+// The bench is the page of one model card, inside the private workspace.
+OR.requireUser();
+if (!ws.cards.length) location.replace('workspace.html');
+OR.useCard(Q.get('card') || ws.card);
+OR.top('workspace');
 
 const stage = $('#stage'), band = $('#band'), tl = $('#timeline');
 const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
@@ -126,23 +130,51 @@ function padHTML(id) {
     </div>
   </section>`;
 }
-function renderStage() { stage.innerHTML = MODELS.map(padHTML).join(''); }
+// A card with no upload has nothing to hear yet: say so, and offer the upload.
+const hasResults = () => ws.current().files >= 100;
+function renderStage() {
+  const ok = hasResults(), c = ws.current();
+  document.body.classList.toggle('noresults', !ok);
+  stage.innerHTML = ok ? MODELS.map(padHTML).join('') : `<section class="blank" data-tone="you">
+    <p class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</p>
+    <h1>No results for ${esc(c.name)} ${esc(c.ver)} yet</h1>
+    <p>Run the model on your machine, then upload the metrics file and one restored output per test item. They stay private.</p>
+    <button type="button" class="next dark" data-do="upload">↑ Upload results</button>
+  </section>`;
+}
 
 // Where your model stands across the whole set, and the way into a blind judgement.
 function renderBand() {
   const you = sys('you');
+  if (!hasResults()) {
+    band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>No results uploaded yet</small></div></div>
+      <div class="band-mid"><small>Metrics and audio appear once the results are uploaded and validated.</small></div>
+      <div class="band-right"><a class="next" href="datasets.html">Get the datasets</a></div>`;
+    return;
+  }
   const pill = m => `<span class="pill"><small>${METRICS[m].label} · mean</small><b>${showMetric(mean('you', m), m)} ${METRICS[m].unit}</b><i>${ord(ranks(MODELS, m).you)} of ${MODELS.length}</i></span>`;
   const t = Object.values(ws.tally).reduce((a, x) => ({ win: a.win + x.win, loss: a.loss + x.loss }), { win: 0, loss: 0 });
-  band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>Validation set · ${clips.length} clips</small></div></div>
+  band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>${(c => c.files >= 100 ? `Restored test set 100 / 100 · metrics ${c.metrics ? 'validated' : 'missing'}` : 'No results uploaded yet')(ws.current())}</small></div></div>
     <div class="band-mid">${pill('sisdr')}${pill('lmd')}<span class="pill"><small>Your blind picks</small><b>${t.win} – ${t.loss}</b><i>for yours</i></span></div>
     <div class="band-right"><a class="next" id="judge" href="versus.html?mode=spar&blind=1&clip=${S.clip}&vs=${S.rival}${OR.setupQuery()}">Judge blind vs ${esc(sys(S.rival).name)}<kbd>J</kbd></a></div>`;
 }
 
+// Top bar: who can see this version. Second row: the card's own actions.
 function renderTop() {
-  const at = STAGES.findIndex(s => s.id === ws.stage);
-  $('#topRight').innerHTML = `<ol class="life" aria-label="Visibility of Harmonia v2.1">${STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${s.hint}"><i></i>${s.label}</li>`).join('')}</ol>
-    ${ws.stage === 'published' ? '<a class="btn" href="leaderboard.html">See it on the leaderboard</a>' : `<button type="button" class="btn" id="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button><button type="button" class="btn solid" id="publish">Publish</button>`}`;
+  const at = STAGES.findIndex(x => x.id === ws.stage), c = ws.current();
+  $('#topRight').innerHTML = `<ol class="life" aria-label="Visibility of this version">${STAGES.map((x, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${x.hint}"><i></i>${x.label}</li>`).join('')}</ol>`;
+  OR.sub('cards', `<span class="chip">${esc(c.name)} ${esc(c.ver)} · ${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span>
+    <button type="button" class="btn" data-do="card">Card details</button><button type="button" class="btn" data-do="upload">Upload results</button><button type="button" class="btn" data-do="link">Share result</button>
+    <button type="button" class="btn" data-do="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button>${ws.stage === 'published' ? '<a class="btn solid" href="leaderboard.html">On the leaderboard →</a>' : '<button type="button" class="btn solid" data-do="publish">Publish</button>'}`);
 }
+const DO = {
+  card: () => OR.openCard(), upload: () => OR.openUpload(), share: () => OR.openShare(), publish: () => OR.openPublish(),
+  link: () => {
+    const c = ws.current();
+    ws.links.push({ label: `${c.name} ${c.ver}` }); ws.emit();
+    OR.openLink('Share this result', 'Anyone with this link could access the shared audio and metrics.', 'https://openrestor.example/share/example-only', 'Illustrative link. A real one would be revocable (Account → Shared links) and limited to this result.');
+  },
+};
 
 function renderDock() {
   const c = clip();
@@ -204,6 +236,7 @@ function tick(t) {
 
 // Picking a source swaps what the player plays, at the same moment in the music.
 function listen(id) {
+  if (!hasResults()) return;
   if (id === 'reference' || id === 'degraded') S.peekAt = performance.now();
   deck.setActive(id);
   if (!deck.playing) deck.play();
@@ -226,13 +259,13 @@ deck.on('time', tick).on('state', sync)
   .on('error', () => toast('The browser blocked playback. Press play again.'));
 ws.on(() => { renderTop(); renderStage(); renderBand(); sync(); });
 
-stage.addEventListener('click', e => { const half = e.target.closest('.half'); if (half) listen(half.dataset.id); });
+stage.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]'); if (b) return DO[b.dataset.do]();
+  const half = e.target.closest('.half'); if (half) listen(half.dataset.id);
+});
 $('.target').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (b) peek(b.dataset.src); });
 $('#play').addEventListener('click', () => deck.toggle());
-$('.top').addEventListener('click', e => {
-  if (e.target.closest('#share')) OR.openShare();
-  else if (e.target.closest('#publish')) OR.openPublish();
-});
+$('#sub').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](); });
 $('.dock').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-step]')) return step(Number(t.closest('[data-step]').dataset.step));
@@ -263,10 +296,10 @@ tl.addEventListener('pointerup', e => {
 
 const rep = fn => Object.assign(fn, { repeat: true });
 OR.keys({
-  ' ': () => deck.toggle(),
+  ' ': () => hasResults() && deck.toggle(),
   1: () => listen('you'), 2: () => listen('sonic'), 3: () => listen('bloom'), 4: () => listen('lp'),
   d: () => listen('degraded'), r: () => listen('reference'), t: () => listen('reference'),
-  s: () => setSpec(!S.spec), l: () => deck.setLoop(0, 0), j: () => { location.href = $('#judge').href; },
+  s: () => setSpec(!S.spec), l: () => deck.setLoop(0, 0), j: () => { const a = $('#judge'); if (a) location.href = a.href; },
   ArrowLeft: rep(() => deck.nudge(-2)), ArrowRight: rep(() => deck.nudge(2)),
   ArrowUp: () => step(-1), ArrowDown: () => step(1),
 });

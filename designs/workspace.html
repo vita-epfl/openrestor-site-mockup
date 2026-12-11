@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Model cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Workspace home: your model cards. One card per model version; opening one goes to its bench. */
+.row{grid-template-columns:56px minmax(160px,1.6fr) repeat(3,minmax(88px,.6fr)) 104px 64px}
+.act{margin:0;padding:0;list-style:none;display:grid}
+.act li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.act li:first-child{border-top:0;padding-top:0}
+.act b{font-weight:700}.act span{color:var(--muted);font-size:13px}.act time{color:var(--muted);font-size:12px;grid-row:1/3;grid-column:2;align-self:center}
+@media (max-width:860px){
+  .row{grid-template-columns:46px minmax(0,1fr) auto;gap:10px 12px}
+  .rank{width:46px;height:46px;font-size:20px}
+  .row .num,.row .state{display:none}
+}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="sub"></div>
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Private workspace</p><h1>Model cards</h1><p>One card per model version: its metrics, its restored test set, and who can see it.</p></div>
+    <button type="button" class="next dark" id="create">＋ Create model card</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="filters">
+    <div class="seg" id="status" role="group" aria-label="Status">
+      <button type="button" data-status="" aria-pressed="true">All</button>
+      <button type="button" data-status="private" aria-pressed="false">Private</button>
+      <button type="button" data-status="published" aria-pressed="false">Published</button>
+    </div>
+    <input type="search" id="q" placeholder="Search your models" aria-label="Search your models">
+    <select id="track" aria-label="Track"></select>
+    <select id="cls" aria-label="Degradation class"></select>
+  </div>
+  <ol class="rows" id="rows"></ol>
+  <p class="fineprint">Private cards and uploaded files are visible only to you unless you choose to share them.</p>
+  <section class="panel" aria-labelledby="actTitle">
+    <h2 id="actTitle">Recent activity</h2>
+    <ul class="act">
+      <li><b>Harmonia v2.1 uploaded</b><span>Metrics and 100 audio files</span><time>Today</time></li>
+      <li><b>Listening study started</b><span>Harmonia v2.0 · 12 responses</span><time>2 days ago</time></li>
+      <li><b>Result published</b><span>Harmonia v2.0</span><time>Dec 8</time></li>
+    </ul>
+  </section>
+  <div class="tiles">
+    <a class="tile" data-tone="a" href="datasets.html"><span class="kicker">01</span><strong>Get the datasets</strong><span>Choose a track and download the audio you need.</span></a>
+    <a class="tile" data-tone="n" href="tools.html"><span class="kicker">02</span><strong>Evaluate locally</strong><span>Run your model and compute the metrics on your own machine.</span></a>
+    <div class="tile" data-tone="you"><span class="kicker">03</span><strong>Explore privately</strong><span>Upload results and restored audio to a private model card.</span></div>
+    <a class="tile" data-tone="b" href="studies.html"><span class="kicker">04</span><strong>Share or publish</strong><span>Share a result, run a listening study or publish a version.</span></a>
+  </div>
+</main>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { ws, TRACKS, CLASSES, esc, $, $$ } = OR;
+OR.requireUser();
+OR.top('workspace'); OR.sub('cards');
+const F = { status: '', q: '', track: '', cls: '' };
+const LABEL = { private: 'Private', shared: 'In review', published: 'Published' };
+$('#track').innerHTML = '<option value="">All tracks</option>' + TRACKS.map(t => `<option>${esc(t)}</option>`).join('');
+$('#cls').innerHTML = '<option value="">All classes</option>' + CLASSES.map(c => `<option>${esc(c)}</option>`).join('');
+
+function render() {
+  const cards = ws.cards, names = new Set(cards.map(c => c.name));
+  const pub = cards.filter(c => c.status === 'published').length, live = ws.studies.filter(s => s.status === 'active').length;
+  $('#tiles').innerHTML = `
+    <div class="tile" data-tone="you"><span class="kicker">Model cards</span><b>${cards.length}</b><span>${names.size} model${names.size === 1 ? '' : 's'}, ${cards.length} version${cards.length === 1 ? '' : 's'}</span></div>
+    <div class="tile"><span class="kicker">Private experiments</span><b>${cards.length - pub}</b><span>Only visible to you</span></div>
+    <a class="tile" data-tone="b" href="leaderboard.html"><span class="kicker">Published results</span><b>${pub}</b><span>On the leaderboard →</span></a>
+    <a class="tile" data-tone="a" href="studies.html"><span class="kicker">Listening studies</span><b>${ws.studies.length}</b><span>${live} active →</span></a>`;
+  const q = F.q.toLowerCase();
+  const list = cards.filter(c => (!F.status || (F.status === 'published') === (c.status === 'published')) && (!q || `${c.name} ${c.ver}`.toLowerCase().includes(q)) && (!F.track || c.track === F.track) && (!F.cls || c.cls === F.cls));
+  $('#rows').innerHTML = list.length ? list.map(c => `<li><a class="row" data-tone="you" href="bench.html?card=${encodeURIComponent(c.id)}">
+    <span class="rank" aria-hidden="true">${esc(c.name[0].toUpperCase())}</span>
+    <span class="id"><span class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span><strong>${esc(c.name)}<small>${esc(c.ver)}</small></strong></span>
+    <span class="num"><small>Restored test set</small><b>${c.files >= 100 ? '100 / 100' : (c.files || 0) + ' / 100'}</b></span>
+    <span class="num"><small>Metrics file</small><b>${c.metrics ? 'Validated' : 'Missing'}</b></span>
+    <span class="num"><small>Updated</small><b>${esc(c.date)}</b></span>
+    <span class="tag">${LABEL[c.status]}</span>
+    <span class="state">Open →</span>
+  </a></li>`).join('') : '<li><p class="empty">No model cards match these filters.</p></li>';
+}
+$('#status').addEventListener('click', e => {
+  const b = e.target.closest('[data-status]'); if (!b) return;
+  F.status = b.dataset.status; $$('#status button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render();
+});
+$('#q').addEventListener('input', e => { F.q = e.target.value; render(); });
+$('#track').addEventListener('change', e => { F.track = e.target.value; render(); });
+$('#cls').addEventListener('change', e => { F.cls = e.target.value; render(); });
+// A new card opens on its bench, where its results can be heard, shared and published.
+$('#create').addEventListener('click', () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }));
+ws.on(render);
+render();
+</script>
+</body>
+</html>

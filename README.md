@@ -8,19 +8,30 @@ The model card’s **Restored audio** tab includes three credited CC BY Free Mus
 
 ## Reworked app (`designs/`)
 
-`designs/` holds a simpler version of the app, separate from the mockup above. Every page uses the same look (`designs/app.css`) and the same parts: tinted pads choose what to hear, one common player plays it and names it, a dark band holds the decision or the summary.
+`designs/` holds the same app as the mockup above, with the same features, in one simpler look. Every page uses `designs/app.css` and `designs/core.js`: one top bar (Arena, Leaderboard, Datasets, Workspace), tinted pads that choose what to hear, one common player that plays it and names it, and a dark band for the decision or the summary.
 
-- `designs/index.html`: home.
-- `designs/versus.html`: the arena, and the page every review link opens. Blind A/B. The A and B pads only choose what the player plays; the vote buttons are in the dark band. An optional "Target audio" button (the clean original) sits under A and B.
-- `designs/leaderboard.html`: published models ranked by blind preference. A row is also a pad: click it to hear that model.
-- `designs/bench.html`: the private page after uploading a model. Four pads (yours and three others) plus the noisy input and the target audio, all on one player; switching pad is the comparison. "Spectrogram" grows the timeline into the spectrogram of whatever is playing. Reviewer notes are pins on the timeline. "Judge blind" opens the arena on your model against the last rival you listened to.
+Public pages:
+
+- `designs/index.html`: home, how it works, about.
+- `designs/versus.html`: the arena, and the page every study or review link opens. Blind A/B. The A and B pads only choose what the player plays; the vote buttons are in the dark band. An optional "Target audio" button (the clean original) sits under A and B.
+- `designs/leaderboard.html`: published models ranked by blind preference, with search, a track filter and "Latest version only". A row is also a pad: click it to hear that model. Models without enough votes show "Pending".
+- `designs/datasets.html`: the three datasets, the four tracks and the 19 degradation classes.
+- `designs/signin.html`: sign in or create an account. Preview only: the password is never read or stored.
+
+Workspace pages (they send you to sign in first):
+
+- `designs/workspace.html`: model cards with counts, filters (status, search, track, class) and "Create model card" (name, version, track, class, metrics file, restored test set).
+- `designs/bench.html?card=<id>`: one model card. Before an upload it asks for the results. After it, four pads (yours and three others) plus the noisy input and the target audio, all on one player; switching pad is the comparison. "Spectrogram" grows the timeline into the spectrogram of whatever is playing. Reviewer notes are pins on the timeline. The row under the top bar holds Card details, Upload results, Share result, Share for review and Publish (source code required, weights and paper optional).
+- `designs/studies.html`: listening studies: create, share the link, open as a listener, close.
+- `designs/tools.html`: API and CLI, API keys, what stays manual.
+- `designs/account.html`: profile, password, shared links (revoke), unpublish, delete data, delete account, sign out.
 
 Rules the blind view follows:
 
 - Nothing on screen is drawn from the audio, and no names, metrics, ratings or listener splits are shown, until the session is finished.
-- The comparison setup has four independent switches: target audio, "It's a tie", "Both are bad", and a short listen before voting (3 seconds of A and of B). With the first three off, listeners get A and B and must choose. The setup is in the Setup button and in the Share for review dialog, and `versus.html` accepts it as `?target=0&tie=0&bad=0&listen=0`.
+- The comparison setup has four independent switches: target audio, "It's a tie", "Both are bad", and a short listen before voting (3 seconds of A and of B). With the first three off, listeners get A and B and must choose. The setup is chosen when creating a study or sharing for review, and `versus.html` accepts it as `?target=0&tie=0&bad=0&listen=0`.
 
-Sharing, publishing and your own blind picks are kept for the browser tab (`sessionStorage`), so publishing on the bench adds your model to the leaderboard.
+The account, model cards, studies, links and your own blind picks are kept for the browser tab only (`sessionStorage`), so creating a card, uploading and publishing carry from page to page and a published card appears on the leaderboard. Nothing is sent anywhere.
 
 They load `designs/data.js` and `designs/core.js` as scripts, so serve the folder over HTTP rather than opening the files directly:
 

@@ -10,28 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-/* Leaderboard: the public ranking. One row per published model, ordered by blind preference.
+/* Leaderboard: the public ranking. One row per published model version, ordered by blind preference.
    A row is also a pad: click it and the common player plays that model. */
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:hidden}
-.board{overflow:auto;padding:clamp(18px,4vh,40px) clamp(18px,4vw,56px);display:grid;gap:20px;align-content:start}
-.board header .kicker{color:var(--muted)}
-.board h1{margin:6px 0;font:800 clamp(28px,5vh,46px)/1.02 var(--display);letter-spacing:-.035em}
-.board header p:last-child{margin:0;color:var(--muted);max-width:68ch}
-.rows{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.row{display:grid;grid-template-columns:56px minmax(150px,1.5fr) repeat(4,minmax(74px,.55fr)) 112px;align-items:center;gap:16px;width:100%;border:0;text-align:left;padding:12px 18px 12px 12px;border-radius:24px;background:color-mix(in oklab,var(--bg) 34%,var(--paper));color:var(--tone);transition:background .25s}
-.row.on{background:var(--bg)}
-.rank{width:56px;height:56px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:800 25px/1 var(--display);color:var(--strong);transition:box-shadow .25s}
-.row.on .rank{box-shadow:0 0 0 5px var(--strong)}
-.id{display:grid;gap:2px;min-width:0}
-.id strong{font:800 22px/1.1 var(--display);letter-spacing:-.03em}
-.id strong small{font:600 12px var(--body);letter-spacing:0;opacity:.7;margin-left:5px}
-.id .kicker{font-size:10.5px}
-.num{display:grid;gap:1px;font-variant-numeric:tabular-nums}
-.num small{font-size:10.5px;font-weight:600;opacity:.78}
-.num b{font:800 19px/1.1 var(--display);letter-spacing:-.02em}
-.num.lead b{font-size:27px;color:var(--strong)}
-.state{justify-self:end;font:700 10.5px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.mine{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:24px;border:2px dashed var(--line);color:var(--muted)}
+.board{overflow:auto}
+.row{grid-template-columns:56px minmax(170px,1.5fr) repeat(4,minmax(78px,.55fr)) 128px}
+.row[disabled]{cursor:default}
+.mine{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0;padding:14px 18px;border-radius:24px;border:2px dashed var(--line);color:var(--muted)}
 .mine b{color:var(--ink)}
 @media (max-width:860px){
   body{overflow:auto;height:auto;min-height:100%}
@@ -42,24 +27,22 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
-  <nav class="nav" aria-label="OpenRestor">
-    <a href="versus.html">Arena</a>
-    <a href="leaderboard.html" aria-current="page">Leaderboard</a>
-    <a href="bench.html">My bench</a>
-  </nav>
-  <div class="top-right"><span class="chip">Synthetic Simple Blind</span><span class="chip">Noise</span><span class="chip ghost" title="Model names, ratings, votes and reviewers are fictional. The audio and metrics are real: FFmpeg DSP stand-ins on CC BY excerpts.">Preview data</span></div>
-</header>
-<main class="board">
-  <header>
-    <p class="kicker">Music restoration · denoising track</p>
-    <h1>Leaderboard</h1>
-    <p>Ranked by blind listening: people hear two restorations without names and pick one. The metrics are there for reference. Click a model to hear it.</p>
-  </header>
+<header id="top"></header>
+<div class="board">
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Public community</p><h1>Leaderboard</h1><p>Ranked by blind listening: people hear two restorations without names and pick one. The metrics are there for reference. Click a model to hear it.</p></div>
+  </div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search models" aria-label="Search models">
+    <select id="track" aria-label="Track"></select>
+    <button type="button" class="tool" id="latest" aria-pressed="true">Latest version only</button>
+  </div>
   <ol class="rows" id="rows"></ol>
   <div id="mine"></div>
+  <p class="fineprint">Metrics are submitted by participants and are self-reported unless independently verified. A preference score appears only after enough comparisons from distinct listeners; exact thresholds remain to be decided. Results shown here are fictional.</p>
 </main>
+</div>
 <section class="player" id="player" aria-label="Player">
   <button type="button" class="play" id="play" aria-label="Play"></button>
   <div class="nowp" id="nowp" aria-live="polite"></div>
@@ -76,6 +59,7 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:
   <span class="clip" id="clip"></span>
   <span class="hint"><b>Space</b> play · <b>↑↓</b> model · <b>←→</b> clip</span>
   <div class="tools">
+    <span class="chip ghost" title="Model names, ratings, votes and reviewers are fictional. The audio and metrics are real: FFmpeg DSP stand-ins on CC BY excerpts.">Preview data</span>
     <button type="button" class="tool src" data-src="degraded" aria-pressed="false">Noisy input<kbd>D</kbd></button>
     <button type="button" class="tool src" data-src="reference" aria-pressed="false">Target audio<kbd>R</kbd></button>
   </div>
@@ -84,41 +68,58 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:
 <script src="core.js"></script>
 <script>
 'use strict';
-const { clips, systems, sys, Deck, sourcesFor, ws, mean, fit, drawWave, showMetric, fmt, esc, toast, clamp, $, $$ } = OR;
+const { clips, sys, Deck, sourcesFor, ws, TRACKS, mean, drawWave, showMetric, fmt, esc, toast, clamp, $, $$ } = OR;
+OR.top('leaderboard');
 const deck = new Deck();
 const TONE = { you: 'you', sonic: 'b', bloom: 'a', lp: 'n' }, COLOR = { you: '#1d745f', b: '#3857d6', a: '#de5417', n: '#7a6a55' };
-const S = { clip: 0, last: null };
+const LISTENERS = { sonic: 96, bloom: 88, lp: 104 };
+const S = { clip: 0, row: 'sonic', q: '', track: '', latest: true };
 const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
-// Only published models are ranked. Yours appears here once you publish it from the bench.
-const board = () => systems.filter(s => s.rating != null).sort((x, y) => y.rating - x.rating);
-const label = id => id === 'reference' ? 'Target audio' : id === 'degraded' ? 'Noisy input' : sys(id).name;
 const tl = $('#timeline');
+$('#track').innerHTML = '<option value="">All tracks</option>' + TRACKS.map(t => `<option>${esc(t)}</option>`).join('');
+
+// Every published version is an entry. `sys` names the audio it plays in this preview; older and other-track entries have none.
+function entries() {
+  const pub = ws.cards.filter(c => c.status === 'published');
+  const mine = pub.map(c => ({ key: c.id, sys: 'you', tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track, rating: c.votes ? c.rating : null, votes: c.votes || 0, listeners: c.listeners || 0, latest: pub.find(x => x.name === c.name) === c }));
+  const others = ['sonic', 'bloom', 'lp'].map(id => { const s = sys(id); return { key: id, sys: id, tone: TONE[id], name: s.name, ver: s.ver, team: s.team, track: 'Synthetic Simple Blind', rating: s.rating, votes: s.votes, listeners: LISTENERS[id], latest: true }; });
+  const silent = [
+    { key: 'sonic-v1-3', tone: 'b', name: 'SonicFlow', ver: 'v1.3', team: 'Acoustic Lab', track: 'Synthetic Simple Blind', rating: 1012, votes: 301, listeners: 71, latest: false, sisdr: 14.4, lmd: 4.92 },
+    { key: 'bloom-multi', tone: 'a', name: 'AudioBloom', ver: 'v0.9', team: 'Sound Research', track: 'Synthetic Multiple Blind', rating: null, votes: 8, listeners: 3, latest: true, sisdr: 11.7, lmd: 7.41 },
+  ];
+  return [...others, ...mine, ...silent].sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1));
+}
+const visible = () => { const q = S.q.toLowerCase(); return entries().filter(e => (!q || `${e.name} ${e.team}`.toLowerCase().includes(q)) && (!S.track || e.track === S.track) && (!S.latest || e.latest)); };
+const entry = key => entries().find(e => e.key === key);
+const label = id => id === 'reference' ? 'Target audio' : id === 'degraded' ? 'Noisy input' : (e => `${e.name} ${e.ver}`)(entry(S.row));
 
 function render() {
-  $('#rows').innerHTML = board().map((s, i) => `<li><button type="button" class="row" data-id="${s.id}" data-tone="${TONE[s.id]}" aria-pressed="false">
-    <span class="rank">${i + 1}</span>
-    <span class="id"><span class="kicker">${s.you ? 'Your model' : esc(s.team)}${s.provisional ? ' · provisional' : ''}</span><strong>${esc(s.name)}<small>${esc(s.ver)}</small></strong></span>
-    <span class="num lead"><small>Preference</small><b>${s.rating.toFixed(0)}</b></span>
-    <span class="num"><small>Votes</small><b>${s.votes}</b></span>
-    <span class="num"><small>SI-SDR</small><b>${showMetric(mean(s.id, 'sisdr'), 'sisdr')} dB</b></span>
-    <span class="num"><small>Log-mel</small><b>${showMetric(mean(s.id, 'lmd'), 'lmd')} dB</b></span>
-    <span class="state" data-state></span>
-  </button></li>`).join('');
-  const you = sys('you');
-  $('#mine').innerHTML = ws.stage === 'published' ? '' : `<p class="mine"><span><b>${esc(you.name)} ${esc(you.ver)}</b> is ${ws.stage === 'shared' ? 'in review' : 'private'}. It joins this table when you publish it.</span><a class="btn" href="bench.html">Open my bench</a></p>`;
+  const list = visible(), m = (e, k) => showMetric(e.sys ? mean(e.sys, k) : e[k], k);
+  $('#rows').innerHTML = list.length ? list.map((e, i) => `<li><button type="button" class="row" data-key="${esc(e.key)}" data-tone="${e.tone}" aria-pressed="false"${e.sys ? '' : ' disabled'}>
+    <span class="rank">${e.rating == null ? '–' : i + 1}</span>
+    <span class="id"><span class="kicker">${esc(e.team)} · ${esc(e.track)}</span><strong>${esc(e.name)}<small>${esc(e.ver)}</small></strong></span>
+    <span class="num lead"><small>Preference</small><b>${e.rating == null ? 'Pending' : e.rating.toFixed(0)}</b></span>
+    <span class="num"><small>Votes</small><b>${e.votes}</b><i>${e.listeners} listeners</i></span>
+    <span class="num"><small>SI-SDR</small><b>${m(e, 'sisdr')} dB</b></span>
+    <span class="num"><small>Log-mel</small><b>${m(e, 'lmd')} dB</b></span>
+    <span class="state" data-state>${e.sys ? '' : 'No audio in preview'}</span>
+  </button></li>`).join('') : '<li><p class="empty">No matching results in this preview.</p></li>';
+  const c = ws.current();
+  $('#mine').innerHTML = !c.id || c.status === 'published' ? '' : `<p class="mine"><span><b>${esc(c.name)} ${esc(c.ver)}</b> is ${c.status === 'shared' ? 'in review' : 'private'}. It joins this table when you publish it.</span><a class="btn" href="workspace.html">Open my workspace</a></p>`;
+  sync();
 }
 function show() {
-  const c = clips[S.clip], ids = [...board().map(s => s.id), 'degraded', 'reference'];
-  deck.load(sourcesFor(c, ids), deck.active || ids[0], { duration: c.duration });
+  const c = clips[S.clip];
+  deck.load(sourcesFor(c, ['you', 'sonic', 'bloom', 'lp', 'degraded', 'reference']), deck.active || 'sonic', { duration: c.duration });
   $('#clip').innerHTML = `<button type="button" class="step" data-step="-1" aria-label="Previous clip">‹</button><strong>${esc(c.title)}</strong><span>${esc(c.artist)} · <a href="${esc(c.license)}" target="_blank" rel="noopener">CC BY</a> · clip ${c.index + 1} of ${clips.length}</span><button type="button" class="step" data-step="1" aria-label="Next clip">›</button>`;
   $('#dur').textContent = fmt(c.duration);
   sync(); tick(deck.time);
 }
 function sync() {
   document.body.classList.toggle('playing', deck.playing);
-  const key = deck.active;
-  $$('.row').forEach(r => {
-    const on = r.dataset.id === key;
+  const key = deck.active, model = key in TONE;
+  $$('.row:not([disabled])').forEach(r => {
+    const on = model && r.dataset.key === S.row;
     r.classList.toggle('on', on); r.setAttribute('aria-pressed', String(on));
     $('[data-state]', r).innerHTML = on ? `<span class="eq"><i></i><i></i><i></i></span>${deck.playing ? 'Listening' : 'Selected'}` : 'Listen';
   });
@@ -137,32 +138,42 @@ function tick(t) {
   $('#now').textContent = fmt(t);
   tl.setAttribute('aria-valuenow', Math.round(t));
 }
-function listen(id) { deck.setActive(id); if (!deck.playing) deck.play(); }
+// Two versions of one model share a stand-in here, so the row is tracked apart from the audio source.
+function listen(key) {
+  const e = entry(key); if (!e?.sys) return;
+  S.row = key; deck.setActive(e.sys);
+  if (!deck.playing) deck.play();
+  sync();
+}
+const peek = id => { if (deck.active === id) return listen(S.row); deck.setActive(id); if (!deck.playing) deck.play(); };
 function step(d) { S.clip = (S.clip + d + clips.length) % clips.length; show(); }
-function move(d) { const ids = board().map(s => s.id), i = ids.indexOf(S.last); listen(ids[clamp(i + d, 0, ids.length - 1)]); }
+function move(d) { const keys = visible().filter(e => e.sys).map(e => e.key); if (keys.length) listen(keys[clamp(keys.indexOf(S.row) + d, 0, keys.length - 1)]); }
 
-deck.on('time', tick).on('state', sync).on('active', k => { if (k in TONE) S.last = k; sync(); tick(deck.time); })
+deck.on('time', tick).on('state', sync).on('active', () => { sync(); tick(deck.time); })
   .on('error', () => toast('The browser blocked playback. Press play again.'));
-$('#rows').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) listen(r.dataset.id); });
+$('#rows').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) listen(r.dataset.key); });
 $('#play').addEventListener('click', () => deck.toggle());
+$('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
+$('#track').addEventListener('change', e => { S.track = e.target.value; render(); });
+$('#latest').addEventListener('click', e => { S.latest = !S.latest; e.currentTarget.setAttribute('aria-pressed', String(S.latest)); render(); });
 $('.dock').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-step]')) return step(Number(t.closest('[data-step]').dataset.step));
   const b = t.closest('[data-src]');
-  if (b) listen(deck.active === b.dataset.src ? S.last : b.dataset.src);
+  if (b) peek(b.dataset.src);
 });
 tl.addEventListener('pointerdown', e => { const r = tl.getBoundingClientRect(); deck.seek(clamp((e.clientX - r.left) / r.width, 0, 1) * deck.duration); });
 OR.keys({
   ' ': () => deck.toggle(),
   ArrowUp: () => move(-1), ArrowDown: () => move(1), ArrowLeft: () => step(-1), ArrowRight: () => step(1),
-  d: () => listen(deck.active === 'degraded' ? S.last : 'degraded'), r: () => listen(deck.active === 'reference' ? S.last : 'reference'),
+  d: () => peek('degraded'), r: () => peek('reference'),
   Enter: () => { location.href = 'versus.html'; },
 });
 addEventListener('resize', () => tick(deck.time));
 document.fonts?.ready.then(() => tick(deck.time));
 
-render();
 show();
+render();
 </script>
 </body>
 </html>

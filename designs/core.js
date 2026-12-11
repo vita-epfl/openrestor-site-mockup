@@ -9,7 +9,7 @@
  * Model names, ratings, votes, reviewers and notes are fictional.
  */
 (() => {
-  const D = window.OR_DATA;
+  const D = window.OR_DATA || { clips: [], spec: { fmin: 0, fmax: 1 } };
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -173,7 +173,22 @@
 
   // ---- Workspace: private -> shared -> published ----------------------------
   const ws = {
-    stage: 'private', audience: null, _h: [],
+    audience: null, _h: [],
+    // Who is signed in. Preview only: a name and an email kept for this tab, never a password.
+    user: null,
+    // Model cards in the private workspace. `card` is the one the bench, the dialogs and the review links act on.
+    card: 'harmonia-v2-1',
+    cards: [
+      { id: 'harmonia-v2-1', name: 'Harmonia', ver: 'v2.1', track: 'Synthetic Simple Blind', cls: 'Noise', status: 'private', date: 'Today', files: 100, metrics: true },
+      { id: 'harmonia-v2-0', name: 'Harmonia', ver: 'v2.0', track: 'Synthetic Simple Blind', cls: 'Noise', status: 'published', date: 'Dec 8, 2026', files: 100, metrics: true, code: 'https://github.com/example/harmonia', rating: 1058, votes: 54, listeners: 14 },
+      { id: 'wavecraft-v1-2', name: 'WaveCraft', ver: 'v1.2', track: 'Synthetic Multiple Blind', cls: '', status: 'private', date: 'Dec 5, 2026', files: 100, metrics: true },
+    ],
+    studies: [{ id: 1, name: 'Harmonia listening study', card: 'harmonia-v2-0', votes: 12, listeners: 4, status: 'active', date: 'Dec 9, 2026', setup: { target: true, tie: true, bad: true, listen: true } }],
+    links: [],
+    current() { return this.cards.find(c => c.id === this.card) || this.cards[0] || { id: '', name: 'No model', ver: '', track: 'Synthetic Simple Blind', cls: '', status: 'private', date: '', files: 0 }; },
+    // The lifecycle shown on the bench is the status of the current card.
+    get stage() { return this.current().status; },
+    set stage(v) { this.current().status = v; },
     // What a listener gets in a blind comparison. Each part is optional: A and B alone with a forced choice is valid.
     setup: { target: true, tie: true, bad: true, listen: true },
     tally: { sonic: { win: 3, loss: 4 }, bloom: { win: 5, loss: 1 }, lp: { win: 6, loss: 0 } },
@@ -185,15 +200,27 @@
     on(fn) { this._h.push(fn); },
     emit() { this.save(); this._h.forEach(fn => fn(this)); },
     // The pages are one app: what you share, publish or vote on one page shows on the others (for this browser tab).
-    save() { try { sessionStorage.setItem('or-ws', JSON.stringify({ stage: this.stage, audience: this.audience, setup: this.setup, tally: this.tally })); } catch { /* private mode */ } },
+    save() { try { sessionStorage.setItem('or-ws2', JSON.stringify({ user: this.user, card: this.card, cards: this.cards, studies: this.studies, links: this.links, audience: this.audience, setup: this.setup, tally: this.tally })); } catch { /* private mode */ } },
     addNote(note) { this.notes.push({ id: Date.now(), who: 'You', ...note }); this.emit(); },
     record(opponent, outcome) { const t = this.tally[opponent] ??= { win: 0, loss: 0 }; if (outcome in t) t[outcome]++; this.emit(); },
   };
   try {
-    const kept = JSON.parse(sessionStorage.getItem('or-ws') || 'null');
-    if (kept) { Object.assign(ws.setup, kept.setup); Object.assign(ws.tally, kept.tally); ws.stage = kept.stage; ws.audience = kept.audience; }
-    if (ws.stage === 'published') Object.assign(sys('you'), { rating: 1000, provisional: true });
+    const kept = JSON.parse(sessionStorage.getItem('or-ws2') || 'null');
+    if (kept) {
+      for (const k of ['user', 'card', 'cards', 'studies', 'links', 'audience']) if (kept[k] !== undefined) ws[k] = kept[k];
+      Object.assign(ws.setup, kept.setup); Object.assign(ws.tally, kept.tally);
+    }
   } catch { /* start fresh */ }
+  // The stand-in audio for "your model" takes the name of the current card.
+  function useCard(id = ws.card) {
+    ws.card = ws.cards.some(c => c.id === id) ? id : ws.cards[0]?.id || '';
+    const c = ws.current(), pub = c.status === 'published';
+    Object.assign(sys('you'), { name: c.name, ver: c.ver, rating: pub ? c.rating ?? 1000 : null, votes: c.votes || 0, provisional: pub && !c.votes });
+    return c;
+  }
+  useCard();
+  const TRACKS = ['Synthetic Simple Informed', 'Synthetic Simple Blind', 'Synthetic Multiple Blind', 'Live Real'];
+  const CLASSES = ['Spectral EQ', 'Smartphone capture', 'Low-pass', 'High-pass', 'Compression', 'Saturation / overdrive', 'Small-room reverb', 'Large-room reverb', 'Mixed reverb', 'Real reverb', 'Distant microphone', 'Noise', 'Hum', 'Clicks / crackle', 'Dropouts / glitches', 'Codec', 'Stereo collapse', 'Channel damage', 'Pitch / speed instability'];
   const STAGES = [
     { id: 'private', label: 'Private', hint: 'Only you' },
     { id: 'shared', label: 'In review', hint: 'People with the link' },
@@ -303,6 +330,7 @@
   .or-rows>*+*{border-top:1px solid var(--or-line,#dfe6e1)}
   .or-rows small{display:block;color:var(--or-muted,#6c7a74);font-size:12px}
   .or-rows input[type=checkbox]{width:18px;height:18px;accent-color:var(--or-accent,#1d745f);flex:none}
+  .or-rows input[type=file]{flex:1;min-width:0;max-width:230px;font:inherit;font-size:12px}
   .or-rows input[type=url],.or-rows input[type=text],.or-rows select{flex:1;min-width:0;max-width:260px;font:inherit;font-size:13px;color:inherit;background:var(--or-field,transparent);border:1px solid var(--or-line,#dfe6e1);border-radius:8px;padding:7px 9px}
   .or-ok{color:var(--or-good,#1d8a5f);font-weight:700}.or-need{color:var(--or-warn,#b7791f);font-weight:700}
   .or-link{display:flex;gap:8px}.or-link input{flex:1;min-width:0;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:inherit;background:var(--or-field,#f4f6f3);border:1px solid var(--or-line,#dfe6e1);border-radius:9px;padding:10px 11px}
@@ -353,7 +381,8 @@
     d.addEventListener('close', () => { if (d.returnValue !== 'apply') return; Object.assign(ws.setup, readSetup(d)); ws.emit(); });
   }
   function openShare() {
-    const d = dialog('or-share', 'Share Harmonia v2.1 for review', 'Reviewers get the blind A/B player, limited to this version.', `
+    const you = sys('you');
+    const d = dialog('or-share', `Share ${esc(you.name)} ${esc(you.ver)} for review`, 'Reviewers get the blind A/B player, limited to this version.', `
       <div class="or-choice" role="radiogroup" aria-label="Who is this for">
         <label><input type="radio" name="aud" id="or-aud-team" value="Colleagues" checked><strong>Colleagues</strong><span>They see the model name, your metrics and every note.</span></label>
         <label><input type="radio" name="aud" id="or-aud-peer" value="Paper reviewers"><strong>Paper reviewers</strong><span>Double-blind: your name, team and model name are replaced by a submission ID.</span></label>
@@ -375,11 +404,13 @@ ${setupRows()}
       ws.stage = ws.stage === 'published' ? 'published' : 'shared';
       ws.audience = $('input[name=aud]:checked', d).value;
       Object.assign(ws.setup, readSetup(d));
+      ws.studies.unshift({ id: Date.now(), name: `${you.name} ${you.ver} review`, card: ws.card, votes: 0, listeners: 0, status: 'active', date: 'Today', audience: ws.audience, setup: { ...ws.setup } });
       ws.emit(); toast(`Review link ready for ${ws.audience.toLowerCase()}. Preview only.`);
     });
   }
   function openPublish() {
-    const d = dialog('or-publish', 'Publish Harmonia v2.1', 'It joins the public leaderboard and starts receiving blind comparisons.', `
+    const you = sys('you');
+    const d = dialog('or-publish', `Publish ${esc(you.name)} ${esc(you.ver)}`, 'It joins the public leaderboard and starts receiving blind comparisons.', `
       <div class="or-rows">
         <div><span>Restored test set<small>Every clip in the track manifest has one output.</small></span><span class="or-ok">Complete</span></div>
         <div><span>Metrics file<small>Computed on your machine. Shown as self-reported.</small></span><span class="or-ok">Validated</span></div>
@@ -388,15 +419,141 @@ ${setupRows()}
         <label for="or-paper"><span>Paper<small>Optional</small></span><input type="url" id="or-paper" placeholder="https://arxiv.org/abs/…" autocomplete="off"></label>
       </div>
       <p class="or-note">Your rating stays provisional until enough distinct listeners have compared it. You can unpublish at any time. Preview only: nothing is published.</p>`,
-      '<button class="or-btn" value="cancel">Not yet</button><button class="or-btn primary" value="publish" id="or-go" disabled>Publish v2.1</button>');
+      '<button class="or-btn" value="cancel">Not yet</button><button class="or-btn primary" value="publish" id="or-go" disabled>Publish this version</button>');
     const repo = $('#or-repo', d), go = $('#or-go', d);
     repo.oninput = () => { go.disabled = !/^https?:\/\/\S+\.\S+/.test(repo.value.trim()); };
+    repo.value = ws.current().code || ''; repo.oninput();
     d.addEventListener('close', () => {
       if (d.returnValue !== 'publish') return;
-      const you = sys('you');
-      ws.stage = 'published'; you.rating = 1000; you.provisional = true;
-      ws.emit(); toast('Harmonia v2.1 is on the leaderboard as provisional. Preview only.');
+      Object.assign(ws.current(), { status: 'published', code: repo.value.trim(), date: 'Today' });
+      useCard(); ws.emit(); toast(`${you.name} ${you.ver} is on the leaderboard as provisional. Preview only.`);
     });
+  }
+
+  // ---- app chrome: top bar, workspace sub-nav, sign-in gate ------------------
+  const NAV = [['versus.html', 'Arena', 'arena'], ['leaderboard.html', 'Leaderboard', 'leaderboard'], ['datasets.html', 'Datasets', 'datasets'], ['workspace.html', 'Workspace', 'workspace']];
+  const SUB = [['workspace.html', 'Model cards', 'cards'], ['studies.html', 'Listening studies', 'studies'], ['tools.html', 'API & tools', 'tools'], ['account.html', 'Account', 'account']];
+  const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  const links = (list, current) => list.map(([href, label, id]) => `<a href="${href}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  function top(current) {
+    const el = $('#top'); el.className = 'top';
+    el.innerHTML = `<a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
+      <nav class="nav" aria-label="OpenRestor">${links(NAV, current)}</nav>
+      <div class="top-end"><div class="top-right" id="topRight"></div>${ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div>`;
+  }
+  // Second row on private pages: where you are in the workspace, plus that page's actions.
+  function sub(current, side = '') {
+    const el = $('#sub'); el.className = 'sub';
+    el.innerHTML = `<nav class="sub-nav" aria-label="Workspace">${links(SUB, current)}</nav><div class="sub-side">${side}</div>`;
+  }
+  // Workspace pages are private: without a session they send you to sign in, then bring you back.
+  function requireUser() {
+    if (ws.user) return true;
+    location.replace('signin.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search));
+    return false;
+  }
+  function signIn(user) { ws.user = user; ws.emit(); }
+  function signOut() { ws.user = null; ws.emit(); }
+
+  // ---- workspace dialogs: create a card, upload results, details, studies ----
+  const opts = (list, sel) => list.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const NO_FILES = 'Every restored file, or one ZIP of them. No files selected.';
+  const uploadRows = () => `
+        <label for="or-u-metrics"><span>Evaluation metrics · one file<small>Exported by your local evaluation workflow.</small></span><input type="file" id="or-u-metrics" accept=".json,.csv,.yaml,.yml"></label>
+        <label for="or-u-audio"><span>Restored test set · all files<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept="audio/*,.zip"></label>`;
+  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs, the audio format and the metrics file. Where a clean reference exists, identical decoded audio could be flagged for review. This preview does not upload, read or validate your files.';
+  function watchFiles(d) {
+    const audio = $('#or-u-audio', d);
+    audio.onchange = () => {
+      const n = audio.files.length, zip = [...audio.files].some(f => /\.zip$/i.test(f.name));
+      $('#or-u-sel', d).textContent = !n ? NO_FILES : `${n} file${n === 1 ? '' : 's'} selected${zip ? ' · ZIP contents are not inspected in this preview' : ''} · nothing uploaded`;
+    };
+  }
+  function openCreate(done) {
+    const d = dialog('or-create', 'Create a model card', 'Start a private experiment. Nothing is published automatically.', `
+      <div class="or-rows">
+        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" placeholder="e.g. My restoration model" autocomplete="off"></label>
+        <label for="or-c-ver"><span>Version</span><input type="text" id="or-c-ver" placeholder="e.g. v1.0" autocomplete="off"></label>
+        <label for="or-c-track"><span>Evaluation track</span><select id="or-c-track">${opts(TRACKS, TRACKS[1])}</select></label>
+        <label for="or-c-class" id="or-c-classrow"><span>Degradation class<small id="or-c-help"></small></span><select id="or-c-class"><option value="">Select a class</option>${opts(CLASSES)}</select></label>
+${uploadRows()}
+      </div>
+      <p class="or-note">${UPLOAD_NOTE}</p>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create" id="or-go" disabled>Create private card</button>');
+    const f = id => $('#or-c-' + id, d), go = $('#or-go', d);
+    const check = () => {
+      const simple = f('track').value.startsWith('Synthetic Simple');
+      f('classrow').hidden = !simple;
+      $('#or-c-help', d).textContent = f('track').value === 'Synthetic Simple Blind' ? 'Identifies the result. Blind inference must not use the class.' : 'In the informed track the model may receive this class.';
+      go.disabled = !f('name').value.trim() || !f('ver').value.trim() || (simple && !f('class').value);
+    };
+    d.addEventListener('input', check); check(); watchFiles(d);
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'create') return;
+      const name = f('name').value.trim(), ver = f('ver').value.trim(), simple = f('track').value.startsWith('Synthetic Simple');
+      const n = $('#or-u-audio', d).files.length;
+      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + ws.cards.length, name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today', files: n ? 100 : 0, metrics: $('#or-u-metrics', d).files.length > 0 };
+      ws.cards.unshift(card); ws.emit();
+      done?.(card);
+    });
+  }
+  function openUpload() {
+    const c = ws.current();
+    const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(c.name)} ${esc(c.ver)} to your private workspace.`, `
+      <div class="or-rows">${uploadRows()}</div>
+      <p class="or-note">Include the complete test set for this card’s track${c.cls ? ' and its degradation class' : ''}. ${UPLOAD_NOTE}</p>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
+    watchFiles(d);
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'upload') return;
+      Object.assign(c, { files: 100, metrics: true, date: 'Today' });
+      ws.emit(); toast('Results marked as uploaded and validated. Preview only: no file left your machine.');
+    });
+  }
+  function openCard() {
+    const c = ws.current(), row = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
+    const url = (id, label, hint, v, ph) => `<label for="or-d-${id}"><span>${label}<small>${hint}</small></span><input type="url" id="or-d-${id}" value="${esc(v || '')}" placeholder="${ph}" autocomplete="off"></label>`;
+    const d = dialog('or-card', `${esc(c.name)} ${esc(c.ver)}`, 'Submission details and provenance for this model version.', `
+      <div class="or-rows">
+        ${row('Evaluation track', esc(c.track))}${c.cls ? row('Degradation class', esc(c.cls)) : ''}
+        ${row('Dataset', c.track.startsWith('Synthetic Simple') ? 'Synthetic Simple v1.0' : esc(c.track) + ' v1.0')}
+        ${row('Restored test set', c.files >= 100 ? '<span class="or-ok">100 / 100</span>' : `<span class="or-need">${c.files || 0} / 100</span>`)}
+        ${row('Metrics file', c.metrics ? '<span class="or-ok">Validated</span>' : '<span class="or-need">Missing</span>')}
+        ${row('Preference score', c.votes ? `${c.rating} · ${c.votes} votes · ${c.listeners} listeners` : 'Pending')}
+        ${url('code', 'Source code', 'Required for publication', c.code, 'https://github.com/…')}
+        ${url('weights', 'Model weights', 'Optional', c.weights, 'https://huggingface.co/…')}
+        ${url('paper', 'Paper', 'Optional', c.paper, 'https://arxiv.org/abs/…')}
+      </div>
+      <p class="or-note">File validation checks identifiers, format and completeness. It cannot prove which model created the audio or that locally computed metrics are accurate.</p>`,
+      '<button class="or-btn" value="cancel">Close</button><button class="or-btn primary" value="save">Save details</button>');
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'save') return;
+      for (const k of ['code', 'weights', 'paper']) c[k] = $('#or-d-' + k, d).value.trim();
+      ws.emit(); toast('Details saved for this tab.');
+    });
+  }
+  function openStudy() {
+    const d = dialog('or-study', 'Create a listening study', 'Invite listeners to compare a model version, blind, with compatible published models.', `
+      <div class="or-rows">
+        <label for="or-s-name"><span>Study name</span><input type="text" id="or-s-name" value="${esc(ws.current().name)} listening study" autocomplete="off"></label>
+        <label for="or-s-card"><span>Model version</span><select id="or-s-card">${ws.cards.map(c => `<option value="${esc(c.id)}"${c.id === ws.card ? ' selected' : ''}>${esc(c.name)} · ${esc(c.ver)}</option>`).join('')}</select></label>
+${setupRows()}
+      </div>
+      <p class="or-note">Listeners get the blind A/B player. Scores need enough comparisons and distinct listeners, and private-study votes do not affect the public leaderboard. Preview only.</p>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create">Create study</button>');
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'create') return;
+      ws.studies.unshift({ id: Date.now(), name: $('#or-s-name', d).value.trim() || 'Listening study', card: $('#or-s-card', d).value, votes: 0, listeners: 0, status: 'active', date: 'Today', setup: readSetup(d) });
+      ws.emit(); toast('Study created. Preview only: nothing was sent.');
+    });
+  }
+  function openLink(title, intro, url, note) {
+    const d = dialog('or-linkbox', title, intro, `<div class="or-link"><input readonly value="${esc(url)}" aria-label="Link"><button type="button" class="or-btn" id="or-copy">Copy</button></div><p class="or-note">${note}</p>`, '<button class="or-btn primary" value="cancel">Done</button>');
+    $('#or-copy', d).onclick = () => toast('Illustrative link. Nothing was copied.');
+  }
+  function confirmBox(title, intro, label, fn) {
+    const d = dialog('or-confirm', title, intro, '', `<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="ok">${label}</button>`);
+    d.addEventListener('close', () => { if (d.returnValue === 'ok') fn(); });
   }
 
   // Keyboard shortcuts. Ignored while typing, while a dialog is open, and for
@@ -417,5 +574,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, keys, clamp, esc, fmt, $, $$ };
 })();

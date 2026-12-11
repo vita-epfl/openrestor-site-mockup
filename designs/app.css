@@ -153,3 +153,75 @@ kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;
   .band{grid-template-columns:1fr;justify-items:start}.band-mid{justify-content:flex-start}.band-right{justify-self:start;text-align:left}
   .dock{padding:10px 16px 16px}.tools{margin-left:0;flex-wrap:wrap}
 }
+
+/* account and the workspace's second row */
+.top-end{justify-self:end;display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{flex:none;width:36px;height:36px;border-radius:50%;background:var(--you);color:var(--you-ink);border:2px solid var(--you-strong);display:grid;place-items:center;font:800 13px/1 var(--display);text-decoration:none}
+.sub{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:7px 20px;border-bottom:1px solid var(--line);font-size:12.5px}
+.sub-nav{display:flex;gap:2px;flex-wrap:wrap}
+.sub-nav a{padding:7px 12px;border-radius:999px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap}
+.sub-nav a:hover{color:var(--ink)}
+.sub-nav a[aria-current]{background:var(--you);color:var(--you-ink)}
+.sub-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub .btn{padding:6px 12px;font-size:12px}
+
+/* reading pages: a heading, then tinted rows and tiles */
+.page{width:100%;max-width:1240px;margin-inline:auto;padding:clamp(18px,4vh,40px) clamp(18px,4vw,56px) 48px;display:grid;gap:22px;align-content:start}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+.page-head .kicker{color:var(--muted)}
+.page-head h1{margin:6px 0;font:800 clamp(28px,5vh,46px)/1.02 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.page-head p:last-child{margin:0;color:var(--muted);max-width:68ch}
+.page h2{margin:0;font:800 20px/1.15 var(--display);letter-spacing:-.02em}
+.next.dark{background:var(--ink);color:var(--paper)}
+:where(.row,.tile){--bg:var(--n);--tone:var(--n-ink);--strong:var(--n-strong)}
+.rows{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.row{display:grid;align-items:center;gap:16px;width:100%;border:0;text-align:left;padding:12px 18px 12px 12px;border-radius:24px;background:color-mix(in oklab,var(--bg) 34%,var(--paper));color:var(--tone);text-decoration:none;transition:background .25s}
+a.row:hover,button.row:hover,.row.on{background:var(--bg)}
+.rank{width:56px;height:56px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font:800 25px/1 var(--display);color:var(--strong);transition:box-shadow .25s}
+.row.on .rank{box-shadow:0 0 0 5px var(--strong)}
+.id{display:grid;gap:2px;min-width:0}
+.id strong{font:800 22px/1.1 var(--display);letter-spacing:-.03em}
+.id strong small{font:600 12px var(--body);letter-spacing:0;opacity:.7;margin-left:5px}
+.id .kicker{font-size:10.5px}
+.num{display:grid;gap:1px;font-variant-numeric:tabular-nums;min-width:0}
+.num small{font-size:10.5px;font-weight:600;opacity:.78}
+.num b{font:800 19px/1.1 var(--display);letter-spacing:-.02em}
+.num.lead b{font-size:27px;color:var(--strong)}
+.num i{font-style:normal;font-size:11px;opacity:.8}
+.state{justify-self:end;font:700 10.5px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:6px 10px;border-radius:999px;background:var(--paper);color:var(--strong);font:700 10.5px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.tile{display:grid;gap:5px;align-content:start;padding:16px 18px 18px;border-radius:24px;background:color-mix(in oklab,var(--bg) 40%,var(--paper));color:var(--tone);text-decoration:none;transition:background .25s}
+a.tile:hover{background:var(--bg)}
+.tile .kicker{color:var(--strong);opacity:1}
+.tile b{font:800 32px/1 var(--display);letter-spacing:-.03em}
+.tile strong{font:800 21px/1.1 var(--display);letter-spacing:-.03em}
+.tile span{font-size:13.5px;opacity:.9}
+.tile em{font-style:normal;font-weight:700;font-size:13px;margin-top:4px}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--sunk)}
+.seg button{border:0;background:none;font-weight:600;font-size:12.5px;padding:7px 14px;border-radius:999px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.field{display:grid;gap:5px;font-weight:600;font-size:12.5px}
+.field small{font-weight:400;color:var(--muted)}
+.field input,.field select,.filters input,.filters select{font:inherit;font-weight:500;font-size:14px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:10px 13px;min-width:0}
+.filters input,.filters select{border-radius:999px;font-size:13px;padding:8px 13px}
+.field input:focus,.field select:focus,.filters input:focus,.filters select:focus{border-color:var(--ink)}
+.panel{display:grid;gap:12px;align-content:start;padding:20px 22px;border-radius:24px;border:1.5px solid var(--line);background:#fffdfa}
+.panel p{margin:0;color:var(--muted)}
+.panel .acts{display:flex;gap:8px;flex-wrap:wrap}
+.fineprint{margin:0;font-size:12px;color:var(--muted);max-width:90ch}
+.fineprint a{color:inherit}
+.empty{margin:0;padding:22px;border-radius:24px;border:2px dashed var(--line);color:var(--muted);text-align:center}
+.code{margin:0;padding:14px 16px;border-radius:16px;background:var(--ink);color:#f3ece1;font:500 12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto}
+@media (max-width:860px){
+  .top{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}
+  .top .nav{grid-column:1/-1;grid-row:2;justify-self:stretch;overflow:visible}
+  .top .nav a{flex:1 1 auto;text-align:center;padding:8px 6px}
+  .top-end{display:contents}
+  .top-end>.avatar,.top-end>.btn{justify-self:end}
+  .top-right{grid-column:1/-1;grid-row:3;justify-self:start;justify-content:flex-start}
+  .top-right:empty{display:none}
+  .sub{padding:7px 12px}
+}

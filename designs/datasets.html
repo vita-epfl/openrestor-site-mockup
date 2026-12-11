@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Datasets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Datasets: three sets of audio, four tracks to compete in, and the local workflow. */
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.set{gap:10px;padding:22px 22px 20px}
+.set strong{font-size:27px}
+.set dl{margin:4px 0 0;display:grid;gap:2px;font-size:13px}
+.set dt{font:700 10.5px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--strong);margin-top:6px}
+.set dd{margin:0}
+.set .chips{display:flex;gap:6px;flex-wrap:wrap}
+.set .chip{background:var(--paper);color:var(--strong)}
+.set .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.set .btn{background:var(--paper);border-color:transparent}
+.set .btn:hover{border-color:var(--strong)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;counter-reset:f}
+.flow .tile::before{counter-increment:f;content:counter(f);width:30px;height:30px;border-radius:50%;background:var(--paper);color:var(--strong);display:grid;place-items:center;font:800 14px/1 var(--display)}
+@media (max-width:860px){.flow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Resources</p><h1>Datasets</h1><p>Choose the data you need and run your own evaluation locally. Every clip is 30 seconds.</p></div>
+  </div>
+  <div class="sets" id="sets"></div>
+  <p class="fineprint">Dataset links in this preview are illustrative. The existing OpenRestor download interface remains the source of published assets.</p>
+
+  <h2>Four tracks</h2>
+  <div class="tiles">
+    <div class="tile" data-tone="a"><span class="kicker">01</span><strong>Synthetic Simple Informed</strong><span>Restore a single degradation, with its class available to the model.</span></div>
+    <div class="tile" data-tone="a"><span class="kicker">02</span><strong>Synthetic Simple Blind</strong><span>The same simple dataset, without giving the model the degradation class.</span></div>
+    <div class="tile" data-tone="b"><span class="kicker">03</span><strong>Synthetic Multiple Blind</strong><span>Restore combinations of degradations without knowing their details.</span></div>
+    <div class="tile" data-tone="n"><span class="kicker">04</span><strong>Live Real</strong><span>Restoration on real-world recordings. May not have a matched clean reference.</span></div>
+  </div>
+  <details class="panel">
+    <summary><b>The 19 degradation classes of Synthetic Simple</b></summary>
+    <div class="chips" id="classes" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  </details>
+
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="tile" data-tone="a"><strong>Download a dataset</strong><span>Pick the track that fits your model and get its audio and test manifest.</span></div>
+    <a class="tile" data-tone="n" href="tools.html"><strong>Run your model and metrics locally</strong><span>Your weights and your compute never leave your machine.</span><em>API &amp; tools →</em></a>
+    <a class="tile" data-tone="you" href="workspace.html"><strong>Upload results to your private workspace</strong><span>The metrics file and one restored output per test item.</span><em>Open workspace →</em></a>
+  </div>
+</main>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { CLASSES, esc, toast, $ } = OR;
+OR.top('datasets');
+const SETS = [
+  ['01', 'a', 'Synthetic Simple', 'A single degradation at a time. Shared by the informed and blind tracks.', 'Curated music from the Free Music Archive (FMA), with synthetic degradations.', ['201 h clean', '19 classes', '30 sec']],
+  ['02', 'b', 'Synthetic Multiple Blind', 'Multiple degradations, with the details hidden from the model.', 'FMA music with combinations of synthetic degradations.', ['Paired audio', 'Blind', '30 sec']],
+  ['03', 'n', 'Live Real', 'Real-world degraded recordings for open experimentation.', 'Selected live music recordings from the Internet Archive.', ['5 h', 'Real audio', '30 sec']],
+];
+$('#sets').innerHTML = SETS.map(([n, tone, name, desc, source, chips]) => `<article class="tile set" data-tone="${tone}">
+  <span class="kicker">Dataset ${n}</span><strong>${name}</strong><span>${desc}</span>
+  <dl><dt>Audio source</dt><dd>${source}</dd></dl>
+  <div class="chips">${chips.map(c => `<span class="chip">${c}</span>`).join('')}</div>
+  <div class="acts"><button type="button" class="btn" data-say="The dataset page would open here. Illustrative link.">View dataset ↗</button><button type="button" class="btn" data-say="Track information and licences would open here. Illustrative link.">Track information &amp; licences</button></div>
+</article>`).join('');
+$('#classes').innerHTML = CLASSES.map(c => `<span class="chip">${esc(c)}</span>`).join('');
+$('#sets').addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) toast(b.dataset.say); });
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Sign in or create an account: the door to the private workspace. */
+body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:100%;height:auto}
+.auth{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,440px);gap:clamp(18px,4vw,56px);align-items:center;padding:clamp(18px,5vh,56px) clamp(18px,5vw,72px)}
+.pitch{display:grid;gap:14px;align-content:center;min-height:min(60vh,520px);padding:clamp(22px,4vw,48px);border-radius:32px;background:var(--bg);color:var(--tone)}
+.pitch .kicker{color:var(--strong);opacity:1}
+.pitch h1{margin:0;font:800 clamp(32px,4.6vw,60px)/.98 var(--display);letter-spacing:-.04em;text-wrap:balance}
+.pitch ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
+.pitch li{display:flex;gap:12px;align-items:baseline;font-size:15px}
+.pitch li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--paper);color:var(--strong);display:grid;place-items:center;font:800 13px/1 var(--display)}
+.form{gap:16px}
+.form form{display:grid;gap:13px}
+.form .next{justify-content:center;padding:14px 20px;font-size:15px}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:13px}
+.check input{width:17px;height:17px;margin-top:1px;accent-color:var(--ink);flex:none}
+.form .alt{border:0;background:none;padding:0;font-weight:600;font-size:13px;text-decoration:underline;justify-self:start}
+@media (max-width:860px){.auth{grid-template-columns:1fr}.pitch{min-height:0}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="auth">
+  <section class="pitch" data-tone="you">
+    <p class="kicker">Private workspace</p>
+    <h1>Your results stay yours until you publish.</h1>
+    <ol>
+      <li>Run your model and compute the metrics on your own machine.</li>
+      <li>Upload the metrics file and the restored test set to a private model card.</li>
+      <li>Hear it next to the others, and send a blind link to colleagues or reviewers.</li>
+      <li>Publish a version to the leaderboard when it is ready.</li>
+    </ol>
+  </section>
+  <section class="panel form" aria-labelledby="formTitle">
+    <div class="seg" role="group" aria-label="Sign in or create an account">
+      <button type="button" data-mode="in" aria-pressed="true">Sign in</button>
+      <button type="button" data-mode="up" aria-pressed="false">Create account</button>
+    </div>
+    <h2 id="formTitle">Welcome back</h2>
+    <form id="form">
+      <label class="field" data-up hidden>Name<input id="name" autocomplete="name"></label>
+      <label class="field" data-up hidden><span>Affiliation <small>Optional</small></span><input id="org" autocomplete="organization" placeholder="Lab, university or company"></label>
+      <label class="field">Email<input id="email" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Password <small data-up hidden>At least 8 characters</small></span><input id="pw" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label class="check" data-up hidden><input type="checkbox" id="terms"><span>I understand that publishing a result needs a link to public code, and that metrics are shown as self-reported.</span></label>
+      <button type="submit" class="next dark" id="go">Sign in</button>
+    </form>
+    <button type="button" class="alt" id="forgot">Forgot your password?</button>
+    <p class="fineprint">Preview only. Nothing is sent, no account is created and the password is never read or kept. Any email with an 8-character password works.</p>
+  </section>
+</main>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { ws, toast, $, $$ } = OR;
+// Only ever return to a page of this app.
+const wanted = new URLSearchParams(location.search).get('next') || '';
+const next = /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(wanted) ? wanted : 'workspace.html';
+if (ws.user) location.replace(next);
+OR.top('');
+let mode = 'in';
+function setMode(m) {
+  mode = m;
+  $$('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $$('[data-up]').forEach(el => { el.hidden = m !== 'up'; });
+  $('#name').required = $('#terms').required = m === 'up';
+  $('#pw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('#formTitle').textContent = m === 'up' ? 'Create your account' : 'Welcome back';
+  $('#go').textContent = m === 'up' ? 'Create account' : 'Sign in';
+  $('#forgot').hidden = m === 'up';
+}
+$('.seg').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+$('#forgot').addEventListener('click', () => toast('A reset link would be emailed to you. Preview only: nothing is sent.'));
+$('#form').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = $('#email').value.trim();
+  // The password field is validated by the browser and never read here.
+  const name = mode === 'up' ? $('#name').value.trim() : email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  OR.signIn({ name: name || 'Researcher', email, org: $('#org').value.trim() });
+  location.href = next;
+});
+if (location.hash === '#create') setMode('up');
+</script>
+</body>
+</html>

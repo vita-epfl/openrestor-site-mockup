@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Listening studies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Listening studies: blind links you send to people. Each one opens the arena on your model. */
+.row{grid-template-columns:minmax(180px,1.5fr) minmax(110px,.7fr) minmax(130px,.8fr) 92px auto;padding-left:20px}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.row .btn{background:var(--paper);border-color:transparent;padding:7px 12px;font-size:12px}
+.row .btn:hover{border-color:var(--strong)}
+.row.closed{opacity:.72}
+@media (max-width:860px){.row{grid-template-columns:1fr}.row .acts{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="sub"></div>
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Private workspace</p><h1>Listening studies</h1><p>A study is a blind link around one model version. Listeners hear A and B without names and pick one.</p></div>
+    <button type="button" class="next dark" id="create">＋ Create study</button>
+  </div>
+  <ol class="rows" id="rows"></ol>
+  <p class="fineprint">If no published model has a matching clip and track, a comparative preference score is unavailable. Private-study votes do not automatically affect the public leaderboard.</p>
+</main>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { ws, esc, toast, $ } = OR;
+OR.requireUser();
+OR.top('workspace'); OR.sub('studies');
+const cardOf = s => ws.cards.find(c => c.id === s.card);
+const setupText = o => [o.target ? 'target audio' : 'A and B only', o.tie || o.bad ? [o.tie && 'tie', o.bad && 'both bad'].filter(Boolean).join(' and ') + ' allowed' : 'forced choice'].join(' · ');
+
+function render() {
+  $('#rows').innerHTML = ws.studies.length ? ws.studies.map(s => {
+    const c = cardOf(s), open = s.status === 'active';
+    return `<li><div class="row${open ? '' : ' closed'}" data-tone="a" data-id="${s.id}">
+      <span class="id"><span class="kicker">Created ${esc(s.date)}${s.audience ? ' · ' + esc(s.audience) : ''}</span><strong>${esc(s.name)}</strong><span class="fineprint">${esc(setupText(s.setup || ws.setup))}</span></span>
+      <span class="num"><small>Model version</small><b>${c ? `${esc(c.name)} · ${esc(c.ver)}` : 'Removed'}</b></span>
+      <span class="num"><small>Responses</small><b>${s.votes} votes</b><i>${s.listeners} listener${s.listeners === 1 ? '' : 's'}</i></span>
+      <span class="tag">${open ? 'Active' : 'Closed'}</span>
+      <span class="acts">${open ? `<a class="btn" href="versus.html?mode=spar&blind=1${OR.setupQuery(s.setup || ws.setup)}">Open as a listener</a><button type="button" class="btn" data-act="share">Share link</button><button type="button" class="btn" data-act="close">Close study</button>` : '<button type="button" class="btn" data-act="remove">Remove</button>'}</span>
+    </div></li>`;
+  }).join('') : '<li><p class="empty">No studies yet. Create one to send a blind link to listeners.</p></li>';
+}
+$('#rows').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const s = ws.studies.find(x => String(x.id) === b.closest('.row').dataset.id);
+  if (b.dataset.act === 'share') OR.openLink('Share listening study', 'Invite others to take part in this private study.', 'https://openrestor.example/study/example-only', 'Illustrative link. A real one would be revocable and limited to this study.');
+  else if (b.dataset.act === 'close') OR.confirmBox('Close this study?', 'A closed study stops accepting votes and shows its available results.', 'Close study', () => { s.status = 'closed'; ws.emit(); toast('Study closed. Preview only.'); });
+  else { ws.studies.splice(ws.studies.indexOf(s), 1); ws.emit(); }
+});
+$('#create').addEventListener('click', () => OR.openStudy());
+ws.on(render);
+render();
+</script>
+</body>
+</html>
