@@ -10,72 +10,116 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-/* The user's own view: what to do next, every model version with its actions in place, the data to run them. */
+/* The user's own view. Top to bottom: where the latest model stands and what each choice does,
+   every model version with its actions in place, then the data to run a model. */
 .hello h1{font-size:clamp(34px,6vh,56px)}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
-/* next step: the dark band of the player, holding the one thing to do now */
-.nextup{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px 22px;padding:20px 22px;border-radius:30px;background:var(--ink);color:var(--paper)}
-.nextup .disc{width:64px;height:64px;border-radius:50%;background:var(--bg);color:var(--strong);display:grid;place-items:center;font:800 28px/1 var(--display)}
-.nextup .kicker{color:#cfc5b6;opacity:1}
-.nextup strong{display:block;margin-top:4px;font:800 clamp(20px,2.6vw,28px)/1.1 var(--display);letter-spacing:-.03em}
-.nextup p{margin:4px 0 0;color:#cfc5b6;max-width:62ch}
-.nextup .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.nextup .btn{border-color:#ffffff3a;color:var(--paper);padding:11px 16px;font-size:13.5px}
-.nextup .btn.solid{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+/* where the latest model stands: the dark band, read top to bottom */
+.where{display:grid;gap:22px;padding:24px 26px 22px;border-radius:30px;background:var(--ink);color:var(--paper)}
+.where .kicker{color:#cfc5b6;opacity:1}
+.where h2{margin:6px 0 0;font:800 clamp(23px,2.7vw,32px)/1.08 var(--display);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
+.where-head p:last-child{margin:8px 0 0;color:#cfc5b6;font-size:14.5px;max-width:72ch;text-wrap:pretty}
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.path li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 11px;padding-top:15px;min-width:0}
+.path li::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;border-radius:3px;background:#ffffff26}
+.path li>i{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #ffffff40;font:800 14px/1 var(--display);font-style:normal;color:#a39b8f}
+.path b{font:800 16px/1.15 var(--display);letter-spacing:-.02em;color:#cfc5b6}
+.path small{font-size:12px;color:#a39b8f;font-variant-numeric:tabular-nums}
+.path .done::before{background:var(--you-strong)}
+.path .done>i{background:var(--you-strong);border-color:var(--you-strong);color:#fff}
+.path .done b{color:var(--paper)}
+.path .now::before{background:var(--paper)}
+.path .now>i{background:var(--paper);border-color:var(--paper);color:var(--ink);box-shadow:0 0 0 5px #ffffff2e}
+.path .now b{color:var(--paper)}.path .now small{color:#e6ddd0}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 18px;padding-top:18px;border-top:1px solid #ffffff1f}
+.choices>.kicker{grid-column:1/-1;margin-bottom:-4px}
+.choice{display:grid;gap:8px;align-content:start;justify-items:start}
+.choice p{margin:0;color:#cfc5b6;font-size:13px;max-width:42ch;text-wrap:pretty}
+.where .btn{border-color:#ffffff3a;color:var(--paper);padding:11px 16px;font-size:13.5px}
+.where .btn:hover{border-color:var(--paper)}
+.where .btn.solid{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.where .btn.solid:hover{box-shadow:0 0 0 4px #ffffff40}
+.where :focus-visible{outline-color:var(--paper)}
 
-/* model versions as pads: the disc opens it to listen, the buttons do the rest */
-.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
-.mc{display:grid;gap:14px;align-content:start;padding:18px;border-radius:30px;background:color-mix(in oklab,var(--bg) 46%,var(--paper));color:var(--tone)}
-.mc-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
-.mc .disc{width:76px;height:76px;border-radius:50%;background:var(--paper);display:grid;place-items:center;align-content:center;gap:3px;text-decoration:none;color:var(--strong);box-shadow:0 10px 24px -14px #3b260f80;transition:box-shadow .2s,transform .2s}
-.mc .disc b{font:800 32px/1 var(--display)}
+/* model versions as pads: the disc opens the card page to listen, the buttons do the rest */
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.list-head h2 small{font:600 14px var(--body);letter-spacing:0;color:var(--muted);margin-left:6px}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.mc{display:grid;gap:14px;align-content:start;padding:18px 18px 10px;border-radius:30px;background:color-mix(in oklab,var(--bg) 46%,var(--paper));color:var(--tone)}
+.mc-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+.mc .disc{width:76px;height:76px;border-radius:50%;background:var(--paper);display:grid;place-items:center;align-content:center;gap:5px;text-decoration:none;color:var(--strong);box-shadow:0 10px 24px -14px #3b260f80;transition:box-shadow .2s,transform .2s}
+.mc .disc svg{width:24px;height:24px;margin-left:3px}
 .mc .disc small{font:700 9.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase}
 .mc a.disc:hover{box-shadow:0 0 0 4px var(--strong);transform:scale(1.03)}
-.mc .disc.none{background:none;border:2px dashed var(--strong);box-shadow:none}
+.mc .disc.none{background:none;border:2px dashed color-mix(in oklab,var(--strong) 60%,transparent);box-shadow:none;opacity:.8}
 .mc .kicker{color:var(--strong);opacity:1}
-.mc h2{margin:3px 0 0;font:800 27px/1.05 var(--display);letter-spacing:-.03em}
-.mc h2 a{color:inherit;text-decoration:none}
-.mc h2 a:hover{text-decoration:underline}
-.mc h2 small{font:600 13px var(--body);letter-spacing:0;opacity:.72;margin-left:6px}
-.mc .life{flex-wrap:wrap;row-gap:4px}
-.mc .life li{color:color-mix(in oklab,var(--tone) 45%,var(--paper))}
-.mc .life li.done,.mc .life li.now{color:var(--tone)}
-.mc .life li.now i{background:var(--strong);border-color:var(--strong);box-shadow:0 0 0 4px color-mix(in oklab,var(--strong) 20%,transparent)}
-.mc .life li.done i{background:currentColor}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
-.facts div{display:grid;gap:2px;padding:9px 11px;border-radius:16px;background:color-mix(in oklab,var(--paper) 78%,transparent)}
+.mc h3{margin:3px 0 0;font:800 27px/1.05 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}
+.mc h3 a{color:inherit;text-decoration:none}
+.mc h3 a:hover{text-decoration:underline}
+.mc h3 small{font:600 14px var(--body);letter-spacing:0;opacity:.72;margin-left:6px}
+.mc .when{margin:3px 0 0;font-size:12.5px;opacity:.78}
+.seen{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;font-size:13.5px;font-weight:500;text-wrap:pretty}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.facts div{display:grid;gap:2px;padding:9px 11px;border-radius:16px;background:color-mix(in oklab,var(--paper) 78%,transparent);min-width:0}
+.facts dt,.facts dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .facts dt{font-size:10.5px;font-weight:600;opacity:.8}
-.facts dd{margin:0;font:800 16px/1.15 var(--display);letter-spacing:-.01em}
+.facts dd{margin:0;font:800 16px/1.15 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .facts dd.need{color:var(--a-strong)}
 .mc-acts{display:flex;gap:7px;flex-wrap:wrap}
-.mc-acts .btn{background:var(--paper);border-color:transparent;padding:9px 14px}
+.mc-acts .btn{background:var(--paper);border-color:transparent;padding:10px 16px;font-size:13px}
 .mc-acts .btn:hover{border-color:var(--strong)}
 .mc-acts .btn.solid{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.more{display:flex;gap:2px;flex-wrap:wrap;margin:0 -6px;padding-top:6px;border-top:1.5px solid color-mix(in oklab,var(--strong) 16%,transparent)}
+.more button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;border-radius:999px;padding:8px 10px;font-weight:600;font-size:12.5px;color:var(--tone);white-space:nowrap}
+.more button:hover{background:var(--paper)}
+/* a narrow pad: facts become label and value rows, the two main buttons share the width */
+.mc:not(.add){container-type:inline-size}
+@container (max-width:430px){
+  .facts{grid-template-columns:1fr;gap:0;padding:2px 12px;border-radius:16px;background:color-mix(in oklab,var(--paper) 78%,transparent)}
+  .facts div{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:8px 0;border-radius:0;background:none}
+  .facts div+div{border-top:1px solid color-mix(in oklab,var(--strong) 14%,transparent)}
+  .facts dt{font-size:12.5px}
+  .mc-acts .btn{flex:1 1 auto;justify-content:center}
+}
 .mc.add{place-items:center;align-content:center;text-align:center;gap:8px;min-height:220px;border:2px dashed var(--line);background:none;color:var(--muted);font:inherit;cursor:pointer}
 .mc.add:hover{border-color:var(--ink);color:var(--ink)}
 .mc.add b{font:800 22px/1.1 var(--display);color:var(--ink)}
 .mc.add i{width:58px;height:58px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font:800 30px/1 var(--display);font-style:normal;color:var(--ink)}
 
-/* the data to run a model */
-.sets{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.set{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 12px 10px 10px;border-radius:24px;background:color-mix(in oklab,var(--bg) 36%,var(--paper));color:var(--tone)}
-.set .rank{width:48px;height:48px;font-size:21px}
-.set strong{font:800 19px/1.15 var(--display);letter-spacing:-.02em}
-.set span{display:block;font-size:13px;opacity:.88}
-.set .acts{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.set .btn{background:var(--paper);border-color:transparent}
-.set .btn.solid{background:var(--ink);color:var(--paper)}
+/* the data to run a model: one tile per dataset */
+#data{scroll-margin-top:16px}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.set{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:8px;padding:20px 20px 18px;border-radius:26px;background:color-mix(in oklab,var(--bg) 40%,var(--paper));color:var(--tone)}
+.set .kicker{color:var(--strong);opacity:1}
+.set h3{margin:0;font:800 23px/1.1 var(--display);letter-spacing:-.03em}
+.set>p{margin:0;font-size:13.5px}
+.set dl{margin:4px 0 0;display:grid;gap:10px;align-content:start}
+.set dt{font:700 10.5px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--strong)}
+.set dd{margin:4px 0 0;font-size:13px}
+.set .chips{display:flex;gap:5px;flex-wrap:wrap}
+.set .chips span{padding:4px 9px;border-radius:999px;background:var(--paper);font-weight:600;font-size:12px;color:var(--strong)}
+.set .btn{justify-self:start;margin-top:6px;padding:10px 16px;font-size:13px}
+.set .btn:hover,.mc-acts .btn.solid:hover{box-shadow:0 0 0 3px color-mix(in oklab,var(--strong) 45%,transparent)}
+
+/* studies and activity */
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .list{margin:0;padding:0;list-style:none;display:grid}
 .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0;padding-top:0}
 .list b{font-weight:700}.list span{color:var(--muted);font-size:13px}.list .right{grid-row:1/3;grid-column:2;align-self:center;color:var(--muted);font-size:12px}
-.list a{color:inherit}
+
 @media (max-width:860px){
-  .nextup{grid-template-columns:auto minmax(0,1fr)}.nextup .acts{grid-column:1/-1;justify-content:flex-start}
-  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .set{grid-template-columns:auto minmax(0,1fr)}.set .acts{grid-column:1/-1;justify-content:flex-start}
+  .list-head .filters{flex:1 1 auto}.list-head .filters input{flex:1 1 190px}
+  .where{padding:20px 18px;border-radius:26px}
+  .path{grid-template-columns:1fr;gap:10px}
+  .path li{padding:0 0 0 14px}
+  .path li::before{top:0;bottom:0;right:auto;width:3px;height:auto}
+  .mc{padding:16px 14px 8px;border-radius:26px}
+  .mc .disc{width:64px;height:64px}
+  .mc h3{font-size:24px}
 }
+@media (prefers-reduced-motion:reduce){.mc .disc{transition:none}.mc a.disc:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -83,30 +127,33 @@
 <div id="sub"></div>
 <main class="page">
   <div class="page-head hello">
-    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Every model version you uploaded, what to do next with each, and the data to run them. Nothing here is public until you publish it.</p></div>
+    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Each model version has its own card. A card stays private until you share it for review or publish it to the leaderboard.</p></div>
   </div>
 
-  <section class="nextup" id="next" aria-label="Next step"></section>
+  <section class="where" id="where" aria-labelledby="whereTitle"></section>
 
-  <div class="filters">
-    <div class="seg" id="status" role="group" aria-label="Show">
-      <button type="button" data-status="" aria-pressed="true">All</button>
-      <button type="button" data-status="private" aria-pressed="false">Private</button>
-      <button type="button" data-status="shared" aria-pressed="false">In review</button>
-      <button type="button" data-status="published" aria-pressed="false">Published</button>
+  <div class="list-head">
+    <h2 id="modelsTitle">Model versions<small id="count" aria-live="polite"></small></h2>
+    <div class="filters">
+      <div class="seg" id="status" role="group" aria-label="Show">
+        <button type="button" data-status="" aria-pressed="true">All</button>
+        <button type="button" data-status="private" aria-pressed="false">Private</button>
+        <button type="button" data-status="shared" aria-pressed="false">In review</button>
+        <button type="button" data-status="published" aria-pressed="false">Published</button>
+      </div>
+      <input type="search" id="q" name="q" placeholder="Search your models…" aria-label="Search your models" autocomplete="off">
     </div>
-    <input type="search" id="q" placeholder="Search your models" aria-label="Search your models">
   </div>
   <div class="models" id="models"></div>
 
-  <div class="page-head"><div><h2>Data to run your model</h2><p>Download the test audio and the evaluation kit, run your model on your own machine, then upload the results to a model card.</p></div><a class="btn" href="datasets.html">All about the datasets →</a></div>
+  <div class="page-head" id="data"><div><h2>Data to run your model</h2><p>Download the test clips and the evaluation kit, run your model on your own machine, then upload the results to a model card.</p></div><a class="btn" href="datasets.html">All about the datasets <span aria-hidden="true">→</span></a></div>
   <ul class="sets" id="sets"></ul>
 
   <div class="two">
     <section class="panel" aria-labelledby="stTitle">
       <h2 id="stTitle">Listening studies</h2>
       <ul class="list" id="studies"></ul>
-      <div class="acts"><button type="button" class="btn solid" id="newStudy">＋ Create study</button><a class="btn" href="studies.html">All studies →</a></div>
+      <div class="acts"><button type="button" class="btn solid" id="newStudy"><span aria-hidden="true">＋</span> Create study</button><a class="btn" href="studies.html">All studies <span aria-hidden="true">→</span></a></div>
     </section>
     <section class="panel" aria-labelledby="actTitle">
       <h2 id="actTitle">Recent activity</h2>
@@ -118,72 +165,170 @@
 <script src="core.js"></script>
 <script>
 'use strict';
-const { ws, STAGES, DATASETS, esc, $, $$ } = OR;
+const { ws, DATASETS, esc, $, $$ } = OR;
 OR.requireUser();
-OR.top('workspace'); OR.sub('cards', '<button type="button" class="btn solid" data-do="create">＋ New model card</button>');
-const F = { status: '', q: '' };
+OR.top('workspace'); OR.sub('cards', '<button type="button" class="btn solid" data-do="create"><span aria-hidden="true">＋</span> New model card</button>');
+// The filter lives in the address, so a reload or a shared link keeps it.
+const Q = new URLSearchParams(location.search);
+const F = { status: ['private', 'shared', 'published'].includes(Q.get('show')) ? Q.get('show') : '', q: Q.get('q') || '' };
+function keepFilter() {
+  const p = new URLSearchParams();
+  if (F.status) p.set('show', F.status);
+  if (F.q) p.set('q', F.q);
+  history.replaceState(null, '', location.pathname + (p.size ? '?' + p : ''));
+}
 const TONE = { private: 'n', shared: 'b', published: 'you' };
 const LABEL = { private: 'Private', shared: 'In review', published: 'Published' };
+// ready: there is audio to hear. complete: the audio and the metrics file are both in.
 const ready = c => c.files >= 100;
+const complete = c => ready(c) && !!c.metrics;
 const open = c => 'bench.html?card=' + encodeURIComponent(c.id);
-const btn = (act, label, solid = false) => `<button type="button" class="btn${solid ? ' solid' : ''}" data-do="${act}">${label}</button>`;
+const full = c => `${c.name}\u00a0${c.ver}`; // the name and version never split across lines
+const ico = s => `<span aria-hidden="true">${s}</span>`;
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
+// A button that acts on one model version. The hidden name tells a screen reader which one.
+const btn = (act, label, c, solid = false) => `<button type="button" class="btn${solid ? ' solid' : ''}" data-do="${act}"${c ? ` data-card="${esc(c.id)}"` : ''}>${label}${c ? `<span class="vh"> ${esc(full(c))}</span>` : ''}</button>`;
+const dataOf = c => OR.datasetFor(c.track);
+const results = c => `${c.files || 0} of 100 clips${c.metrics ? ', metrics checked' : ''}`;
+const studyVotes = c => ws.studies.filter(s => s.card === c.id).reduce((n, s) => n + (s.votes || 0), 0);
 
-// What one version can do now depends on where it is: no results, private or in review, published.
+// Who can hear a version, in one plain sentence.
+function seen(c) {
+  if (!ready(c)) return 'No results yet. Only you can see this card.';
+  if (!c.metrics && c.status === 'private') return 'The metrics file is missing. Only you can hear it.';
+  return {
+    private: 'Only you can hear it. It is not on the leaderboard.',
+    shared: 'People with your review link can hear it, without its name. Not on the leaderboard.',
+    published: 'On the public leaderboard. Anyone can hear it and vote.',
+  }[c.status];
+}
+
+// ---- where the latest model stands -----------------------------------------
+// The four steps of the workflow, with the current one marked.
+function path(steps) {
+  const say = { done: 'Done', now: 'Current step', todo: 'Not yet' };
+  return `<ol class="path" aria-label="Steps">${steps.map(([title, note, st], i) => `<li class="${st}"${st === 'now' ? ' aria-current="step"' : ''}>
+    <i aria-hidden="true">${st === 'done' ? '✓' : i + 1}</i><b><span class="vh">${say[st]}: </span>${title}</b><small>${note}</small></li>`).join('')}</ol>`;
+}
+const choice = (control, what) => `<div class="choice">${control}<p>${what}</p></div>`;
+const choices = list => `<div class="choices"><p class="kicker">What you can do now</p>${list.join('')}</div>`;
+const head = (kicker, title, text) => `<div class="where-head"><p class="kicker">${kicker}</p><h2 id="whereTitle">${title}</h2><p>${text}</p></div>`;
+
+function where() {
+  const cards = ws.cards, c = cards.find(x => x.status !== 'published');
+  if (!cards.length) return head('Getting started', 'Start with a dataset',
+      'Run your model on the test clips on your own machine, then create a model card and upload the results. Nothing is public until you publish it.')
+    + path([['Get the data', 'One of three datasets', 'now'], ['Run your model', 'On your own machine', 'todo'], ['Upload results', 'To a private model card', 'todo'], ['Share or publish', 'When you are ready', 'todo']])
+    + choices([
+      choice(`<a class="btn solid" href="#data">${ico('↓')} Choose a dataset</a>`, 'Three datasets, listed below. Each comes with test clips and the evaluation kit.'),
+      choice(btn('create', `${ico('＋')} New model card`), 'One card per model version. It stays private.'),
+    ]);
+
+  if (!c) {
+    const last = cards[0];
+    return head('All your models are published', 'Every model version is on the public leaderboard',
+        'Anyone can hear them and vote. To try a change, start a new version: it begins as a new private card.')
+      + path([['Get the data', `${esc(dataOf(last).name)} 1.0`, 'done'], ['Run your model', 'On your own machine', 'done'], ['Upload results', results(last), 'done'], ['Share or publish', 'Published', 'done']])
+      + choices([
+        choice(btn('version', `${ico('＋')} New version of ${esc(last.name)}`, last, true), `A new private card with the same track${last.cls ? ' and class' : ''} as ${esc(full(last))}.`),
+        choice(`<a class="btn" href="leaderboard.html">See the leaderboard ${ico('→')}</a>`, 'Where your published versions rank, by blind votes.'),
+      ]);
+  }
+
+  const ds = dataOf(c), kicker = `Latest model in progress · ${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}`;
+  if (!complete(c)) {
+    const some = ready(c);
+    return head(kicker, some ? `${esc(full(c))} is missing its metrics file` : `${esc(full(c))} has no results yet`,
+        some ? 'The 100 restored clips are in, but the metrics file is not. Only you can see this card. Run the evaluation kit on your machine, then upload its metrics file.'
+          : `Only you can see this card. Run the model on the ${esc(c.track)} test clips on your own machine, then upload the metrics file and the 100 restored files.`)
+      + path([['Get the data', `${esc(ds.name)} 1.0`, 'todo'], ['Run your model', 'On your own machine', 'todo'], ['Upload results', results(c), 'now'], ['Share or publish', 'After the upload', 'todo']])
+      + choices([
+        choice(btn('dataset', `${ico('↓')} Download ${esc(ds.name)}`, c), 'Test clips, the clip list and the evaluation kit that writes the metrics file.'),
+        choice(btn('upload', `${ico('↑')} Upload results`, c, true), 'The metrics file and one restored file per clip. They stay private.'),
+      ]);
+  }
+
+  const shared = c.status === 'shared';
+  return head(kicker, shared ? `${esc(full(c))} is in review` : `${esc(full(c))} is private: only you can hear it`,
+      shared ? `Results uploaded and checked. People with your review link can hear it without its name. It is not on the leaderboard yet.`
+        : 'Results uploaded and checked: all 100 restored clips and the metrics file. It is not on the leaderboard, and nobody else can hear it yet.')
+    + path([['Get the data', `${esc(ds.name)} 1.0`, 'done'], ['Run your model', 'On your own machine', 'done'], ['Upload results', results(c), 'done'], ['Share or publish', shared ? 'In review: blind link sent' : 'Not yet. Choose below', 'now']])
+    + choices([
+      choice(`<a class="btn" href="${open(c)}">${ico('▶')} Listen and compare<span class="vh"> ${esc(full(c))}</span></a>`, 'Hear it next to published models, clip by clip. It stays private.'),
+      choice(btn('share', shared ? 'Manage review link' : 'Share for review', c), shared ? 'Make a new blind link or change what reviewers get. Still off the leaderboard.' : 'Send a blind link to colleagues or reviewers. Still off the leaderboard.'),
+      choice(btn('publish', 'Publish', c, true), 'Put it on the public leaderboard, where anyone can hear it and vote. Needs a link to its public code.'),
+    ]);
+}
+
+// ---- model versions ---------------------------------------------------------
+// One main action, one alternative, then the file and card actions in a quiet row. Nothing is behind a menu.
 function actions(c) {
-  if (!ready(c)) return btn('upload', '↑ Upload results', true) + btn('dataset', '↓ Get the dataset') + btn('card', 'Details');
-  if (c.status === 'published') return `<a class="btn solid" href="leaderboard.html">On the leaderboard →</a>` + btn('version', '＋ New version') + btn('files', '↓ Download') + btn('unpublish', 'Unpublish');
-  return btn('publish', 'Publish', true) + btn('share', c.status === 'shared' ? 'Manage review link' : 'Share for review') + btn('upload', '↑ Update results') + btn('files', '↓ Download') + btn('version', '＋ New version') + btn('card', 'Details');
+  const more = (act, label) => `<button type="button" data-do="${act}">${label}<span class="vh"> ${esc(full(c))}</span></button>`;
+  if (!complete(c) && c.status !== 'published') return [
+    btn('upload', `${ico('↑')} Upload results`, c, true) + btn('dataset', `${ico('↓')} Get the dataset`, c),
+    (ready(c) ? more('files', `${ico('↓')} Download files`) : '') + more('card', 'Card details'),
+  ];
+  if (c.status === 'published') return [
+    btn('version', `${ico('＋')} New version`, c, true) + `<a class="btn" href="leaderboard.html">See the leaderboard ${ico('→')}</a>`,
+    more('files', `${ico('↓')} Download files`) + more('card', 'Card details') + more('unpublish', 'Unpublish'),
+  ];
+  return [
+    btn('publish', 'Publish', c, true) + btn('share', c.status === 'shared' ? 'Manage review link' : 'Share for review', c),
+    more('upload', `${ico('↑')} Update results`) + more('files', `${ico('↓')} Download files`) + more('version', `${ico('＋')} New version`) + more('card', 'Card details'),
+  ];
 }
 function pad(c) {
-  const at = STAGES.findIndex(x => x.id === c.status);
+  const pub = c.status === 'published', n = studyVotes(c);
+  const third = pub ? (c.votes ? [`Rating, ${c.votes} votes`, String(c.rating)] : ['Rating', 'No votes yet'])
+    : ['Listener votes', n ? String(n) : c.status === 'shared' ? 'None yet' : 'Not shared'];
   const disc = ready(c)
-    ? `<a class="disc" href="${open(c)}" aria-label="Listen to ${esc(c.name)} ${esc(c.ver)} next to the others"><b>${esc(c.name[0].toUpperCase())}</b><small>Listen</small></a>`
-    : `<span class="disc none" aria-hidden="true"><b>${esc(c.name[0].toUpperCase())}</b><small>No audio</small></span>`;
-  return `<article class="mc" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}">
+    ? `<a class="disc" href="${open(c)}" aria-label="Listen to ${esc(full(c))} next to the published models">${PLAY}<small>Listen</small></a>`
+    : `<span class="disc none" aria-hidden="true"><small>No audio</small></span>`;
+  const [main, more] = actions(c);
+  return `<article class="mc" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}" aria-labelledby="t-${esc(c.id)}">
     <div class="mc-head">${disc}
-      <div><span class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span><h2><a href="${open(c)}">${esc(c.name)}</a><small>${esc(c.ver)}</small></h2></div>
+      <div><span class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span>
+        <h3 id="t-${esc(c.id)}"><a href="${open(c)}">${esc(c.name)}<small>${esc(c.ver)}</small></a></h3>
+        <p class="when">Updated ${c.date === 'Today' ? 'today' : esc(c.date)}</p></div>
     </div>
-    <ol class="life" aria-label="Who can see this version">${STAGES.map((x, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${x.hint}"><i></i>${x.label}</li>`).join('')}</ol>
+    <p class="seen"><span class="tag">${LABEL[c.status]}</span>${seen(c)}</p>
     <dl class="facts">
-      <div><dt>Restored test set</dt><dd class="${ready(c) ? '' : 'need'}">${ready(c) ? '100 / 100' : (c.files || 0) + ' / 100'}</dd></div>
-      <div><dt>Metrics</dt><dd class="${c.metrics ? '' : 'need'}">${c.metrics ? 'Validated' : 'Missing'}</dd></div>
-      <div><dt>Listening</dt><dd>${c.votes ? `${c.rating} <small>· ${c.votes} votes</small>` : c.status === 'published' ? 'Pending' : '–'}</dd></div>
-      <div><dt>Updated</dt><dd>${esc(c.date)}</dd></div>
+      <div><dt>Restored clips</dt><dd class="${ready(c) ? '' : 'need'}">${c.files || 0} of 100</dd></div>
+      <div><dt>Metrics file</dt><dd class="${c.metrics ? '' : 'need'}">${c.metrics ? 'Checked' : 'Missing'}</dd></div>
+      <div><dt>${third[0]}</dt><dd>${third[1]}</dd></div>
     </dl>
-    <div class="mc-acts">${actions(c)}</div>
+    <div class="mc-acts">${main}</div>
+    <div class="more">${more}</div>
   </article>`;
 }
 
-// The one thing to do now, across all versions.
-function nextStep() {
-  const cards = ws.cards, empty = cards.find(c => !ready(c)), waiting = cards.find(c => ready(c) && c.status !== 'published');
-  const disc = (tone, ch) => `<span class="disc" data-tone="${tone}" aria-hidden="true">${ch}</span>`;
-  if (!cards.length) return `${disc('a', '1')}<div><span class="kicker">Next step</span><strong>Get a dataset, then create your first model card</strong><p>Run your model on the test audio on your own machine, then upload the metrics file and the restored test set.</p></div>
-    <div class="acts"><button type="button" class="btn" data-next="dataset">↓ Download a dataset</button><button type="button" class="btn solid" data-next="create">＋ New model card</button></div>`;
-  if (empty) return `${disc('a', '↑')}<div><span class="kicker">Next step</span><strong>Upload results for ${esc(empty.name)} ${esc(empty.ver)}</strong><p>The card is ready but has no audio yet. Upload the metrics file and one restored file for every clip of ${esc(empty.track)}.</p></div>
-    <div class="acts"><button type="button" class="btn" data-next="dataset" data-card="${esc(empty.id)}">↓ Get the dataset</button><button type="button" class="btn solid" data-next="upload" data-card="${esc(empty.id)}">↑ Upload results</button></div>`;
-  if (waiting) return `${disc('you', '▶')}<div><span class="kicker">Next step</span><strong>${esc(waiting.name)} ${esc(waiting.ver)} is ready</strong><p>Hear it next to the published models, send a blind link to colleagues or reviewers, or publish it to the leaderboard.</p></div>
-    <div class="acts"><a class="btn" href="${open(waiting)}">▶ Listen and compare</a><button type="button" class="btn solid" data-next="publish" data-card="${esc(waiting.id)}">Publish</button></div>`;
-  return `${disc('b', '✓')}<div><span class="kicker">All published</span><strong>Every version is on the leaderboard</strong><p>Start the next one from an existing model, or download another dataset.</p></div>
-    <div class="acts"><button type="button" class="btn" data-next="dataset">↓ Download a dataset</button><button type="button" class="btn solid" data-next="version" data-card="${esc(cards[0].id)}">＋ New version</button></div>`;
+// ---- datasets, studies, activity --------------------------------------------
+function set(d) {
+  const mine = ws.cards.filter(c => dataOf(c).id === d.id);
+  return `<li class="set" data-tone="${d.tone}">
+    <span class="kicker">Version 1.0 · latest</span>
+    <h3>${esc(d.name)}</h3>
+    <p>${esc(d.what)}</p>
+    <dl>
+      <div><dt>${d.tracks.length > 1 ? 'Tracks' : 'Track'}</dt><dd class="chips">${d.tracks.map(t => `<span>${esc(t)}</span>`).join('')}</dd></div>
+      <div><dt>Your models on it</dt><dd>${mine.length ? mine.map(c => esc(full(c))).join(', ') : 'None yet'}</dd></div>
+    </dl>
+    <button type="button" class="btn solid" data-get="${d.id}">${ico('↓')} Download ${esc(d.name)}</button>
+  </li>`;
 }
-
 function render() {
   if (ws.user) $('#hi').textContent = `Hello, ${ws.user.name.split(/\s+/)[0]}`;
-  $('#next').innerHTML = nextStep();
+  $('#where').innerHTML = where();
   const q = F.q.toLowerCase();
   const list = ws.cards.filter(c => (!F.status || c.status === F.status) && (!q || `${c.name} ${c.ver} ${c.track} ${c.cls}`.toLowerCase().includes(q)));
+  $('#count').innerHTML = ws.cards.length ? (list.length === ws.cards.length ? String(ws.cards.length) : `${list.length} of ${ws.cards.length}`) + '<span class="vh"> shown</span>' : '';
   $('#models').innerHTML = list.map(pad).join('') + (F.status || q ? (list.length ? '' : '<p class="empty">No model versions match.</p>')
-    : '<button type="button" class="mc add" data-do="create"><i aria-hidden="true">＋</i><b>New model card</b><span>One card per model version</span></button>');
-  $('#sets').innerHTML = DATASETS.map(d => `<li class="set" data-tone="${d.tone}">
-    <span class="rank" aria-hidden="true">${esc(d.name[0])}</span>
-    <div><strong>${esc(d.name)}</strong><span>${esc(d.what)} Version 1.0 · ${esc(d.tracks.join(' · '))}</span></div>
-    <div class="acts"><button type="button" class="btn solid" data-get="${d.id}">↓ Download</button></div>
-  </li>`).join('');
-  const studies = ws.studies.slice(0, 3);
-  $('#studies').innerHTML = studies.length ? studies.map(s => `<li><b>${esc(s.name)}</b><span>${s.votes} votes · ${s.listeners} listeners</span><span class="right">${s.status === 'active' ? 'Active' : 'Closed'}</span></li>`).join('')
+    : '<button type="button" class="mc add" data-do="create"><i aria-hidden="true">＋</i><b>New model card</b><span>One card per model version. It starts private.</span></button>');
+  $('#sets').innerHTML = DATASETS.map(set).join('');
+  const studies = ws.studies.slice(0, 3), cardName = s => { const c = ws.cards.find(x => x.id === s.card); return c ? full(c) : 'Removed model'; };
+  $('#studies').innerHTML = studies.length ? studies.map(s => `<li><b>${esc(s.name)}</b><span>${esc(cardName(s))} · ${s.votes} vote${s.votes === 1 ? '' : 's'} from ${s.listeners} listener${s.listeners === 1 ? '' : 's'}</span><span class="right">${s.status === 'active' ? 'Active' : 'Closed'}</span></li>`).join('')
     : '<li><span>No study yet. A study is a blind link around one model version.</span></li>';
-  const acts = ws.cards.slice(0, 4).map(c => `<li><b>${esc(c.name)} ${esc(c.ver)} ${c.status === 'published' ? 'published' : c.status === 'shared' ? 'shared for review' : ready(c) ? 'results uploaded' : 'card created'}</b><span>${esc(c.track)}</span><span class="right">${esc(c.date)}</span></li>`);
+  const acts = ws.cards.slice(0, 4).map(c => `<li><b>${esc(full(c))} ${c.status === 'published' ? 'published' : c.status === 'shared' ? 'shared for review' : ready(c) ? 'results uploaded' : 'card created'}</b><span>${esc(c.track)}</span><span class="right">${esc(c.date)}</span></li>`);
   $('#activity').innerHTML = acts.join('') || '<li><span>Nothing yet.</span></li>';
 }
 
@@ -193,7 +338,7 @@ const ACT = {
   upload: () => OR.openUpload(), share: () => OR.openShare(), publish: () => OR.openPublish(), unpublish: () => OR.openUnpublish(),
   files: () => OR.openCardFiles(), card: () => OR.openCard(),
   version: () => OR.openCreate(card => { location.href = open(card); }, ws.current()),
-  dataset: () => OR.openDataset(OR.datasetFor(ws.current().track).id),
+  dataset: () => OR.openDataset(dataOf(ws.current()).id),
 };
 function run(act, id) {
   if (id) OR.useCard(id);
@@ -202,14 +347,16 @@ function run(act, id) {
 }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-get]'); if (g) return OR.openDataset(g.dataset.get);
-  const b = e.target.closest('[data-do],[data-next]'); if (!b || b.closest('dialog')) return;
-  run(b.dataset.do || b.dataset.next, b.dataset.card || b.closest('[data-card]')?.dataset.card);
+  const b = e.target.closest('[data-do]'); if (!b || b.closest('dialog')) return;
+  run(b.dataset.do, b.dataset.card || b.closest('[data-card]')?.dataset.card);
 });
+const pressFilter = () => $$('#status button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.status === F.status)));
 $('#status').addEventListener('click', e => {
   const b = e.target.closest('[data-status]'); if (!b) return;
-  F.status = b.dataset.status; $$('#status button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render();
+  F.status = b.dataset.status; pressFilter(); keepFilter(); render();
 });
-$('#q').addEventListener('input', e => { F.q = e.target.value; render(); });
+$('#q').value = F.q; pressFilter();
+$('#q').addEventListener('input', e => { F.q = e.target.value; keepFilter(); render(); });
 $('#newStudy').addEventListener('click', () => OR.openStudy());
 ws.on(render);
 render();

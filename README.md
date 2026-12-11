@@ -22,7 +22,7 @@ Public pages:
 
 Workspace pages (they send you to sign in first):
 
-- `designs/workspace.html`: the user's own view. A "next step" band says what to do now. Each model version is a pad with its status and its actions in place: upload or update results, share for review, publish or unpublish, download its files, start a new version. The datasets are listed with a Download button.
+- `designs/workspace.html`: the user's own view. A dark panel says in plain words where the latest unpublished model is (get the data, run your model, upload results, share or publish) and what each choice does. Each model version is a pad with who can hear it, its restored clips, metrics file and votes, one main action and the others in a quiet row: upload or update results, share for review, publish or unpublish, download files, new version, card details. Each dataset has its tracks, the user's models on it and a Download button.
 - `designs/bench.html?card=<id>`: one model card. Before an upload it asks for the results. After it, four pads (yours and three others) plus the noisy input and the target audio, all on one player; switching pad is the comparison. "Spectrogram" grows the timeline into the spectrogram of whatever is playing. Reviewer notes are pins on the timeline. The row under the top bar holds Card details, Upload results, Share result, Share for review and Publish (source code required, weights and paper optional).
 - `designs/studies.html`: listening studies: create, share the link, open as a listener, close.
 - `designs/tools.html`: API and CLI, API keys, what stays manual.

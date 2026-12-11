@@ -465,7 +465,7 @@ ${setupRows()}
       ${col('Workspace', [['workspace.html', 'My models'], ['studies.html', 'Listening studies'], ['tools.html', 'API & tools'], ['account.html', 'Account']])}
       ${col('Project', [['about.html', 'About'], ['about.html#funding', 'Funding'], ['about.html#contact', 'Contact'], ['privacy.html', 'Privacy notice']])}
     </div>
-    <div class="foot-base"><span>© 2026 EPFL · VITA laboratory</span><span>Last updated ${UPDATED}</span><a href="privacy.html">Privacy notice</a><span>Preview: the audio and metrics are real (FFmpeg stand-ins on CC BY excerpts); model names, ratings, votes and reviewers are fictional. Nothing you type leaves this browser tab.</span></div>`;
+    <div class="foot-base"><span>© 2026 EPFL · VITA laboratory</span><span>Last updated ${UPDATED}</span><a href="privacy.html">Privacy notice</a></div>`;
   }
   // Second row on private pages: where you are in the workspace, plus that page's actions.
   function sub(current, side = '') {
