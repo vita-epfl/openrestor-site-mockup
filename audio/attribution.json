@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fma-112369",
+    "artist": "Avaren",
+    "title": "Precipice",
+    "source": "http://freemusicarchive.org/music/Avaren/Avaren/Precipice",
+    "license": "http://creativecommons.org/licenses/by/4.0/",
+    "source_sha256": "13e704d05ba3db7d14ca71aa9ac43ec01f7a5f521593673b2f7481bfbb84ba4f",
+    "duration_seconds": 30,
+    "modifications": "Excerpt; audio level adjusted; synthetic white noise added; restored with FFmpeg afftdn noise reduction; encoded as MP3.",
+    "model": "FFmpeg afftdn noise reduction (DSP baseline; no neural model or checkpoint)",
+    "files": {
+      "reference": "audio/fma-112369-reference.mp3",
+      "degraded": "audio/fma-112369-degraded.mp3",
+      "restored": "audio/fma-112369-restored.mp3"
+    }
+  },
+  {
+    "id": "fma-132990",
+    "artist": "Jesse Spillane",
+    "title": "Face Punch",
+    "source": "http://freemusicarchive.org/music/Jesse_Spillane/Descent_of_the_Goober_Monster/Jesse_Spillane_-_Descent_of_the_Goober_Monster_-_02_Face_Punch",
+    "license": "http://creativecommons.org/licenses/by/4.0/",
+    "source_sha256": "a03c1b2201370fe20e125c8a5216e60d7534d26b5572463faab2ed7e211e4e3f",
+    "duration_seconds": 30,
+    "modifications": "Excerpt; audio level adjusted; synthetic white noise added; restored with FFmpeg afftdn noise reduction; encoded as MP3.",
+    "model": "FFmpeg afftdn noise reduction (DSP baseline; no neural model or checkpoint)",
+    "files": {
+      "reference": "audio/fma-132990-reference.mp3",
+      "degraded": "audio/fma-132990-degraded.mp3",
+      "restored": "audio/fma-132990-restored.mp3"
+    }
+  },
+  {
+    "id": "fma-80573",
+    "artist": "lo-fi is sci-fi",
+    "title": "Learn to Submit",
+    "source": "http://freemusicarchive.org/music/lo-fi_is_sci-fi/We_Were_Wrong_1277/lo-fi_is_sci-fi_-_We_Were_Wrong_-_04_Learn_to_Submit",
+    "license": "http://creativecommons.org/licenses/by/4.0/",
+    "source_sha256": "99e12627eec841c6cd8a6052c6be5727a54a320beccc9c05aa43b528f0d3c865",
+    "duration_seconds": 30,
+    "modifications": "Excerpt; audio level adjusted; synthetic white noise added; restored with FFmpeg afftdn noise reduction; encoded as MP3.",
+    "model": "FFmpeg afftdn noise reduction (DSP baseline; no neural model or checkpoint)",
+    "files": {
+      "reference": "audio/fma-80573-reference.mp3",
+      "degraded": "audio/fma-80573-degraded.mp3",
+      "restored": "audio/fma-80573-restored.mp3"
+    }
+  }
+]
