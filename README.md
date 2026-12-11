@@ -16,7 +16,7 @@ Public pages:
 - `designs/about.html`: the project: what you can do on the site, who makes it, funding, data and licences, contact.
 - `designs/privacy.html`: draft privacy notice (what is kept, why, who sees it, how long, cookies, your rights).
 - `designs/versus.html`: the arena, and the page every study or review link opens. Blind A/B. The A and B pads only choose what the player plays; the vote buttons are in the dark band. An optional "Target audio" button (the clean original) sits under A and B.
-- `designs/leaderboard.html`: published models ranked by blind preference, with search, a track filter and "Latest version only". A row is also a pad: click it to hear that model. Models without enough votes show "Pending".
+- `designs/leaderboard.html`: published models ranked by blind preference, with search, a track filter and "Latest version only". It is a page to read: listening happens only in the arena and on your own model card. Models without enough votes show "Pending".
 - `designs/datasets.html`: the three datasets with a Download button each (test inputs, manifest, evaluation kit, training pairs), the four tracks and the 19 degradation classes.
 - `designs/signin.html`: sign in or create an account, or "Try it with a demo account". Preview only: the password is never read or stored.
 
