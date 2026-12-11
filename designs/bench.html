@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · My bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Bench: the private page for a model you uploaded. Same vocabulary as the arena, with names and numbers showing.
+   Four pads (yours and three others), plus the noisy input and the target audio. One player plays whichever you pick:
+   switching is the comparison. The spectrogram, when open, is always the one you are hearing. */
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;overflow:hidden}
+.stage{grid-template-columns:repeat(4,minmax(0,1fr))}
+.listen{gap:3px}
+.listen b{font-size:clamp(24px,min(15cqh,19cqw),70px)}
+.listen>small{font:600 11px/1.2 var(--body);opacity:.78;margin-bottom:5px}
+.name{font-size:clamp(18px,min(5.6cqh,11cqw),32px)}
+.tbtn{flex-basis:440px}
+.band{grid-template-columns:auto minmax(0,1fr) auto}
+.band-left .col{display:grid;gap:2px}.band-left small{color:#a39b8f;font-size:11.5px}
+
+/* detail: the timeline grows into the spectrogram of what is playing */
+.player.tall{grid-template-columns:auto auto auto minmax(0,1fr)}
+.player.tall .timeline{grid-column:1/-1;grid-row:1;height:clamp(140px,32vh,320px);background:var(--ink)}
+.player.tall #dur{justify-self:end}
+.player.tall .head{background:#fff;box-shadow:0 0 0 1px #0006}
+.axis{position:absolute;inset:0;pointer-events:none;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffffffc2}
+.axis span{position:absolute;left:8px;translate:0 50%;text-shadow:0 1px 2px #000}
+/* reviewer notes sit on the timeline, at the moment they talk about */
+.mark{position:absolute;top:-7px;width:16px;height:16px;margin-left:-8px;padding:0;border:2px solid var(--paper);border-radius:50% 50% 50% 0;rotate:-45deg;background:var(--a-strong);box-shadow:0 2px 6px #0003}
+.mark:hover{scale:1.2}
+.hint q{color:var(--ink);quotes:"“" "”"}
+
+@media (max-width:860px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .stage{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(280px,1fr)}
+  .band{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
+  <nav class="nav" aria-label="OpenRestor">
+    <a href="versus.html">Arena</a>
+    <a href="leaderboard.html">Leaderboard</a>
+    <a href="bench.html" aria-current="page">My bench</a>
+  </nav>
+  <div class="top-right" id="topRight"></div>
+</header>
+<main class="stage" id="stage"></main>
+<section class="target" aria-label="Input and target">
+  <button type="button" class="tbtn" data-src="degraded" aria-pressed="false">
+    <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h2l1.5-5 2.5 10 2.5-13 2.5 15 2-9 1.5 4H21"/></svg></i>
+    <span><b>Noisy input</b><small>What every model was given</small></span>
+    <span data-tstate></span>
+  </button>
+  <button type="button" class="tbtn" data-src="reference" aria-pressed="false">
+    <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></i>
+    <span><b>Target audio</b><small>The clean original</small></span>
+    <span data-tstate></span>
+  </button>
+</section>
+<section class="player" id="player" aria-label="Player">
+  <button type="button" class="play" id="play" aria-label="Play"></button>
+  <div class="nowp" id="nowp" aria-live="polite"></div>
+  <span class="time" id="now">0:00</span>
+  <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Playback position. Drag to loop a passage." aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><canvas></canvas><div class="axis" id="axis" hidden></div><div class="head" id="head"></div></div>
+  <span class="time" id="dur">0:30</span>
+</section>
+<section class="band" id="band" aria-label="Where your model stands"></section>
+<footer class="dock">
+  <span class="clip" id="clip"></span>
+  <span class="hint" id="hint"></span>
+  <div class="tools">
+    <span class="chip ghost" title="Model names, ratings, votes and reviewers are fictional. The audio and metrics are real: FFmpeg DSP stand-ins on CC BY excerpts.">Preview data</span>
+    <button type="button" class="tool" id="spec" aria-pressed="false" title="See the spectrogram of what is playing">Spectrogram<kbd>S</kbd></button>
+    <button type="button" class="tool" id="loop" hidden>Clear loop <kbd>L</kbd></button>
+    <button type="button" class="tool" id="match" aria-pressed="true" title="Every version plays at the same integrated loudness (LUFS)">Loudness matched</button>
+  </div>
+</footer>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { clips, sys, Deck, sourcesFor, ws, STAGES, METRICS, metric, mean, ranks, fit, drawWave, lut, specImage, hzToFrac, showMetric, fmt, esc, toast, clamp, $, $$ } = OR;
+const deck = new Deck();
+const MODELS = ['you', 'sonic', 'bloom', 'lp'], TONE = { you: 'you', sonic: 'b', bloom: 'a', lp: 'n' };
+const SOURCES = [...MODELS, 'degraded', 'reference'];
+const COLOR = { you: '#1d745f', b: '#3857d6', a: '#de5417', n: '#7a6a55' };
+const WARM = lut([[0, [29, 26, 23]], [0.42, [86, 38, 22]], [0.7, [222, 84, 23]], [0.9, [255, 217, 176]], [1, [255, 252, 245]]]);
+// last: the model to return to after checking the input or the target. rival: who "Judge blind" pits you against.
+const S = { clip: 0, last: 'you', rival: 'sonic', spec: false, note: null, peekAt: 0 };
+const Q = new URLSearchParams(location.search);
+if (Q.has('clip')) S.clip = clamp(Number(Q.get('clip')) || 0, 0, clips.length - 1);
+
+const stage = $('#stage'), band = $('#band'), tl = $('#timeline');
+const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
+const clip = () => clips[S.clip];
+const label = id => MODELS.includes(id) ? sys(id).name : id === 'reference' ? 'Target audio' : 'Noisy input';
+const ord = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+
+function show() {
+  S.note = null;
+  deck.load(sourcesFor(clip(), SOURCES), deck.active || 'you', { duration: clip().duration });
+  renderStage(); renderBand(); renderDock(); renderMarks(); sync(); tick(deck.time);
+}
+
+// One pad per model. The disc is the listen button and carries the headline number for this clip.
+function padHTML(id) {
+  const s = sys(id), c = clip(), best = m => ranks(MODELS, m, c)[id] === 1;
+  const who = s.you ? `Your model · ${STAGES.find(x => x.id === ws.stage).label.toLowerCase()}` : esc(s.team);
+  return `<section class="half" data-id="${id}" data-tone="${TONE[id]}">
+    ${best('sisdr') ? '<span class="ribbon">Best SI-SDR</span>' : ''}
+    <div class="half-in">
+      <button type="button" class="listen" aria-pressed="false" aria-label="Listen to ${esc(s.name)}"><b>${showMetric(metric(c, id, 'sisdr'), 'sisdr')}</b><small>dB SI-SDR</small><span data-state></span></button>
+      <div class="who">
+        <p class="kicker">${who}</p>
+        <h2 class="name">${esc(s.name)}<small>${esc(s.ver)}</small></h2>
+        <div class="stats"><span class="stat${best('lmd') ? ' best' : ''}"><small>${METRICS.lmd.label}${best('lmd') ? '<em> · best</em>' : ''}</small><span><b>${showMetric(metric(c, id, 'lmd'), 'lmd')}</b> dB</span></span></div>
+      </div>
+    </div>
+  </section>`;
+}
+function renderStage() { stage.innerHTML = MODELS.map(padHTML).join(''); }
+
+// Where your model stands across the whole set, and the way into a blind judgement.
+function renderBand() {
+  const you = sys('you');
+  const pill = m => `<span class="pill"><small>${METRICS[m].label} · mean</small><b>${showMetric(mean('you', m), m)} ${METRICS[m].unit}</b><i>${ord(ranks(MODELS, m).you)} of ${MODELS.length}</i></span>`;
+  const t = Object.values(ws.tally).reduce((a, x) => ({ win: a.win + x.win, loss: a.loss + x.loss }), { win: 0, loss: 0 });
+  band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>Validation set · ${clips.length} clips</small></div></div>
+    <div class="band-mid">${pill('sisdr')}${pill('lmd')}<span class="pill"><small>Your blind picks</small><b>${t.win} – ${t.loss}</b><i>for yours</i></span></div>
+    <div class="band-right"><a class="next" id="judge" href="versus.html?mode=spar&blind=1&clip=${S.clip}&vs=${S.rival}${OR.setupQuery()}">Judge blind vs ${esc(sys(S.rival).name)}<kbd>J</kbd></a></div>`;
+}
+
+function renderTop() {
+  const at = STAGES.findIndex(s => s.id === ws.stage);
+  $('#topRight').innerHTML = `<ol class="life" aria-label="Visibility of Harmonia v2.1">${STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${s.hint}"><i></i>${s.label}</li>`).join('')}</ol>
+    ${ws.stage === 'published' ? '<a class="btn" href="leaderboard.html">See it on the leaderboard</a>' : `<button type="button" class="btn" id="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button><button type="button" class="btn solid" id="publish">Publish</button>`}`;
+}
+
+function renderDock() {
+  const c = clip();
+  $('#clip').innerHTML = `<button type="button" class="step" data-step="-1" aria-label="Previous clip">‹</button><strong>${esc(c.title)}</strong><span>${esc(c.artist)} · <a href="${esc(c.license)}" target="_blank" rel="noopener">CC BY</a> · clip ${c.index + 1} of ${clips.length}</span><button type="button" class="step" data-step="1" aria-label="Next clip">›</button>`;
+  $('#dur').textContent = fmt(c.duration);
+  const n = S.note;
+  $('#hint').innerHTML = n ? `<b>${esc(n.who)}</b> at ${fmt(n.t)} on ${esc(label(n.sys))}: <q>${esc(n.text)}</q>`
+    : `<b>Space</b> play · <b>1</b>–<b>4</b> models · <b>D</b> input · <b>R</b> target · <b>↑↓</b> clip · drag the timeline to loop`;
+}
+function renderMarks() {
+  $$('.mark', tl).forEach(m => m.remove());
+  for (const n of ws.notes.filter(n => n.clip === S.clip)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mark'; b.dataset.note = n.id; b.style.left = n.t / clip().duration * 100 + '%';
+    b.title = `${n.who}: ${n.text}`; b.setAttribute('aria-label', `Note from ${n.who} at ${fmt(n.t)}`);
+    tl.append(b);
+  }
+}
+$('#axis').innerHTML = [500, 2000, 8000].map(hz => [hz, hzToFrac(hz)]).filter(([, f]) => f > 0.04 && f < 0.96)
+  .map(([hz, f]) => `<span style="bottom:${f * 100}%">${hz >= 1000 ? hz / 1000 + ' kHz' : hz + ' Hz'}</span>`).join('');
+
+// Reflect what the player is playing, and whether it runs.
+function sync() {
+  document.body.classList.toggle('playing', deck.playing);
+  const key = deck.active, live = `<span class="eq"><i></i><i></i><i></i></span>${deck.playing ? 'Listening' : 'Selected'}`;
+  $$('.half', stage).forEach((half, i) => {
+    const on = half.dataset.id === key;
+    half.classList.toggle('on', on);
+    $('.listen', half).setAttribute('aria-pressed', String(on));
+    $('[data-state]', half).innerHTML = on ? live : `Listen<kbd>${i + 1}</kbd>`;
+  });
+  $$('.tbtn').forEach(b => {
+    const on = b.dataset.src === key;
+    b.setAttribute('aria-pressed', String(on));
+    $('[data-tstate]', b).innerHTML = on ? live : `Listen<kbd>${b.dataset.src === 'reference' ? 'R' : 'D'}</kbd>`;
+  });
+  const play = $('#play');
+  play.innerHTML = deck.playing ? ICON.pause : ICON.play;
+  play.setAttribute('aria-label', deck.playing ? 'Pause' : 'Play');
+  const np = $('#nowp');
+  np.dataset.tone = TONE[key] || '';
+  np.innerHTML = `<small>${deck.playing ? 'Listening to' : 'Selected'}</small><b>${esc(label(key))}</b>`;
+}
+
+// The timeline shows the one source that is playing: its waveform, or its spectrogram when the detail is open.
+function tick(t) {
+  const p = t / deck.duration, key = deck.active, cv = $('canvas', tl);
+  const loop = deck.loop && { a: deck.loop.a / deck.duration, b: deck.loop.b / deck.duration };
+  if (S.spec) {
+    const { ctx, w, h } = fit(cv);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(specImage(clip(), key, 'warm', WARM), 0, 0, w, h);
+    if (loop) { ctx.fillStyle = '#ffffff26'; ctx.fillRect(loop.a * w, 0, (loop.b - loop.a) * w, h); }
+  } else drawWave(cv, deck.meta[key].peaks, { color: '#1d1a1733', played: COLOR[TONE[key]] || '#1d1a17', progress: p, bar: 2, gap: 1.5, loop, loopColor: '#1d1a1714' });
+  $('#head').style.left = `calc(${p * 100}% - 1px)`;
+  $('#now').textContent = fmt(t);
+  tl.setAttribute('aria-valuenow', Math.round(t));
+}
+
+// Picking a source swaps what the player plays, at the same moment in the music.
+function listen(id) {
+  if (id === 'reference' || id === 'degraded') S.peekAt = performance.now();
+  deck.setActive(id);
+  if (!deck.playing) deck.play();
+}
+const peek = id => listen(deck.active === id ? S.last : id);
+function setSpec(on) {
+  S.spec = on;
+  $('#player').classList.toggle('tall', on); $('#axis').hidden = !on;
+  $('#spec').setAttribute('aria-pressed', String(on));
+  tick(deck.time);
+}
+function step(d) { S.clip = (S.clip + d + clips.length) % clips.length; show(); }
+
+deck.on('time', tick).on('state', sync)
+  .on('active', k => {
+    if (MODELS.includes(k)) { S.last = k; if (k !== 'you' && k !== S.rival) { S.rival = k; renderBand(); } }
+    sync(); tick(deck.time);
+  })
+  .on('loop', loop => { $('#loop').hidden = !loop; tick(deck.time); })
+  .on('error', () => toast('The browser blocked playback. Press play again.'));
+ws.on(() => { renderTop(); renderStage(); renderBand(); sync(); });
+
+stage.addEventListener('click', e => { const half = e.target.closest('.half'); if (half) listen(half.dataset.id); });
+$('.target').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (b) peek(b.dataset.src); });
+$('#play').addEventListener('click', () => deck.toggle());
+$('.top').addEventListener('click', e => {
+  if (e.target.closest('#share')) OR.openShare();
+  else if (e.target.closest('#publish')) OR.openPublish();
+});
+$('.dock').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-step]')) return step(Number(t.closest('[data-step]').dataset.step));
+  if (t.closest('#loop')) return deck.setLoop(0, 0);
+  if (t.closest('#spec')) return setSpec(!S.spec);
+  if (t.closest('#match')) { const b = t.closest('#match'), on = !deck.match; deck.setMatch(on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Loudness matched' : 'Original loudness'; }
+});
+
+// Timeline: click to seek, drag to loop a passage, click a note to jump to it.
+let drag = null;
+const frac = e => { const r = tl.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
+tl.addEventListener('click', e => {
+  const m = e.target.closest('.mark'); if (!m) return;
+  const n = ws.notes.find(n => String(n.id) === m.dataset.note);
+  S.note = n; deck.seek(n.t); listen(n.sys); renderDock();
+});
+tl.addEventListener('pointerdown', e => { if (e.target.closest('.mark')) return; tl.setPointerCapture(e.pointerId); drag = { f: frac(e), moved: false }; });
+tl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const f = frac(e);
+  if (Math.abs(f - drag.f) * tl.clientWidth > 5) { drag.moved = true; deck.setLoop(Math.min(f, drag.f) * deck.duration, Math.max(f, drag.f) * deck.duration); }
+});
+tl.addEventListener('pointerup', e => {
+  if (!drag) return;
+  if (!drag.moved) deck.seek(frac(e) * deck.duration); else if (deck.loop) deck.seek(deck.loop.a);
+  drag = null;
+});
+
+const rep = fn => Object.assign(fn, { repeat: true });
+OR.keys({
+  ' ': () => deck.toggle(),
+  1: () => listen('you'), 2: () => listen('sonic'), 3: () => listen('bloom'), 4: () => listen('lp'),
+  d: () => listen('degraded'), r: () => listen('reference'), t: () => listen('reference'),
+  s: () => setSpec(!S.spec), l: () => deck.setLoop(0, 0), j: () => { location.href = $('#judge').href; },
+  ArrowLeft: rep(() => deck.nudge(-2)), ArrowRight: rep(() => deck.nudge(2)),
+  ArrowUp: () => step(-1), ArrowDown: () => step(1),
+});
+// Holding D or R is a momentary check: release returns to the model you were on.
+addEventListener('keyup', e => {
+  const held = { r: 'reference', t: 'reference', d: 'degraded' }[e.key.toLowerCase()];
+  if (held && deck.active === held && performance.now() - S.peekAt > 350) deck.setActive(S.last);
+});
+addEventListener('resize', () => tick(deck.time));
+document.fonts?.ready.then(() => tick(deck.time));
+
+renderTop();
+show();
+</script>
+</body>
+</html>

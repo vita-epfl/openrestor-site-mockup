@@ -13,6 +13,20 @@
       "reference": "audio/fma-112369-reference.mp3",
       "degraded": "audio/fma-112369-degraded.mp3",
       "restored": "audio/fma-112369-restored.mp3"
+    },
+    "design_variants": {
+      "afftdn40": {
+        "file": "audio/fma-112369-afftdn40.mp3",
+        "processing": "FFmpeg afftdn, 40 dB reduction with noise tracking (afftdn=nr=40:nf=-25:tn=1), applied to the degraded excerpt; encoded as MP3."
+      },
+      "afwtdn": {
+        "file": "audio/fma-112369-afwtdn.mp3",
+        "processing": "FFmpeg afwtdn wavelet denoiser (afwtdn=percent=95:sigma=0.02), applied to the degraded excerpt; encoded as MP3."
+      },
+      "lowpass": {
+        "file": "audio/fma-112369-lowpass.mp3",
+        "processing": "FFmpeg 4 kHz low-pass filter (lowpass=f=4000), applied to the degraded excerpt; encoded as MP3."
+      }
     }
   },
   {
@@ -29,6 +43,20 @@
       "reference": "audio/fma-132990-reference.mp3",
       "degraded": "audio/fma-132990-degraded.mp3",
       "restored": "audio/fma-132990-restored.mp3"
+    },
+    "design_variants": {
+      "afftdn40": {
+        "file": "audio/fma-132990-afftdn40.mp3",
+        "processing": "FFmpeg afftdn, 40 dB reduction with noise tracking (afftdn=nr=40:nf=-25:tn=1), applied to the degraded excerpt; encoded as MP3."
+      },
+      "afwtdn": {
+        "file": "audio/fma-132990-afwtdn.mp3",
+        "processing": "FFmpeg afwtdn wavelet denoiser (afwtdn=percent=95:sigma=0.02), applied to the degraded excerpt; encoded as MP3."
+      },
+      "lowpass": {
+        "file": "audio/fma-132990-lowpass.mp3",
+        "processing": "FFmpeg 4 kHz low-pass filter (lowpass=f=4000), applied to the degraded excerpt; encoded as MP3."
+      }
     }
   },
   {
@@ -45,6 +73,20 @@
       "reference": "audio/fma-80573-reference.mp3",
       "degraded": "audio/fma-80573-degraded.mp3",
       "restored": "audio/fma-80573-restored.mp3"
+    },
+    "design_variants": {
+      "afftdn40": {
+        "file": "audio/fma-80573-afftdn40.mp3",
+        "processing": "FFmpeg afftdn, 40 dB reduction with noise tracking (afftdn=nr=40:nf=-25:tn=1), applied to the degraded excerpt; encoded as MP3."
+      },
+      "afwtdn": {
+        "file": "audio/fma-80573-afwtdn.mp3",
+        "processing": "FFmpeg afwtdn wavelet denoiser (afwtdn=percent=95:sigma=0.02), applied to the degraded excerpt; encoded as MP3."
+      },
+      "lowpass": {
+        "file": "audio/fma-80573-lowpass.mp3",
+        "processing": "FFmpeg 4 kHz low-pass filter (lowpass=f=4000), applied to the degraded excerpt; encoded as MP3."
+      }
     }
   }
 ]

@@ -1,0 +1,421 @@
+'use strict';
+/*
+ * Shared layer for the OpenRestor pages (arena, leaderboard, bench).
+ * - Deck: plays every version of a clip in lockstep and switches between them without a gap.
+ * - Arena: blind pairings, votes and an illustrative rating table.
+ * - Workspace: the private -> shared -> published life of a model version.
+ * - Canvas helpers for waveforms and mel spectrograms.
+ * Audio, spectrograms, SI-SDR and log-mel distance are real (see scripts/create_design_assets.mjs).
+ * Model names, ratings, votes, reviewers and notes are fictional.
+ */
+(() => {
+  const D = window.OR_DATA;
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = t => { t = Math.max(0, t); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // ---- data ----------------------------------------------------------------
+  const clips = D.clips.map((c, index) => {
+    const quietest = Math.min(...Object.values(c.sources).map(s => s.lufs));
+    const sources = {};
+    for (const [key, s] of Object.entries(c.sources)) {
+      sources[key] = { ...s, key, url: '../' + s.file, gain: 10 ** ((quietest - s.lufs) / 20), peaks: bytes(s.peaks), spec: bytes(s.spec) };
+    }
+    return { ...c, index, sources, degradation: 'Noise', track: 'Synthetic Simple Blind' };
+  });
+  const FIXED = {
+    reference: { id: 'reference', key: 'reference', name: 'Clean reference', short: 'Reference', fixed: true },
+    degraded: { id: 'degraded', key: 'degraded', name: 'Degraded input', short: 'Input', fixed: true },
+  };
+  const systems = [
+    { id: 'you', key: 'afwtdn', name: 'Harmonia', ver: 'v2.1', team: 'Your workspace', you: true, rating: null, votes: 0, standin: 'FFmpeg afwtdn wavelet denoiser' },
+    { id: 'sonic', key: 'afftdn', name: 'SonicFlow', ver: 'v1.4', team: 'Acoustic Lab', rating: 1096, votes: 412, standin: 'FFmpeg afftdn, 18 dB reduction' },
+    { id: 'bloom', key: 'afftdn40', name: 'AudioBloom', ver: 'v1.0', team: 'Sound Research', rating: 1041, votes: 388, standin: 'FFmpeg afftdn, 40 dB reduction' },
+    { id: 'lp', key: 'lowpass', name: 'LP-4k', ver: 'baseline', team: 'OpenRestor baseline', rating: 912, votes: 455, standin: 'FFmpeg 4 kHz low-pass filter' },
+  ];
+  const sys = id => FIXED[id] || systems.find(s => s.id === id);
+  const src = (clip, id) => clip.sources[sys(id).key];
+  const METRICS = {
+    sisdr: { id: 'sisdr', label: 'SI-SDR', unit: 'dB', higher: true, digits: 1, hint: 'higher is better' },
+    lmd: { id: 'lmd', label: 'Log-mel distance', unit: 'dB', higher: false, digits: 2, hint: 'lower is better' },
+  };
+  const metric = (clip, id, m) => src(clip, id)[m];
+  const mean = (id, m) => clips.reduce((t, c) => t + metric(c, id, m), 0) / clips.length;
+  // Rank ids on one clip (or on the mean when clip is null); returns { id: 1-based rank }.
+  const ranks = (ids, m, clip = null) => {
+    const val = id => clip ? metric(clip, id, m) : mean(id, m);
+    const sorted = [...ids].sort((a, b) => METRICS[m].higher ? val(b) - val(a) : val(a) - val(b));
+    return Object.fromEntries(sorted.map((id, i) => [id, i + 1]));
+  };
+  const showMetric = (v, m) => v == null ? 'n/a' : v.toFixed(METRICS[m].digits);
+
+  // ---- Deck: synced playback of all versions of one clip --------------------
+  class Deck {
+    constructor() {
+      this.el = {}; this.meta = {}; this.active = null; this.playing = false; this.loop = null; this.match = true;
+      this.heard = {}; this.duration = 30; this._t = 0; this._h = {}; this._raf = 0; this._n = 0; this._last = 0;
+      this._tick = this._tick.bind(this);
+    }
+    on(evt, fn) { (this._h[evt] ??= []).push(fn); return this; }
+    emit(evt, ...a) { for (const fn of this._h[evt] || []) fn(...a); }
+    // sources: { key: { url, gain, lag } }. Every source loads; only `active` is audible.
+    load(sources, active, { keepTime = false, duration = 30 } = {}) {
+      const t = keepTime ? this.time : 0, resume = this.playing;
+      this._stop();
+      for (const a of Object.values(this.el)) { a.removeAttribute('src'); a.load(); }
+      this.el = {}; this.meta = sources; this.heard = {}; this.loop = null; this.duration = duration; this._t = t;
+      this.active = active in sources ? active : Object.keys(sources)[0];
+      for (const [k, s] of Object.entries(sources)) {
+        const a = new Audio();
+        a.preload = 'auto'; a.src = s.url; a.muted = k !== this.active; a.volume = this.match ? s.gain : 1;
+        if (t) a.addEventListener('loadedmetadata', () => { if (!this.playing) a.currentTime = Math.max(0, this._t + s.lag); }, { once: true });
+        this.el[k] = a; this.heard[k] = 0;
+      }
+      this.emit('load'); this.emit('loop', null); this.emit('active', this.active); this.emit('time', t); this.emit('state', false);
+      if (resume) this.play();
+    }
+    get time() {
+      const a = this.el[this.active];
+      return this.playing && a ? clamp(a.currentTime - this.meta[this.active].lag, 0, this.duration) : this._t;
+    }
+    _align(k, t, tolerance) {
+      const a = this.el[k], want = Math.max(0, t + this.meta[k].lag);
+      if (Math.abs(a.currentTime - want) > tolerance) { try { a.currentTime = want; } catch { /* not seekable yet */ } }
+    }
+    play() {
+      if (this.playing || !this.active) return;
+      if (this._t >= this.duration - 0.05) this._t = 0;
+      this.playing = true;
+      for (const k of Object.keys(this.el)) {
+        this._align(k, this._t, 0.02);
+        this.el[k].play().catch(e => {
+          if (k === this.active && (e.name === 'NotAllowedError' || e.name === 'NotSupportedError')) { this.pause(); this.emit('error', e); }
+        });
+      }
+      this._last = performance.now();
+      cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(this._tick);
+      this.emit('state', true);
+    }
+    pause() { if (!this.playing) return; this._t = this.time; this._stop(); this.emit('state', false); this.emit('time', this._t); }
+    toggle() { this.playing ? this.pause() : this.play(); }
+    _stop() { this.playing = false; cancelAnimationFrame(this._raf); for (const a of Object.values(this.el)) a.pause(); }
+    seek(t) { t = clamp(t, 0, this.duration); this._t = t; for (const k in this.el) this._align(k, t, 0); this.emit('time', t); }
+    nudge(dt) { this.seek(this.time + dt); }
+    setActive(k) {
+      if (!(k in this.el) || k === this.active) return;
+      const t = this.time;
+      this.el[this.active].muted = true;
+      this.active = k;
+      this._align(k, t, 0.03);
+      this.el[k].muted = false;
+      this.emit('active', k);
+    }
+    setLoop(a, b) { this.loop = b - a >= 0.4 ? { a, b } : null; this.emit('loop', this.loop); }
+    setMatch(on) { this.match = on; for (const k in this.el) this.el[k].volume = on ? this.meta[k].gain : 1; this.emit('match', on); }
+    _tick(now) {
+      if (!this.playing) return;
+      const dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
+      const a = this.el[this.active];
+      let t = this.time;
+      if (!a.paused && a.readyState > 2) this.heard[this.active] += dt;
+      if (this.loop && t >= this.loop.b) { this.seek(this.loop.a); t = this.loop.a; }
+      else if (a.ended || t >= this.duration - 0.03) {
+        this._stop(); this.seek(0); this.emit('state', false); this.emit('ended');
+        return;
+      }
+      if (++this._n % 20 === 0) for (const k in this.el) if (k !== this.active) this._align(k, t, 0.05);
+      this._t = t; this.emit('time', t);
+      this._raf = requestAnimationFrame(this._tick);
+    }
+  }
+  const sourcesFor = (clip, ids) => Object.fromEntries(ids.map(id => [id, src(clip, id)]));
+
+  // ---- Arena: blind pairings ------------------------------------------------
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  class Arena {
+    constructor(pool = ['sonic', 'bloom', 'lp']) { this.pool = [...pool]; this.n = 0; this.votes = 0; this.agreed = 0; this.judged = 0; this.history = []; this._rand = rng(11); this._queue = []; }
+    addSystem(id) { if (!this.pool.includes(id)) { this.pool.push(id); this._queue = []; } }
+    _fill() {
+      const perClip = clips.map(clip => {
+        const pairs = [];
+        for (let i = 0; i < this.pool.length; i++) for (let j = i + 1; j < this.pool.length; j++) pairs.push({ clip, pair: [this.pool[i], this.pool[j]] });
+        return pairs.sort(() => this._rand() - 0.5);
+      });
+      for (let i = 0; perClip.some(p => p.length); i++) { const p = perClip[i % perClip.length]; if (p.length) this._queue.push(p.shift()); }
+    }
+    peek(count) { while (this._queue.length < count) this._fill(); return this._queue.slice(0, count); }
+    next() {
+      if (!this._queue.length) this._fill();
+      const m = this._queue.shift(), flip = this._rand() < 0.5;
+      const [a, b] = flip ? [m.pair[1], m.pair[0]] : m.pair;
+      return this.round = { n: ++this.n, clip: m.clip, a: sys(a), b: sys(b), result: null };
+    }
+    // choice: 'a' | 'b' | 'tie' | 'bad'
+    vote(choice, round = this.round) {
+      if (round.result) return round.result;
+      const { a, b } = round, expected = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
+      const crowdA = Math.round(clamp(expected * 100 + (this._rand() - 0.5) * 12, 8, 92));
+      const score = choice === 'a' ? 1 : choice === 'b' ? 0 : 0.5;
+      const delta = choice === 'bad' ? 0 : +(16 * (score - expected)).toFixed(1);
+      a.rating = +(a.rating + delta).toFixed(1); b.rating = +(b.rating - delta).toFixed(1); a.votes++; b.votes++;
+      this.votes++;
+      let agree = null;
+      if (choice === 'a' || choice === 'b') { agree = (choice === 'a') === (crowdA >= 50); this.judged++; if (agree) this.agreed++; }
+      round.result = { choice, crowdA, delta, agree };
+      this.history.push(round);
+      return round.result;
+    }
+    board() { return systems.filter(s => s.rating != null).sort((x, y) => y.rating - x.rating); }
+  }
+
+  // ---- Workspace: private -> shared -> published ----------------------------
+  const ws = {
+    stage: 'private', audience: null, _h: [],
+    // What a listener gets in a blind comparison. Each part is optional: A and B alone with a forced choice is valid.
+    setup: { target: true, tie: true, bad: true, listen: true },
+    tally: { sonic: { win: 3, loss: 4 }, bloom: { win: 5, loss: 1 }, lp: { win: 6, loss: 0 } },
+    notes: [
+      { id: 1, clip: 0, t: 7.2, sys: 'you', who: 'Reviewer 2', text: 'Hiss is gone, but the pad loses air above 8 kHz here.' },
+      { id: 2, clip: 1, t: 17.6, sys: 'you', who: 'M. (colleague)', text: 'The quiet break pumps. SonicFlow holds the floor steadier.' },
+      { id: 3, clip: 2, t: 18.1, sys: 'bloom', who: 'M. (colleague)', text: 'AudioBloom gates this tail away. Ours keeps the decay.' },
+    ],
+    on(fn) { this._h.push(fn); },
+    emit() { this.save(); this._h.forEach(fn => fn(this)); },
+    // The pages are one app: what you share, publish or vote on one page shows on the others (for this browser tab).
+    save() { try { sessionStorage.setItem('or-ws', JSON.stringify({ stage: this.stage, audience: this.audience, setup: this.setup, tally: this.tally })); } catch { /* private mode */ } },
+    addNote(note) { this.notes.push({ id: Date.now(), who: 'You', ...note }); this.emit(); },
+    record(opponent, outcome) { const t = this.tally[opponent] ??= { win: 0, loss: 0 }; if (outcome in t) t[outcome]++; this.emit(); },
+  };
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('or-ws') || 'null');
+    if (kept) { Object.assign(ws.setup, kept.setup); Object.assign(ws.tally, kept.tally); ws.stage = kept.stage; ws.audience = kept.audience; }
+    if (ws.stage === 'published') Object.assign(sys('you'), { rating: 1000, provisional: true });
+  } catch { /* start fresh */ }
+  const STAGES = [
+    { id: 'private', label: 'Private', hint: 'Only you' },
+    { id: 'shared', label: 'In review', hint: 'People with the link' },
+    { id: 'published', label: 'Published', hint: 'Public leaderboard' },
+  ];
+
+  // ---- canvas helpers -------------------------------------------------------
+  function fit(canvas) {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    return { ctx, w: r.width, h: r.height };
+  }
+  const pool = (peaks, n) => Array.from({ length: n }, (_, i) => {
+    let p = 0;
+    for (let j = Math.floor(i * peaks.length / n); j < Math.max(Math.floor(i * peaks.length / n) + 1, Math.floor((i + 1) * peaks.length / n)); j++) p = Math.max(p, peaks[j]);
+    return p / 255;
+  });
+  // Mirrored bar waveform. `progress` (0..1) splits played from unplayed colour.
+  function drawWave(canvas, peaks, { color, played = color, progress = 0, bar = 2, gap = 1, min = 1, loop = null, loopColor = null } = {}) {
+    const { ctx, w, h } = fit(canvas);
+    const n = Math.max(8, Math.floor(w / (bar + gap))), vals = pool(peaks, n), mid = h / 2;
+    if (loop && loopColor) { ctx.fillStyle = loopColor; ctx.fillRect(loop.a * w, 0, (loop.b - loop.a) * w, h); }
+    for (let i = 0; i < n; i++) {
+      const bh = Math.max(min, vals[i] * (h - 2)), x = i * (bar + gap);
+      ctx.fillStyle = (i + 0.5) / n <= progress ? played : color;
+      ctx.beginPath(); ctx.roundRect(x, mid - bh / 2, bar, bh, bar / 2); ctx.fill();
+    }
+  }
+  // Circular waveform: bars around a ring, starting at 12 o'clock.
+  function drawRadial(canvas, peaks, { color, played = color, progress = 0, bars = 150, inner = 0.62, track = null } = {}) {
+    const { ctx, w, h } = fit(canvas);
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 2, r0 = R * inner, vals = pool(peaks, bars);
+    if (track) { ctx.strokeStyle = track; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r0 - 6, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, (2 * Math.PI * r0 / bars) * 0.55);
+    for (let i = 0; i < bars; i++) {
+      const a = -Math.PI / 2 + (i / bars) * Math.PI * 2, len = 3 + vals[i] * (R - r0 - 3);
+      ctx.strokeStyle = (i + 0.5) / bars <= progress ? played : color;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len)); ctx.stroke();
+    }
+    return { ctx, cx, cy, R, r0 };
+  }
+  // Colour lookup table from [[stop 0..1, [r,g,b]], ...].
+  function lut(stops) {
+    const out = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255;
+      let k = 0; while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
+      const [p0, c0] = stops[k], [p1, c1] = stops[k + 1], f = clamp((v - p0) / (p1 - p0), 0, 1);
+      for (let c = 0; c < 3; c++) out[i * 3 + c] = c0[c] + (c1[c] - c0[c]) * f;
+    }
+    return out;
+  }
+  const specCache = new Map();
+  const paint = (id, fill) => {
+    if (specCache.has(id)) return specCache.get(id);
+    const { t: T, m: M } = D.spec, cv = document.createElement('canvas');
+    cv.width = T; cv.height = M;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(T, M);
+    for (let x = 0; x < T; x++) for (let m = 0; m < M; m++) fill(img.data, ((M - 1 - m) * T + x) * 4, x * M + m);
+    ctx.putImageData(img, 0, 0);
+    specCache.set(id, cv);
+    return cv;
+  };
+  // Spectrogram of one source as a T x M canvas, coloured with a named LUT.
+  function specImage(clip, id, name, table) {
+    const s = src(clip, id).spec;
+    return paint(`${clip.id}|${id}|${name}`, (px, o, i) => { const v = s[i] * 3; px[o] = table[v]; px[o + 1] = table[v + 1]; px[o + 2] = table[v + 2]; px[o + 3] = 255; });
+  }
+  // Signed level difference a - b in dB, drawn between two colours with alpha by magnitude.
+  function diffImage(clip, a, b, name, pos, neg, range = 15) {
+    const x = src(clip, a).spec, y = src(clip, b).spec, unit = -D.spec.dbMin / 255;
+    return paint(`${clip.id}|${a}-${b}|${name}`, (px, o, i) => {
+      const d = (x[i] - y[i]) * unit, c = d >= 0 ? pos : neg;
+      px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255 * clamp(Math.abs(d) / range, 0, 1) ** 0.8;
+    });
+  }
+  const melToHz = frac => { const lo = 2595 * Math.log10(1 + D.spec.fmin / 700), hi = 2595 * Math.log10(1 + D.spec.fmax / 700); return 700 * (10 ** ((lo + (hi - lo) * frac) / 2595) - 1); };
+  const hzToFrac = hz => { const lo = 2595 * Math.log10(1 + D.spec.fmin / 700), hi = 2595 * Math.log10(1 + D.spec.fmax / 700); return (2595 * Math.log10(1 + hz / 700) - lo) / (hi - lo); };
+
+  // ---- shared widgets: toast, dialogs ----------------------
+  const css = `
+  .or-toast{position:fixed;left:50%;bottom:26px;translate:-50% 12px;background:var(--or-toast-bg,#16241f);color:var(--or-toast-ink,#fff);font:500 13px/1.4 var(--or-font,system-ui,sans-serif);padding:11px 16px;border-radius:10px;box-shadow:0 10px 40px #0004;opacity:0;pointer-events:none;transition:opacity .2s,translate .2s;z-index:90;max-width:min(440px,calc(100vw - 32px))}
+  .or-toast.show{opacity:1;translate:-50% 0}
+  dialog.or-dialog{border:0;padding:0;border-radius:var(--or-radius,16px);background:var(--or-surface,#fff);color:var(--or-ink,#1c2a26);font:400 14px/1.5 var(--or-font,system-ui,sans-serif);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 30px 100px #0006;opacity:0;transition-property:opacity,transform,display,overlay;transition-duration:.22s;transition-timing-function:ease-out;transition-behavior:allow-discrete}
+  dialog.or-dialog[open]{opacity:1}
+  @starting-style{dialog.or-dialog[open]{opacity:0}}
+  @media (prefers-reduced-motion:no-preference){dialog.or-dialog{transform:translateY(10px) scale(.98)}dialog.or-dialog[open]{transform:none}@starting-style{dialog.or-dialog[open]{transform:translateY(10px) scale(.98)}}}
+  @media (prefers-reduced-motion:reduce){dialog.or-dialog{transition-duration:.1s}}
+  dialog.or-dialog::backdrop{background:var(--or-backdrop,#0b1512b3);backdrop-filter:blur(3px)}
+  .or-dialog form{display:grid;gap:18px;padding:26px}
+  .or-dialog header{display:flex;gap:14px;justify-content:space-between;align-items:flex-start}
+  .or-dialog h2{margin:0;font:700 20px/1.2 var(--or-display,var(--or-font,system-ui,sans-serif));letter-spacing:-.01em;text-wrap:balance}
+  .or-dialog header p{margin:6px 0 0;color:var(--or-muted,#6c7a74);font-size:13px}
+  .or-x{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--or-line,#dfe6e1);background:none;color:inherit;font-size:16px;cursor:pointer}
+  .or-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .or-choice label{display:grid;gap:4px;padding:13px 14px;border:1.5px solid var(--or-line,#dfe6e1);border-radius:12px;cursor:pointer}
+  .or-choice label:has(input:checked){border-color:var(--or-accent,#1d745f);background:var(--or-tint,#1d745f14)}
+  .or-choice label:has(input:focus-visible){outline:2px solid var(--or-accent,#1d745f);outline-offset:2px}
+  .or-choice input{position:absolute;opacity:0}
+  .or-choice strong{font-size:14px}.or-choice span{font-size:12px;color:var(--or-muted,#6c7a74)}
+  .or-rows{display:grid;gap:0;border:1px solid var(--or-line,#dfe6e1);border-radius:12px}
+  .or-rows>*{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 14px;font-size:13px}
+  .or-rows>*+*{border-top:1px solid var(--or-line,#dfe6e1)}
+  .or-rows small{display:block;color:var(--or-muted,#6c7a74);font-size:12px}
+  .or-rows input[type=checkbox]{width:18px;height:18px;accent-color:var(--or-accent,#1d745f);flex:none}
+  .or-rows input[type=url],.or-rows input[type=text],.or-rows select{flex:1;min-width:0;max-width:260px;font:inherit;font-size:13px;color:inherit;background:var(--or-field,transparent);border:1px solid var(--or-line,#dfe6e1);border-radius:8px;padding:7px 9px}
+  .or-ok{color:var(--or-good,#1d8a5f);font-weight:700}.or-need{color:var(--or-warn,#b7791f);font-weight:700}
+  .or-link{display:flex;gap:8px}.or-link input{flex:1;min-width:0;font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:inherit;background:var(--or-field,#f4f6f3);border:1px solid var(--or-line,#dfe6e1);border-radius:9px;padding:10px 11px}
+  .or-note{margin:0;font-size:12px;color:var(--or-muted,#6c7a74)}
+  .or-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .or-btn{font:600 13px/1 var(--or-font,system-ui,sans-serif);padding:11px 16px;border-radius:10px;border:1px solid var(--or-line,#dfe6e1);background:none;color:inherit;cursor:pointer}
+  .or-btn.primary{background:var(--or-accent,#1d745f);border-color:var(--or-accent,#1d745f);color:var(--or-accent-ink,#fff)}
+  .or-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .or-btn:focus-visible,.or-x:focus-visible{outline:2px solid var(--or-accent,#1d745f);outline-offset:2px}`;
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
+
+  let toastEl, toastTimer;
+  function toast(msg) {
+    toastEl ??= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'or-toast' }));
+    toastEl.setAttribute('role', 'status');
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3400);
+  }
+  function dialog(id, title, intro, body, actions) {
+    $('#' + id)?.remove();
+    const d = document.createElement('dialog');
+    d.id = id; d.className = 'or-dialog'; d.setAttribute('closedby', 'any'); d.setAttribute('aria-labelledby', id + '-title');
+    d.innerHTML = `<form method="dialog"><header><div><h2 id="${id}-title">${title}</h2><p>${intro}</p></div><button class="or-x" value="cancel" aria-label="Close">×</button></header>${body}<div class="or-actions">${actions}</div></form>`;
+    document.body.append(d);
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      d.addEventListener('click', e => {
+        if (e.target !== d) return;
+        const r = d.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close('cancel');
+      });
+    }
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+    return d;
+  }
+  const setupRows = () => `
+        <label for="or-opt-target"><span>Target audio<small>Listeners can check A and B against the clean original. Off: A and B only.</small></span><input type="checkbox" id="or-opt-target"${ws.setup.target ? ' checked' : ''}></label>
+        <label for="or-opt-tie"><span>Allow “It’s a tie”<small>Off: listeners have to pick one.</small></span><input type="checkbox" id="or-opt-tie"${ws.setup.tie ? ' checked' : ''}></label>
+        <label for="or-opt-bad"><span>Allow “Both are bad”<small>Off: listeners have to pick one.</small></span><input type="checkbox" id="or-opt-bad"${ws.setup.bad ? ' checked' : ''}></label>
+        <label for="or-opt-listen"><span>Short listen before voting<small>At least 3 seconds of A and of B. Off: vote at any time.</small></span><input type="checkbox" id="or-opt-listen"${ws.setup.listen ? ' checked' : ''}></label>`;
+  const readSetup = d => ({ target: $('#or-opt-target', d).checked, tie: $('#or-opt-tie', d).checked, bad: $('#or-opt-bad', d).checked, listen: $('#or-opt-listen', d).checked });
+  // Query string for a link to the A/B player that carries the setup.
+  const setupQuery = (o = ws.setup) => ['target', 'tie', 'bad', 'listen'].filter(k => !o[k]).map(k => `&${k}=0`).join('');
+  function openSetup() {
+    const d = dialog('or-setup', 'Comparison setup', 'What listeners can hear, and how they can answer.', `<div class="or-rows">${setupRows()}</div>
+      <p class="or-note">With the first three off, listeners hear A and B and must choose one.</p>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="apply">Apply</button>');
+    d.addEventListener('close', () => { if (d.returnValue !== 'apply') return; Object.assign(ws.setup, readSetup(d)); ws.emit(); });
+  }
+  function openShare() {
+    const d = dialog('or-share', 'Share Harmonia v2.1 for review', 'Reviewers get the blind A/B player, limited to this version.', `
+      <div class="or-choice" role="radiogroup" aria-label="Who is this for">
+        <label><input type="radio" name="aud" id="or-aud-team" value="Colleagues" checked><strong>Colleagues</strong><span>They see the model name, your metrics and every note.</span></label>
+        <label><input type="radio" name="aud" id="or-aud-peer" value="Paper reviewers"><strong>Paper reviewers</strong><span>Double-blind: your name, team and model name are replaced by a submission ID.</span></label>
+      </div>
+      <div class="or-rows">
+        <label for="or-opt-blind"><span>Blind listening first<small>Labels stay hidden until the reviewer has voted on a clip.</small></span><input type="checkbox" id="or-opt-blind" checked></label>
+        <label for="or-opt-notes"><span>Timestamped notes<small>Reviewers can pin a comment to a moment in a clip.</small></span><input type="checkbox" id="or-opt-notes" checked></label>
+        <label for="or-opt-metrics"><span>Show metrics<small>SI-SDR and log-mel distance per clip.</small></span><input type="checkbox" id="or-opt-metrics" checked></label>
+${setupRows()}
+        <label for="or-opt-expiry"><span>Link expires</span><select id="or-opt-expiry"><option>In 30 days</option><option>In 7 days</option><option>When I revoke it</option></select></label>
+      </div>
+      <div class="or-link"><input id="or-share-link" readonly value="https://openrestor.example/r/example-only" aria-label="Review link"><button type="button" class="or-btn" id="or-copy">Copy</button></div>
+      <p class="or-note">Preview only. No link is created and nothing leaves this page. <a id="or-preview" href="versus.html?mode=spar&blind=1${setupQuery()}" style="color:inherit;font-weight:600">See what reviewers get →</a></p>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="share">Create review link</button>');
+    $('#or-copy', d).onclick = () => toast('Illustrative link. Nothing was copied.');
+    d.addEventListener('change', () => { $('#or-preview', d).href = 'versus.html?mode=spar&blind=1' + setupQuery(readSetup(d)); });
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'share') return;
+      ws.stage = ws.stage === 'published' ? 'published' : 'shared';
+      ws.audience = $('input[name=aud]:checked', d).value;
+      Object.assign(ws.setup, readSetup(d));
+      ws.emit(); toast(`Review link ready for ${ws.audience.toLowerCase()}. Preview only.`);
+    });
+  }
+  function openPublish() {
+    const d = dialog('or-publish', 'Publish Harmonia v2.1', 'It joins the public leaderboard and starts receiving blind comparisons.', `
+      <div class="or-rows">
+        <div><span>Restored test set<small>Every clip in the track manifest has one output.</small></span><span class="or-ok">Complete</span></div>
+        <div><span>Metrics file<small>Computed on your machine. Shown as self-reported.</small></span><span class="or-ok">Validated</span></div>
+        <label for="or-repo"><span>Public code <span class="or-need">required</span></span><input type="url" id="or-repo" placeholder="https://github.com/your-lab/harmonia" autocomplete="off"></label>
+        <label for="or-weights"><span>Model weights<small>Optional</small></span><input type="url" id="or-weights" placeholder="https://huggingface.co/…" autocomplete="off"></label>
+        <label for="or-paper"><span>Paper<small>Optional</small></span><input type="url" id="or-paper" placeholder="https://arxiv.org/abs/…" autocomplete="off"></label>
+      </div>
+      <p class="or-note">Your rating stays provisional until enough distinct listeners have compared it. You can unpublish at any time. Preview only: nothing is published.</p>`,
+      '<button class="or-btn" value="cancel">Not yet</button><button class="or-btn primary" value="publish" id="or-go" disabled>Publish v2.1</button>');
+    const repo = $('#or-repo', d), go = $('#or-go', d);
+    repo.oninput = () => { go.disabled = !/^https?:\/\/\S+\.\S+/.test(repo.value.trim()); };
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'publish') return;
+      const you = sys('you');
+      ws.stage = 'published'; you.rating = 1000; you.provisional = true;
+      ws.emit(); toast('Harmonia v2.1 is on the leaderboard as provisional. Preview only.');
+    });
+  }
+
+  // Keyboard shortcuts. Ignored while typing, while a dialog is open, and for
+  // Space/Enter when a control has keyboard focus (so it activates that control).
+  function keys(map) {
+    addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t.closest?.('input,textarea,select,[contenteditable]') || $('dialog[open]')) return;
+      if ((e.key === ' ' || e.key === 'Enter') && t.closest?.('button,a,summary')) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, fn = map[k];
+      if (!fn) return;
+      e.preventDefault();
+      if (!e.repeat || fn.repeat) fn(e);
+    });
+  }
+  // A mouse click should not leave focus on a button, or Space would re-press it instead of play/pause.
+  addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
+
+
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, keys, clamp, esc, fmt, $, $$ };
+})();

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor Versus player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Versus: the blind A/B player. Top to bottom: what to hear, the player, the vote.
+   The pads only choose what the common player plays. The vote buttons live in the dark band and nowhere else,
+   so listening to A never looks like voting for A. While a comparison is blind nothing on screen is derived from the audio. */
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;overflow:hidden}
+.half[data-side=a] .letter{left:-.05em}
+.half[data-side=b] .letter{right:-.05em}
+.half[data-side=b] .ribbon{left:auto;right:18px}
+.rating{margin:10px 0 0;display:flex;align-items:baseline;gap:9px;font-variant-numeric:tabular-nums}
+.rating span{font-size:12px;font-weight:600;opacity:.75}
+.rating b{font:800 26px/1 var(--display)}
+.rating i{font-style:normal;font-weight:700;font-size:13px;padding:4px 8px;border-radius:999px;background:#fff}
+.rating i.down{opacity:.7}
+.roster{position:absolute;top:14px;left:50%;translate:-50% 0;z-index:3;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--paper);box-shadow:0 8px 30px #3b260f26;font-size:12.5px;white-space:nowrap}
+.roster span{padding-inline:10px 4px;color:var(--muted);font-weight:600}
+.roster button{border:0;background:none;border-radius:999px;padding:7px 12px;font-weight:600}
+.roster button[aria-pressed=true]{background:var(--b-strong);color:#fff}
+.roster label{display:flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-left:1px solid var(--line);margin-left:4px;font-weight:600;cursor:pointer}
+.roster input{accent-color:var(--ink);width:15px;height:15px}
+
+/* the vote */
+.vbtn{--c:var(--a-strong);display:inline-flex;align-items:center;gap:9px;border:0;border-radius:13px;padding:12px 18px;font-weight:700;font-size:14.5px;color:#fff;background:var(--c);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000);transition:transform .08s,box-shadow .08s;white-space:nowrap}
+.vbtn.b{--c:var(--b-strong)}.vbtn.you{--c:var(--you-strong)}
+.vbtn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.neutral{border:1.5px solid #ffffff33;background:none;color:var(--paper);border-radius:13px;padding:11px 15px;font-weight:600;font-size:13px;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.neutral:hover{border-color:#fff}
+.vbtn[aria-disabled=true],.neutral[aria-disabled=true]{opacity:.38;cursor:not-allowed;box-shadow:none}
+.hear{--p:0;--c:#ffb27d;position:relative;width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#ffffff26 0);display:grid;place-items:center;font:700 11px/1 var(--body);flex:none}
+.hear::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink)}
+.hear b{position:relative}
+.hear[data-h=b]{--c:#8fa3ff}
+.hear.ok{--c:#7fe0b0}
+.split{--p:50%;display:flex;justify-content:space-between;align-items:center;gap:40px;width:min(380px,38vw);padding:8px 12px;border-radius:999px;font-weight:700;font-size:12.5px;color:#fff;background:linear-gradient(90deg,var(--a-strong) var(--p),var(--b-strong) 0);font-variant-numeric:tabular-nums}
+.dots{display:inline-flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #ffffff73}
+.dots i.done{background:var(--paper);border-color:var(--paper)}
+.dots i.now{border-color:var(--paper);box-shadow:0 0 0 3px #ffffff33}
+
+/* end-of-session reveal */
+.results{grid-column:1/-1;overflow:auto;padding:clamp(18px,4vh,40px) clamp(18px,4vw,56px);display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:26px 40px;align-content:start}
+.results header{grid-column:1/-1}
+.results .kicker{color:var(--muted)}
+.results h1{margin:6px 0 6px;font:800 clamp(26px,4.4vh,40px)/1.05 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.results header p:last-child{margin:0;color:var(--muted);max-width:66ch}
+.rounds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rr{width:100%;display:grid;grid-template-columns:26px minmax(110px,1fr) minmax(0,1.2fr) minmax(0,1.2fr) 120px auto;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:11px 14px}
+.rr:hover{border-color:var(--ink)}
+.rr>b{font:800 18px var(--display);color:var(--muted)}
+.rc{display:grid;min-width:0}.rc strong{font:800 15px/1.2 var(--display);letter-spacing:-.02em}.rc small{color:var(--muted);font-size:11.5px}
+.side{display:grid;gap:1px;padding:7px 11px;border-radius:11px;background:color-mix(in oklab,var(--a) 45%,#fff);color:var(--a-ink);min-width:0;border:1.5px solid transparent}
+.side.sb{background:color-mix(in oklab,var(--b) 45%,#fff);color:var(--b-ink)}
+.side.pick{border-color:currentColor}
+.side strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side small{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.85}
+.crowd{display:grid;gap:4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.crowd i{--p:50%;display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--a-strong) var(--p),var(--b-strong) 0)}
+.again{font-weight:700;font-size:12.5px;white-space:nowrap}
+.standings{align-self:start;border-radius:18px;background:var(--sunk);padding:16px 18px}
+.standings h2{margin:0 0 8px;font:800 16px var(--display);letter-spacing:-.02em}
+.standings ol{margin:0;padding:0;list-style:none;display:grid;gap:0}
+.standings li{display:grid;grid-template-columns:20px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.standings li b{font-weight:700}.standings li span{color:var(--muted)}
+.standings p{margin:10px 0 0;font-size:11.5px;color:var(--muted)}
+.standings a{font-weight:700}
+
+@media (max-width:860px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .results{grid-template-columns:1fr}.rr{grid-template-columns:22px 1fr 1fr}.rr .rc{grid-column:2/-1}.rr .crowd,.rr .again{grid-column:2/-1}
+  .roster{position:static;translate:none;grid-column:1/-1;grid-row:1;margin:8px;overflow-x:auto;max-width:calc(100% - 16px)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
+  <nav class="nav" aria-label="OpenRestor">
+    <a href="versus.html" data-nav="arena">Arena</a>
+    <a href="leaderboard.html">Leaderboard</a>
+    <a href="bench.html" data-nav="spar">My bench</a>
+  </nav>
+  <div class="top-right" id="topRight"></div>
+</header>
+<main class="stage" id="stage"></main>
+<section class="target" id="target" aria-label="Target audio">
+  <button type="button" class="tbtn" id="targetBtn" aria-pressed="false">
+    <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></i>
+    <span><b>Target audio</b><small>The clean original that A and B are trying to recover</small></span>
+    <span data-tstate></span>
+  </button>
+</section>
+<section class="player" id="player" aria-label="Player">
+  <button type="button" class="play" id="play" aria-label="Play"></button>
+  <div class="nowp" id="nowp" aria-live="polite"></div>
+  <span class="time" id="now">0:00</span>
+  <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Playback position. Drag to loop a passage." aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><canvas></canvas><div class="head" id="head"></div></div>
+  <span class="time" id="dur">0:30</span>
+</section>
+<section class="band" id="band" aria-label="Your vote"></section>
+<footer class="dock">
+  <span class="clip" id="clip"></span>
+  <span class="hint" id="hint"></span>
+  <div class="tools">
+    <span class="chip ghost" title="Model names, ratings, votes and reviewers are fictional. The audio and metrics are real: FFmpeg DSP stand-ins on CC BY excerpts.">Preview data</span>
+    <button type="button" class="tool src" id="noisy" data-listen="degraded" aria-pressed="false" hidden>Noisy input<kbd>D</kbd></button>
+    <button type="button" class="tool" id="loop" hidden>Clear loop <kbd>L</kbd></button>
+    <button type="button" class="tool" id="setup" title="What listeners can hear, and how they can answer">Setup</button>
+    <button type="button" class="tool" id="match" aria-pressed="true" title="Every version plays at the same integrated loudness (LUFS)">Loudness matched</button>
+  </div>
+</footer>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { clips, sys, src, Deck, Arena, ws, STAGES, METRICS, metric, fit, drawWave, showMetric, fmt, esc, toast, clamp, $, $$ } = OR;
+const deck = new Deck(), arena = new Arena();
+const SIZE = 5, HEAR = 3;
+// phase: 'vote' (blind), 'results' (end-of-session reveal), 'review' (replaying one revealed round)
+const S = { mode: 'arena', phase: 'vote', round: null, session: [], challenger: 'sonic', blindMe: false, clip: 0, last: 'a', peekAt: 0, gate: null };
+// Deep links, so the private bench and a review link can open this player on a given comparison.
+const Q = new URLSearchParams(location.search);
+if (Q.get('mode') === 'spar') S.mode = 'spar';
+if (['sonic', 'bloom', 'lp'].includes(Q.get('vs'))) S.challenger = Q.get('vs');
+if (Q.has('clip')) S.clip = clamp(Number(Q.get('clip')) || 0, 0, clips.length - 1);
+if (Q.get('blind') === '1') S.blindMe = true;
+// The comparison setup. Each part is optional: target audio, tie, both-bad, and a short listen before voting.
+const setup = ws.setup;
+for (const k of ['target', 'tie', 'bad', 'listen']) if (Q.get(k) === '0') setup[k] = false;
+
+const stage = $('#stage'), band = $('#band');
+const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
+const COLOR = { a: '#de5417', b: '#3857d6', you: '#1d745f' };
+// Nothing that could steer a vote is shown while voting: no names, metrics, ratings, crowd numbers, waveforms or spectrograms.
+const revealed = () => S.phase === 'review' || (S.round.spar && (!S.round.blind || !!S.round.result));
+const voting = () => S.phase === 'vote' && !S.round.result;
+const otherSide = side => side === 'a' ? 'b' : 'a';
+const toneOf = side => { const r = S.round, open = revealed(); return open && r[side].you ? 'you' : open && r.spar ? 'b' : side; };
+const sourcesOf = r => ({ a: src(r.clip, r.a.id), b: src(r.clip, r.b.id), reference: src(r.clip, 'reference'), degraded: src(r.clip, 'degraded') });
+// Listening is never a long chore, but a vote needs a few seconds of each side (unless the setup turns that off).
+const heard = side => deck.heard[side] || 0;
+const gateOk = () => !setup.listen || (heard('a') >= HEAR && heard('b') >= HEAR);
+
+function start({ keepTime = false } = {}) {
+  S.phase = 'vote';
+  if (S.mode === 'arena') { S.round = arena.next(); S.round.blind = true; }
+  else {
+    const you = sys('you'), opp = sys(S.challenger), flip = S.blindMe && Math.random() < 0.5;
+    S.round = { clip: clips[S.clip], a: flip ? opp : you, b: flip ? you : opp, blind: S.blindMe, spar: true, result: null };
+  }
+  show(keepTime);
+}
+// Load the audio first (it resets what has been heard), then build the page.
+function show(keepTime = false) {
+  const keep = keepTime && (deck.active !== 'degraded' || revealed()) ? deck.active : 'a';
+  deck.load(sourcesOf(S.round), keep, { keepTime, duration: S.round.clip.duration });
+  renderTop(); renderStage(); renderBand(); renderDock(); sync(); tick(deck.time);
+}
+
+// A pad only chooses what the player plays. It carries no vote.
+function halfHTML(side) {
+  const r = S.round, s = r[side], o = r[otherSide(side)], open = revealed(), L = side.toUpperCase();
+  const stats = !open ? '' : `<div class="stats">${Object.values(METRICS).map(M => {
+    const v = metric(r.clip, s.id, M.id), w = metric(r.clip, o.id, M.id), best = M.higher ? v > w : v < w;
+    return `<span class="stat${best ? ' best' : ''}"><small>${M.label}${best ? '<em> · better</em>' : ''}</small><span><b>${showMetric(v, M.id)}</b> ${M.unit}</span></span>`;
+  }).join('')}</div>`;
+  let rating = '';
+  if (S.phase === 'review') {
+    const d = side === 'a' ? r.result.delta : -r.result.delta;
+    rating = `<p class="rating"><span>Rating</span><b>${s.rating.toFixed(0)}</b><i class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</i></p>`;
+  }
+  return `<section class="half" data-side="${side}" data-tone="${toneOf(side)}">
+    <span class="letter" aria-hidden="true">${L}</span>
+    ${open && r.result?.choice === side ? '<span class="ribbon">Your pick</span>' : ''}
+    <div class="half-in">
+      <button type="button" class="listen" data-pad="${side}" aria-pressed="false" aria-label="Listen to ${open ? esc(s.name) : 'restoration ' + L}"><b>${L}</b><span data-state></span></button>
+      <div class="who">${!open ? '' : `
+        <p class="kicker">${s.you ? 'Your model · private' : esc(s.team)}</p>
+        <h2 class="name">${esc(s.name)}<small>${esc(s.ver)}</small></h2>
+        <p class="meta">Demo audio: ${esc(s.standin)}</p>
+        ${stats}${rating}`}
+      </div>
+    </div>
+  </section>`;
+}
+
+function resultsHTML() {
+  const judged = S.session.filter(r => r.result.agree != null), agreed = judged.filter(r => r.result.agree).length;
+  const rows = S.session.map((r, i) => {
+    const res = r.result, side = (k, cls) => {
+      const d = k === 'a' ? res.delta : -res.delta;
+      return `<span class="side ${cls}${res.choice === k ? ' pick' : ''}"><strong>${k.toUpperCase()} · ${esc(r[k].name)}</strong><small>${res.choice === k ? 'Your pick · ' : ''}${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</small></span>`;
+    };
+    const note = { tie: 'You called a tie', bad: 'You flagged both' }[res.choice];
+    return `<li><button type="button" class="rr" data-review="${i}"><b>${i + 1}</b><span class="rc"><strong>${esc(r.clip.title)}</strong><small>${note || esc(r.clip.artist)}</small></span>${side('a', 'sa')}${side('b', 'sb')}<span class="crowd"><i style="--p:${res.crowdA}%"></i>Listeners ${res.crowdA} / ${100 - res.crowdA}</span><span class="again">Listen again →</span></button></li>`;
+  }).join('');
+  return `<section class="results">
+    <header><p class="kicker">Session complete · ${SIZE} blind rounds</p><h1>Here is who you were listening to.</h1>
+      <p>${judged.length ? `You sided with most listeners on ${agreed} of ${judged.length} picks. ` : ''}Names, ratings and listener splits stay hidden while you vote, so nothing steers your ear.</p></header>
+    <ol class="rounds">${rows}</ol>
+    <aside class="standings"><h2>Standings</h2><ol>${arena.board().map((s, i) => `<li><span>${i + 1}</span><b>${esc(s.name)}${s.provisional ? ' (new)' : ''}</b><span>${s.rating.toFixed(0)}</span></li>`).join('')}</ol><p>Preference ratings after your votes. Illustrative numbers. <a href="leaderboard.html">Full leaderboard →</a></p></aside>
+  </section>`;
+}
+
+function renderStage() {
+  if (S.phase === 'results') { stage.innerHTML = resultsHTML(); return; }
+  const roster = S.mode !== 'spar' ? '' : `<div class="roster" role="group" aria-label="Challenger"><span>vs</span>${['sonic', 'bloom', 'lp'].map(id => `<button type="button" data-challenger="${id}" aria-pressed="${id === S.challenger}">${esc(sys(id).name)}</button>`).join('')}<label for="blindMe"><input type="checkbox" id="blindMe"${S.blindMe ? ' checked' : ''}>Blind me</label></div>`;
+  stage.innerHTML = halfHTML('a') + halfHTML('b') + roster;
+}
+
+// The vote lives here and only here.
+function renderBand() {
+  const r = S.round;
+  if (S.phase === 'results') {
+    band.innerHTML = `<div class="band-left"><strong>Session complete.</strong></div><div class="band-mid"><small>Pick a round to hear it again with the names showing.</small></div><div class="band-right"><button type="button" class="next" id="next">New session<kbd>⏎</kbd></button></div>`;
+  } else if (S.phase === 'review') {
+    const res = r.result, i = S.session.indexOf(r) + 1;
+    const head = { a: `Round ${i}: you picked A, ${esc(r.a.name)}.`, b: `Round ${i}: you picked B, ${esc(r.b.name)}.`, tie: `Round ${i}: you called a tie.`, bad: `Round ${i}: you flagged both.` }[res.choice];
+    band.innerHTML = `<div class="band-left"><strong>${head}</strong></div>
+      <div class="band-mid"><div class="col"><div class="split" style="--p:${res.crowdA}%"><span>${esc(r.a.name)} ${res.crowdA}%</span><span>${100 - res.crowdA}% ${esc(r.b.name)}</span></div><small>How listeners split on this pair (illustrative)</small></div></div>
+      <div class="band-right"><button type="button" class="next" id="back">Back to results<kbd>⏎</kbd></button></div>`;
+  } else if (r.result) {
+    const t = ws.tally[S.challenger], msg = { win: 'You preferred your model.', loss: `You preferred ${esc(sys(S.challenger).name)}.`, tie: 'You called it a tie.' }[r.result.outcome];
+    band.innerHTML = `<div class="band-left"><strong>${msg}</strong></div>
+      <div class="band-mid"><div class="col"><span class="score">${t.win} – ${t.loss}</span><small>Your private listening vs ${esc(sys(S.challenger).name)}. Stays in your workspace.</small></div></div>
+      <div class="band-right"><button type="button" class="next" id="next">Next clip<kbd>⏎</kbd></button></div>`;
+  } else {
+    const named = r.spar && !r.blind, n = S.session.length;
+    const pick = (side, key) => `<button type="button" class="vbtn ${toneOf(side)}" data-vote="${side}">${named ? (r[side].you ? 'Mine is better' : 'Theirs is better') : side.toUpperCase() + ' is better'}<kbd>${key}</kbd></button>`;
+    const extra = (setup.tie ? '<button type="button" class="neutral" data-vote="tie">It’s a tie<kbd>3</kbd></button>' : '') + (setup.bad && !r.spar ? '<button type="button" class="neutral" data-vote="bad">Both are bad<kbd>4</kbd></button>' : '');
+    let right;
+    if (!r.spar) right = `<span>Round ${n + 1} of ${SIZE} · names revealed at the end</span><span class="dots" aria-hidden="true">${Array.from({ length: SIZE }, (_, i) => `<i class="${i < n ? 'done' : i === n ? 'now' : ''}"></i>`).join('')}</span>`;
+    else if (r.blind) right = '<span>Sides are shuffled. Your tally shows after you choose.</span>';
+    else { const t = ws.tally[S.challenger] || { win: 0, loss: 0 }; right = `<span>Your private listening vs ${esc(sys(S.challenger).name)}</span><span class="score">${t.win} – ${t.loss}</span>`; }
+    band.innerHTML = `<div class="band-left" id="gate"></div><div class="band-mid">${pick('a', 1)}${pick('b', 2)}${extra}</div><div class="band-right">${right}</div>`;
+    S.gate = null; paintGate();
+  }
+}
+// Votes unlock once a few seconds of A and of B have been heard.
+function paintGate() {
+  const el = $('#gate'); if (!el || !voting()) return;
+  const ok = gateOk();
+  if (ok !== S.gate) {
+    S.gate = ok;
+    el.innerHTML = ok ? '<strong>Which one sounds better?</strong>' : '<span class="hear" data-h="a"><b>A</b></span><span class="hear" data-h="b"><b>B</b></span><span>Listen to a few seconds of each, then vote</span>';
+    $$('[data-vote]', band).forEach(b => b.setAttribute('aria-disabled', String(!ok)));
+  }
+  if (!ok) for (const side of ['a', 'b']) {
+    const h = $(`.hear[data-h=${side}]`, el);
+    h.style.setProperty('--p', clamp(heard(side) / HEAR, 0, 1) * 100); h.classList.toggle('ok', heard(side) >= HEAR);
+  }
+}
+
+function renderTop() {
+  $$('.nav [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === S.mode));
+  const el = $('#topRight');
+  if (S.mode === 'arena') { el.innerHTML = `<span class="chip">${esc(S.round.clip.track)}</span><span class="chip">${esc(S.round.clip.degradation)}</span>`; return; }
+  const at = STAGES.findIndex(s => s.id === ws.stage);
+  el.innerHTML = `<ol class="life" aria-label="Visibility of Harmonia v2.1">${STAGES.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${s.hint}"><i></i>${s.label}</li>`).join('')}</ol>
+    ${ws.stage === 'published' ? '' : `<button type="button" class="btn" id="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button><button type="button" class="btn solid" id="publish">Publish</button>`}`;
+}
+
+function renderDock() {
+  const c = S.round.clip, nav = S.mode === 'spar', done = S.phase === 'results';
+  $('#clip').innerHTML = `${nav ? '<button type="button" class="step" data-step="-1" aria-label="Previous clip">‹</button>' : ''}<strong>${esc(c.title)}</strong><span>${esc(c.artist)} · <a href="${esc(c.license)}" target="_blank" rel="noopener">CC BY</a>${nav ? ` · clip ${c.index + 1} of ${clips.length}` : ''}</span>${nav ? '<button type="button" class="step" data-step="1" aria-label="Next clip">›</button>' : ''}`;
+  $('#dur').textContent = fmt(c.duration);
+  $('#noisy').hidden = done || !revealed();
+  $('#target').hidden = done || !setup.target;
+  $('#player').hidden = done;
+  $('#hint').innerHTML = done ? '' : `<b>Space</b> play · <b>A</b> <b>B</b> choose what plays${setup.target ? ' · <b>R</b> target audio' : ''} · <b>1</b> <b>2</b> vote · drag the timeline to loop`;
+}
+function applySetup() {
+  if (!setup.target && deck.active === 'reference') deck.setActive(S.last);
+  if (S.phase !== 'results') renderBand();
+  renderDock(); sync();
+}
+
+// Reflect what the player is playing, and whether it runs.
+function sync() {
+  document.body.classList.toggle('playing', deck.playing);
+  const key = deck.active, open = S.phase !== 'results' && revealed();
+  for (const side of ['a', 'b']) {
+    const half = $(`.half[data-side=${side}]`, stage); if (!half) continue;
+    const on = key === side;
+    half.classList.toggle('on', on);
+    $('.listen', half).setAttribute('aria-pressed', String(on));
+    $('[data-state]', half).innerHTML = on ? `<span class="eq"><i></i><i></i><i></i></span>${deck.playing ? 'Listening' : 'Selected'}` : `Listen<kbd>${side.toUpperCase()}</kbd>`;
+  }
+  $('#noisy').setAttribute('aria-pressed', String(key === 'degraded'));
+  const tb = $('#targetBtn'), onTarget = key === 'reference';
+  tb.setAttribute('aria-pressed', String(onTarget));
+  $('[data-tstate]', tb).innerHTML = onTarget ? `<span class="eq"><i></i><i></i><i></i></span>${deck.playing ? 'Listening' : 'Selected'}` : 'Listen<kbd>R</kbd>';
+  const play = $('#play');
+  play.innerHTML = deck.playing ? ICON.pause : ICON.play;
+  play.setAttribute('aria-label', deck.playing ? 'Pause' : 'Play');
+  // The player always names what is audible.
+  const np = $('#nowp'), side = key === 'a' || key === 'b';
+  np.dataset.tone = side ? toneOf(key) : '';
+  np.innerHTML = `<small>${deck.playing ? 'Listening to' : 'Selected'}</small><b>${key === 'reference' ? 'Target audio' : key === 'degraded' ? 'Noisy input' : open ? `${key.toUpperCase()} · ${esc(S.round[key].name)}` : key.toUpperCase()}</b>`;
+}
+
+// While blind, the timeline carries position only.
+function line(cv, p) {
+  const { ctx, w, h } = fit(cv), y = h / 2 - 3, D = deck.duration;
+  if (deck.loop) { ctx.fillStyle = '#1d1a1714'; ctx.fillRect(deck.loop.a / D * w, 0, (deck.loop.b - deck.loop.a) / D * w, h); }
+  ctx.fillStyle = '#1d1a1726'; ctx.beginPath(); ctx.roundRect(0, y, w, 6, 3); ctx.fill();
+  ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.roundRect(0, y, w * p, 6, 3); ctx.fill();
+}
+function tick(t) {
+  const p = t / deck.duration, key = deck.active, cv = $('#timeline canvas');
+  if (S.phase === 'results' || !revealed()) line(cv, p);
+  else drawWave(cv, deck.meta[key].peaks, { color: '#1d1a1733', played: COLOR[key === 'a' || key === 'b' ? toneOf(key) : ''] || '#1d1a17', progress: p, bar: 2, gap: 1.5, loop: deck.loop && { a: deck.loop.a / deck.duration, b: deck.loop.b / deck.duration }, loopColor: '#1d1a1714' });
+  $('#head').style.left = `calc(${p * 100}% - 1px)`;
+  $('#now').textContent = fmt(t);
+  $('#timeline').setAttribute('aria-valuenow', Math.round(t));
+  paintGate();
+}
+
+// Choosing a source swaps what the common player plays, at the same moment in the music.
+function listen(key) {
+  if (S.phase === 'results' || (key === 'degraded' && !revealed()) || (key === 'reference' && !setup.target)) return;
+  if (key === 'reference' || key === 'degraded') S.peekAt = performance.now();
+  deck.setActive(key);
+  if (!deck.playing) deck.play();
+}
+function vote(choice) {
+  const r = S.round;
+  if (!voting() || (r.spar && choice === 'bad')) return;
+  if ((choice === 'tie' || choice === 'bad') && !setup[choice]) return;
+  if (!gateOk()) { toast('Listen to a few seconds of A and of B first.'); return; }
+  if (r.spar) {
+    const mine = r.a.you ? 'a' : 'b', outcome = choice === 'tie' ? 'tie' : choice === mine ? 'win' : 'loss';
+    r.result = { choice, outcome };
+    ws.record(S.challenger, outcome);
+    renderStage(); renderBand(); renderDock(); sync(); tick(deck.time);
+    return;
+  }
+  // Arena: record silently and move on. The reveal waits for the end of the session.
+  arena.vote(choice, r);
+  S.session.push(r);
+  if (S.session.length < SIZE) return start();
+  deck.pause(); S.phase = 'results';
+  renderStage(); renderBand(); renderDock(); tick(deck.time);
+}
+function next() {
+  if (S.phase === 'review') { deck.pause(); S.phase = 'results'; renderStage(); renderBand(); renderDock(); return; }
+  if (S.phase === 'results') { S.session = []; return start(); }
+  if (S.round.spar && S.round.result) { S.clip = (S.clip + 1) % clips.length; start(); }
+}
+function review(i) { S.round = S.session[i]; S.phase = 'review'; show(); deck.play(); }
+
+deck.on('time', tick).on('state', sync).on('active', k => { if (k === 'a' || k === 'b') S.last = k; sync(); tick(deck.time); })
+  .on('loop', loop => { $('#loop').hidden = !loop; tick(deck.time); })
+  .on('error', () => toast('The browser blocked playback. Press play again.'));
+ws.on(() => { if (ws.stage === 'published') arena.addSystem('you'); renderTop(); applySetup(); });
+
+stage.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-review]')) return review(Number(t.closest('[data-review]').dataset.review));
+  if (t.closest('[data-challenger]')) { S.challenger = t.closest('[data-challenger]').dataset.challenger; return start({ keepTime: true }); }
+  if (t.closest('.roster')) return;
+  const half = t.closest('.half');
+  if (half) listen(half.dataset.side);
+});
+stage.addEventListener('change', e => { if (e.target.id === 'blindMe') { S.blindMe = e.target.checked; start({ keepTime: true }); } });
+band.addEventListener('click', e => {
+  if (e.target.closest('[data-vote]')) vote(e.target.closest('[data-vote]').dataset.vote);
+  else if (e.target.closest('#next, #back')) next();
+});
+$('.top').addEventListener('click', e => {
+  if (e.target.closest('#share')) OR.openShare();
+  else if (e.target.closest('#publish')) OR.openPublish();
+});
+$('#targetBtn').addEventListener('click', () => listen(deck.active === 'reference' ? S.last : 'reference'));
+$('#play').addEventListener('click', () => deck.toggle());
+$('.dock').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-listen]')) return listen(deck.active === 'degraded' ? S.last : 'degraded');
+  if (t.closest('[data-step]')) { S.clip = (S.clip + Number(t.closest('[data-step]').dataset.step) + clips.length) % clips.length; return start(); }
+  if (t.closest('#loop')) return deck.setLoop(0, 0);
+  if (t.closest('#setup')) return OR.openSetup();
+  if (t.closest('#match')) { const b = t.closest('#match'), on = !deck.match; deck.setMatch(on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Loudness matched' : 'Original loudness'; }
+});
+
+// Timeline: click to seek, drag to loop a passage.
+const tl = $('#timeline');
+let drag = null;
+const frac = e => { const r = tl.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
+tl.addEventListener('pointerdown', e => { tl.setPointerCapture(e.pointerId); drag = { f: frac(e), moved: false }; });
+tl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const f = frac(e);
+  if (Math.abs(f - drag.f) * tl.clientWidth > 5) { drag.moved = true; deck.setLoop(Math.min(f, drag.f) * deck.duration, Math.max(f, drag.f) * deck.duration); }
+});
+tl.addEventListener('pointerup', e => {
+  if (!drag) return;
+  if (!drag.moved) deck.seek(frac(e) * deck.duration); else if (deck.loop) deck.seek(deck.loop.a);
+  drag = null;
+});
+
+const rep = fn => Object.assign(fn, { repeat: true });
+OR.keys({
+  ' ': () => S.phase !== 'results' && deck.toggle(),
+  a: () => listen('a'), b: () => listen('b'), r: () => listen('reference'), t: () => listen('reference'), d: () => listen('degraded'),
+  1: () => vote('a'), 2: () => vote('b'), 3: () => vote('tie'), 4: () => vote('bad'),
+  Enter: next, n: next,
+  l: () => deck.setLoop(0, 0),
+  ArrowLeft: rep(() => deck.nudge(-2)), ArrowRight: rep(() => deck.nudge(2)),
+});
+// Holding R (or D once names show) is a momentary check: release returns to A or B.
+addEventListener('keyup', e => {
+  const held = { r: 'reference', t: 'reference', d: 'degraded' }[e.key.toLowerCase()];
+  if (held && deck.active === held && performance.now() - S.peekAt > 350) deck.setActive(S.last);
+});
+addEventListener('resize', () => tick(deck.time));
+document.fonts?.ready.then(() => tick(deck.time));
+
+start();
+</script>
+</body>
+</html>
