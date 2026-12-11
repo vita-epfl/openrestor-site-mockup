@@ -24,8 +24,15 @@
 .page{padding-top:0}
 .steps{counter-reset:st}
 .steps .tile::before{counter-increment:st;content:"0" counter(st);font:700 11px/1.2 var(--body);letter-spacing:.1em;color:var(--strong)}
-.fine{padding:14px clamp(18px,5vw,72px) 22px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;gap:6px 18px;flex-wrap:wrap}
-.fine a{color:inherit}
+.about{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:12px 40px;padding-top:28px;border-top:1.5px solid var(--line)}
+.about h2{font-size:26px}
+.about>div{display:grid;gap:16px;max-width:72ch;font-size:15.5px;line-height:1.6}
+.about p{margin:0}
+.about dl{margin:0;display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr)}
+.about dt,.about dd{margin:0;padding:9px 0;border-top:1px solid var(--line)}
+.about dt{font-weight:700}
+.about dd a{color:inherit;font-weight:600}
+@media (max-width:760px){.about{grid-template-columns:1fr}}
 @media (max-width:860px){.hero{grid-template-columns:1fr}}
 </style>
 </head>
@@ -60,21 +67,27 @@
       <a class="tile" data-tone="b" href="leaderboard.html"><strong>Share with the community</strong><span>Choose a result to publish and compare it on the leaderboard.</span></a>
     </div>
 
-    <section class="panel" id="about" aria-labelledby="aboutTitle">
-      <h2 id="aboutTitle">Open restoration, together</h2>
-      <p>OpenRestor brings together open datasets, local evaluation, private experimentation and public comparison. Participants run their own models and choose which results to publish. Public model code is required to publish; links to weights and papers are optional.</p>
-      <p class="fineprint">A research project by EPFL · VITA.</p>
+    <section class="about" id="about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">About this website</h2>
+      <div>
+        <p>OpenRestor is a website for comparing music restoration models by ear. Anyone can listen and vote. Researchers download the datasets, evaluate their models on their own machines, and choose which results to publish. Publishing needs public code; weights and a paper are optional.</p>
+        <dl>
+          <dt>Made by</dt><dd>The VITA laboratory at EPFL, Lausanne, Switzerland</dd>
+          <dt>Funded by</dt><dd><span class="tbd">funder to be confirmed</span></dd>
+          <dt>Your data</dt><dd>Listening needs no account. Private results stay private until you share or publish. <a href="privacy.html">Privacy notice</a></dd>
+          <dt>Last updated</dt><dd id="upd"></dd>
+        </dl>
+        <p><a class="btn" href="about.html">More about the project →</a></p>
+      </div>
     </section>
   </div>
 </main>
-<footer class="fine">
-  <span>Preview. Audio and metrics are real (FFmpeg stand-ins on CC BY excerpts); model names, ratings, votes and reviewers are fictional. No account, upload or evaluation is connected.</span>
-  <a href="../index.html">Previous site mockup</a>
-</footer>
+<footer id="foot"></footer>
 <script src="core.js"></script>
 <script>
 'use strict';
 OR.top('');
+OR.$('#upd').textContent = OR.UPDATED;
 if (OR.ws.user) { const j = OR.$('#join'); j.textContent = 'Open my workspace'; j.href = 'workspace.html'; }
 </script>
 </body>

@@ -48,10 +48,11 @@
     <section class="panel danger" aria-labelledby="dTitle">
       <h2 id="dTitle">Data &amp; account</h2>
       <p>Remove a published result, delete experiment data or delete your account. Retention and backup handling will be defined in the final policy.</p>
-      <div class="acts"><button type="button" class="btn" id="unpub">Unpublish a model</button><button type="button" class="btn" id="wipe">Delete experiment data</button><button type="button" class="btn" id="del">Delete account</button></div>
+      <div class="acts"><button type="button" class="btn" id="mine">Download my data</button><button type="button" class="btn" id="unpub">Unpublish a model</button><button type="button" class="btn" id="wipe">Delete experiment data</button><button type="button" class="btn" id="del">Delete account</button></div>
     </section>
   </div>
 </main>
+<footer id="foot"></footer>
 <script src="core.js"></script>
 <script>
 'use strict';
@@ -75,6 +76,13 @@ $('#profile').addEventListener('submit', e => {
   OR.signIn({ name: $('#name').value.trim(), email: $('#email').value.trim(), org: $('#org').value.trim() });
   OR.top('workspace'); toast('Profile saved for this tab.');
 });
+$('#mine').addEventListener('click', () => OR.openDownload('Download my data', 'Everything OpenRestor keeps about you, as described in the <a href="privacy.html" style="color:inherit">privacy notice</a>.', [
+  ['profile', 'Profile', 'Name, email and affiliation. JSON.', true],
+  ['cards', 'Model cards', `${ws.cards.length} cards with their links and status. JSON.`, true],
+  ['files', 'Uploaded files', 'Metrics files and restored audio. ZIP.', false],
+  ['votes', 'Your votes', 'Blind choices made while signed in. CSV.', true],
+  ['links', 'Shared links', 'Every link you created, active or revoked. CSV.', true],
+]));
 $('#pw').addEventListener('click', () => OR.confirmBox('Change password', 'A confirmation link would be emailed to you, and the new password set from there. Preview only: nothing is sent.', 'Send link', () => toast('Preview only: no email was sent.')));
 $('#out').addEventListener('click', () => { OR.signOut(); location.href = 'index.html'; });
 $('#unpub').addEventListener('click', () => {

@@ -11,7 +11,6 @@
 <link rel="stylesheet" href="app.css">
 <style>
 /* Sign in or create an account: the door to the private workspace. */
-body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:100%;height:auto}
 .auth{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,440px);gap:clamp(18px,4vw,56px);align-items:center;padding:clamp(18px,5vh,56px) clamp(18px,5vw,72px)}
 .pitch{display:grid;gap:14px;align-content:center;min-height:min(60vh,520px);padding:clamp(22px,4vw,48px);border-radius:32px;background:var(--bg);color:var(--tone)}
 .pitch .kicker{color:var(--strong);opacity:1}
@@ -20,6 +19,12 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:100%;height:a
 .pitch li{display:flex;gap:12px;align-items:baseline;font-size:15px}
 .pitch li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--paper);color:var(--strong);display:grid;place-items:center;font:800 13px/1 var(--display)}
 .form{gap:16px}
+.form .seg{display:grid;grid-template-columns:1fr 1fr}
+.form .seg button{padding:10px 12px;font-size:13.5px}
+.check a{color:inherit;font-weight:600}
+.or-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+.or-line::before,.or-line::after{content:"";flex:1;height:1px;background:var(--line)}
+#demo{justify-content:center;padding:12px 18px;font-size:14px}
 .form form{display:grid;gap:13px}
 .form .next{justify-content:center;padding:14px 20px;font-size:15px}
 .check{display:flex;gap:9px;align-items:flex-start;font-size:13px}
@@ -52,13 +57,16 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:100%;height:a
       <label class="field" data-up hidden><span>Affiliation <small>Optional</small></span><input id="org" autocomplete="organization" placeholder="Lab, university or company"></label>
       <label class="field">Email<input id="email" type="email" autocomplete="email" required></label>
       <label class="field"><span>Password <small data-up hidden>At least 8 characters</small></span><input id="pw" type="password" autocomplete="current-password" required minlength="8"></label>
-      <label class="check" data-up hidden><input type="checkbox" id="terms"><span>I understand that publishing a result needs a link to public code, and that metrics are shown as self-reported.</span></label>
+      <label class="check" data-up hidden><input type="checkbox" id="terms"><span>I have read the <a href="privacy.html" target="_blank">privacy notice</a>. I understand that publishing a result needs a link to public code, and that metrics are shown as self-reported.</span></label>
       <button type="submit" class="next dark" id="go">Sign in</button>
     </form>
     <button type="button" class="alt" id="forgot">Forgot your password?</button>
+    <p class="or-line">or</p>
+    <button type="button" class="btn" id="demo">Try it with a demo account</button>
     <p class="fineprint">Preview only. Nothing is sent, no account is created and the password is never read or kept. Any email with an 8-character password works.</p>
   </section>
 </main>
+<footer id="foot"></footer>
 <script src="core.js"></script>
 <script>
 'use strict';
@@ -89,6 +97,8 @@ $('#form').addEventListener('submit', e => {
   OR.signIn({ name: name || 'Researcher', email, org: $('#org').value.trim() });
   location.href = next;
 });
+// A ready-made account, so the preview can be explored without typing anything.
+$('#demo').addEventListener('click', () => { OR.signIn({ name: 'Demo researcher', email: 'demo@example.org', org: 'Preview' }); location.href = next; });
 if (location.hash === '#create') setMode('up');
 </script>
 </body>

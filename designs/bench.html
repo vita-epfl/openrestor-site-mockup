@@ -164,11 +164,13 @@ function renderTop() {
   const at = STAGES.findIndex(x => x.id === ws.stage), c = ws.current();
   $('#topRight').innerHTML = `<ol class="life" aria-label="Visibility of this version">${STAGES.map((x, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${x.hint}"><i></i>${x.label}</li>`).join('')}</ol>`;
   OR.sub('cards', `<span class="chip">${esc(c.name)} ${esc(c.ver)} · ${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span>
-    <button type="button" class="btn" data-do="card">Card details</button><button type="button" class="btn" data-do="upload">Upload results</button><button type="button" class="btn" data-do="link">Share result</button>
-    <button type="button" class="btn" data-do="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button>${ws.stage === 'published' ? '<a class="btn solid" href="leaderboard.html">On the leaderboard →</a>' : '<button type="button" class="btn solid" data-do="publish">Publish</button>'}`);
+    <button type="button" class="btn" data-do="card">Card details</button>${ws.stage === 'published' ? '<button type="button" class="btn" data-do="version">New version</button>' : `<button type="button" class="btn" data-do="upload">${c.files >= 100 ? 'Update results' : 'Upload results'}</button>`}<button type="button" class="btn" data-do="files">↓ Download</button><button type="button" class="btn" data-do="link">Share result</button>
+    <button type="button" class="btn" data-do="share">${ws.stage === 'shared' ? 'Manage review link' : 'Share for review'}</button>${ws.stage === 'published' ? '<button type="button" class="btn" data-do="unpublish">Unpublish</button><a class="btn solid" href="leaderboard.html">On the leaderboard →</a>' : '<button type="button" class="btn solid" data-do="publish">Publish</button>'}`);
 }
 const DO = {
   card: () => OR.openCard(), upload: () => OR.openUpload(), share: () => OR.openShare(), publish: () => OR.openPublish(),
+  files: () => OR.openCardFiles(), unpublish: () => OR.openUnpublish(),
+  version: () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }, ws.current()),
   link: () => {
     const c = ws.current();
     ws.links.push({ label: `${c.name} ${c.ver}` }); ws.emit();

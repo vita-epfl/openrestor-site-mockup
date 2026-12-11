@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · About</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* About: what this website is for, who makes it, who pays for it. */
+.places{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.places li{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.places li:first-child{border-top:0;padding-top:0}
+.places a{font:800 18px/1.2 var(--display);letter-spacing:-.02em;text-decoration:none}
+.places a:hover{text-decoration:underline}
+@media (max-width:760px){.places li{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="doc">
+  <div class="doc-head">
+    <p class="kicker">About</p>
+    <h1>An open benchmark for music restoration</h1>
+    <p>OpenRestor compares music restoration models by ear. Researchers run their models on shared datasets, and listeners hear the results blind and pick the better one. Those picks rank the models.</p>
+  </div>
+
+  <section aria-labelledby="what">
+    <h2 id="what">What you can do here</h2>
+    <div>
+      <ul class="places">
+        <li><a href="versus.html">Arena</a><span>Listen to two restorations of the same recording, without names, and vote. No account needed.</span></li>
+        <li><a href="leaderboard.html">Leaderboard</a><span>The published models, ranked by those blind votes, with their metrics. Click a model to hear it.</span></li>
+        <li><a href="datasets.html">Datasets</a><span>Download the test audio and the evaluation kit for one of the four tracks.</span></li>
+        <li><a href="workspace.html">Workspace</a><span>With an account: upload your results to a private model card, hear them next to the others, share a blind link, publish when ready.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="who">
+    <h2 id="who">Who makes it</h2>
+    <div>
+      <p>OpenRestor is a research project of the VITA laboratory at EPFL (École polytechnique fédérale de Lausanne), Switzerland.</p>
+      <dl>
+        <dt>Laboratory</dt><dd>VITA, EPFL, Lausanne</dd>
+        <dt>Team</dt><dd><span class="tbd">names to be added</span></dd>
+        <dt>Partners</dt><dd><span class="tbd">to be added, if any</span></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="funding" aria-labelledby="fund">
+    <h2 id="fund">Who funds it</h2>
+    <div>
+      <p>Funded by <span class="tbd">funder and grant number to be confirmed</span>.</p>
+      <p>OpenRestor has no advertising and does not sell data. Publishing a result is free.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="data">
+    <h2 id="data">Data and licences</h2>
+    <div>
+      <p>The synthetic datasets are built from music in the Free Music Archive (FMA). Live Real uses live recordings from the Internet Archive. The licence of every recording is listed with each dataset.</p>
+      <p>To publish a result, the model’s code must be public. Links to weights and a paper are optional. Metrics are computed by participants on their own machines and shown as self-reported.</p>
+    </div>
+  </section>
+
+  <section id="contact" aria-labelledby="ct">
+    <h2 id="ct">Contact and citation</h2>
+    <div>
+      <p>Contact: <span class="tbd">address to be added</span></p>
+      <p>How to cite: <span class="tbd">citation to be added with the benchmark paper</span></p>
+      <p>Questions about your data: see the <a href="privacy.html">privacy notice</a>.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="pv">
+    <h2 id="pv">This preview</h2>
+    <div>
+      <p class="note">This is a design preview. The audio and metrics are real: FFmpeg stand-ins on CC BY excerpts. Model names, ratings, votes and reviewers are fictional. Nothing you type is sent anywhere.</p>
+    </div>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script src="core.js"></script>
+<script>
+'use strict';
+OR.top('');
+</script>
+</body>
+</html>

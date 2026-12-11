@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Privacy notice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Privacy notice: short answers first, then the detail. */
+.short{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 28px;padding:0;list-style:none}
+.short li{display:grid;gap:4px;padding:18px 20px;border-radius:24px;background:color-mix(in oklab,var(--bg) 45%,var(--paper));color:var(--tone)}
+.short b{font:800 19px/1.15 var(--display);letter-spacing:-.02em}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="doc">
+  <div class="doc-head">
+    <p class="kicker">Privacy notice · draft 0.1 · <span id="upd"></span></p>
+    <h1>What OpenRestor keeps about you, and why</h1>
+    <p>This draft describes the planned service. It still has to be reviewed by EPFL’s data protection team before launch.</p>
+  </div>
+
+  <ul class="short">
+    <li data-tone="a"><b>Listening needs no account</b><span>Votes in the arena are kept with a random session number, not your name.</span></li>
+    <li data-tone="you"><b>Your results stay private</b><span>Until you share a link or publish. Only you see a private model card.</span></li>
+    <li data-tone="b"><b>No tracking</b><span>No advertising, no analytics cookies, no sale of data.</span></li>
+  </ul>
+
+  <section aria-labelledby="who">
+    <h2 id="who">Who is responsible</h2>
+    <div>
+      <p>EPFL (École polytechnique fédérale de Lausanne), through the VITA laboratory, CH-1015 Lausanne, Switzerland.</p>
+      <p>Privacy contact: <span class="tbd">address to be added</span></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="what">
+    <h2 id="what">What we keep and why</h2>
+    <div>
+      <dl>
+        <dt>Account</dt><dd>Name, email, affiliation (optional) and your password, stored only as a hash. To sign you in and to show your name on what you publish.</dd>
+        <dt>Model cards and uploads</dt><dd>Metrics files, restored audio, model names and the links you add. To show your results to you, to the people you share them with, and on the leaderboard once you publish.</dd>
+        <dt>Listening votes</dt><dd>Your choice, the clip, how long you listened, and a random session number. To rank the models and to detect automated voting. Linked to your account only if you are signed in while voting.</dd>
+        <dt>Shared links</dt><dd>Who created a link, for which result, and when it expires. So you can see and revoke them.</dd>
+        <dt>Technical logs</dt><dd>IP address, browser and time of each request. To keep the service secure.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section aria-labelledby="see">
+    <h2 id="see">Who can see it</h2>
+    <div>
+      <ul>
+        <li><b>Private</b> model cards: only you.</li>
+        <li><b>Shared</b>: the people who have the link, until it expires or you revoke it. For paper reviewers, your name and model name are replaced by a submission ID.</li>
+        <li><b>Published</b>: everyone. Your name, model name, metrics, code link and listening score.</li>
+        <li>Votes are only shown as totals. Nobody sees what one listener chose.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="keep">
+    <h2 id="keep">How long we keep it</h2>
+    <div>
+      <p>Your account and model cards, until you delete them. Anonymised votes, as long as the benchmark runs, because the ranking depends on them. Technical logs, <span class="tbd">period to be set</span>.</p>
+      <p>Where it is stored: <span class="tbd">hosting location to be confirmed</span></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="cookies">
+    <h2 id="cookies">Cookies</h2>
+    <div>
+      <p>One session cookie keeps you signed in. There are no advertising or analytics cookies, so there is nothing to accept.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="rights">
+    <h2 id="rights">Your rights</h2>
+    <div>
+      <p>You can see, correct, download and delete your data from your <a href="account.html">account</a>: download it with “Download my data”, remove results with “Unpublish” or “Delete experiment data”, and remove everything with “Delete account”.</p>
+      <p>You can also write to the privacy contact above. Swiss data protection law (FADP) applies, and the GDPR where it covers you.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="pv">
+    <h2 id="pv">This preview</h2>
+    <div>
+      <p class="note">In this design preview nothing leaves your browser. The account and model cards you create are kept in this browser tab only, and the password field is never read.</p>
+    </div>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script src="core.js"></script>
+<script>
+'use strict';
+OR.top('');
+OR.$('#upd').textContent = 'last updated ' + OR.UPDATED;
+</script>
+</body>
+</html>

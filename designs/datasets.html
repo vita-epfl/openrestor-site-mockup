@@ -21,6 +21,7 @@
 .set .chip{background:var(--paper);color:var(--strong)}
 .set .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .set .btn{background:var(--paper);border-color:transparent}
+.set .btn.solid{background:var(--ink);color:var(--paper)}
 .set .btn:hover{border-color:var(--strong)}
 .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;counter-reset:f}
 .flow .tile::before{counter-increment:f;content:counter(f);width:30px;height:30px;border-radius:50%;background:var(--paper);color:var(--strong);display:grid;place-items:center;font:800 14px/1 var(--display)}
@@ -34,7 +35,7 @@
     <div><p class="kicker">Resources</p><h1>Datasets</h1><p>Choose the data you need and run your own evaluation locally. Every clip is 30 seconds.</p></div>
   </div>
   <div class="sets" id="sets"></div>
-  <p class="fineprint">Dataset links in this preview are illustrative. The existing OpenRestor download interface remains the source of published assets.</p>
+  <p class="fineprint">Downloads in this preview are illustrative. The existing OpenRestor download interface remains the source of published assets.</p>
 
   <h2>Four tracks</h2>
   <div class="tiles">
@@ -50,29 +51,33 @@
 
   <h2>How it works</h2>
   <div class="flow">
-    <div class="tile" data-tone="a"><strong>Download a dataset</strong><span>Pick the track that fits your model and get its audio and test manifest.</span></div>
+    <div class="tile" data-tone="a"><strong>Download a dataset</strong><span>Pick the track that fits your model and get its test audio, manifest and evaluation kit.</span></div>
     <a class="tile" data-tone="n" href="tools.html"><strong>Run your model and metrics locally</strong><span>Your weights and your compute never leave your machine.</span><em>API &amp; tools →</em></a>
     <a class="tile" data-tone="you" href="workspace.html"><strong>Upload results to your private workspace</strong><span>The metrics file and one restored output per test item.</span><em>Open workspace →</em></a>
   </div>
 </main>
+<footer id="foot"></footer>
 <script src="core.js"></script>
 <script>
 'use strict';
 const { CLASSES, esc, toast, $ } = OR;
 OR.top('datasets');
 const SETS = [
-  ['01', 'a', 'Synthetic Simple', 'A single degradation at a time. Shared by the informed and blind tracks.', 'Curated music from the Free Music Archive (FMA), with synthetic degradations.', ['201 h clean', '19 classes', '30 sec']],
-  ['02', 'b', 'Synthetic Multiple Blind', 'Multiple degradations, with the details hidden from the model.', 'FMA music with combinations of synthetic degradations.', ['Paired audio', 'Blind', '30 sec']],
-  ['03', 'n', 'Live Real', 'Real-world degraded recordings for open experimentation.', 'Selected live music recordings from the Internet Archive.', ['5 h', 'Real audio', '30 sec']],
+  ['01', 'simple', 'A single degradation at a time. Shared by the informed and blind tracks.', 'Curated music from the Free Music Archive (FMA), with synthetic degradations.', ['201 h clean', '19 classes', '30 sec']],
+  ['02', 'multiple', 'Multiple degradations, with the details hidden from the model.', 'FMA music with combinations of synthetic degradations.', ['Paired audio', 'Blind', '30 sec']],
+  ['03', 'live', 'Real-world degraded recordings for open experimentation.', 'Selected live music recordings from the Internet Archive.', ['5 h', 'Real audio', '30 sec']],
 ];
-$('#sets').innerHTML = SETS.map(([n, tone, name, desc, source, chips]) => `<article class="tile set" data-tone="${tone}">
-  <span class="kicker">Dataset ${n}</span><strong>${name}</strong><span>${desc}</span>
-  <dl><dt>Audio source</dt><dd>${source}</dd></dl>
+$('#sets').innerHTML = SETS.map(([n, id, desc, source, chips]) => { const d = OR.DATASETS.find(x => x.id === id); return `<article class="tile set" data-tone="${d.tone}">
+  <span class="kicker">Dataset ${n} · version 1.0</span><strong>${esc(d.name)}</strong><span>${desc}</span>
+  <dl><dt>Audio source</dt><dd>${source}</dd><dt>Tracks</dt><dd>${esc(d.tracks.join(' · '))}</dd></dl>
   <div class="chips">${chips.map(c => `<span class="chip">${c}</span>`).join('')}</div>
-  <div class="acts"><button type="button" class="btn" data-say="The dataset page would open here. Illustrative link.">View dataset ↗</button><button type="button" class="btn" data-say="Track information and licences would open here. Illustrative link.">Track information &amp; licences</button></div>
-</article>`).join('');
+  <div class="acts"><button type="button" class="btn solid" data-get="${id}">↓ Download</button><button type="button" class="btn" data-say="Track information and licences would open here. Illustrative link.">Track information &amp; licences</button></div>
+</article>`; }).join('');
 $('#classes').innerHTML = CLASSES.map(c => `<span class="chip">${esc(c)}</span>`).join('');
-$('#sets').addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) toast(b.dataset.say); });
+$('#sets').addEventListener('click', e => {
+  const g = e.target.closest('[data-get]'); if (g) return OR.openDataset(g.dataset.get);
+  const b = e.target.closest('[data-say]'); if (b) toast(b.dataset.say);
+});
 </script>
 </body>
 </html>

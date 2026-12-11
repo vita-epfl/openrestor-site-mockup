@@ -12,19 +12,23 @@ The model card’s **Restored audio** tab includes three credited CC BY Free Mus
 
 Public pages:
 
-- `designs/index.html`: home, how it works, about.
+- `designs/index.html`: home, how it works, and what the website is, who makes it and who funds it.
+- `designs/about.html`: the project: what you can do on the site, who makes it, funding, data and licences, contact.
+- `designs/privacy.html`: draft privacy notice (what is kept, why, who sees it, how long, cookies, your rights).
 - `designs/versus.html`: the arena, and the page every study or review link opens. Blind A/B. The A and B pads only choose what the player plays; the vote buttons are in the dark band. An optional "Target audio" button (the clean original) sits under A and B.
 - `designs/leaderboard.html`: published models ranked by blind preference, with search, a track filter and "Latest version only". A row is also a pad: click it to hear that model. Models without enough votes show "Pending".
-- `designs/datasets.html`: the three datasets, the four tracks and the 19 degradation classes.
-- `designs/signin.html`: sign in or create an account. Preview only: the password is never read or stored.
+- `designs/datasets.html`: the three datasets with a Download button each (test inputs, manifest, evaluation kit, training pairs), the four tracks and the 19 degradation classes.
+- `designs/signin.html`: sign in or create an account, or "Try it with a demo account". Preview only: the password is never read or stored.
 
 Workspace pages (they send you to sign in first):
 
-- `designs/workspace.html`: model cards with counts, filters (status, search, track, class) and "Create model card" (name, version, track, class, metrics file, restored test set).
+- `designs/workspace.html`: the user's own view. A "next step" band says what to do now. Each model version is a pad with its status and its actions in place: upload or update results, share for review, publish or unpublish, download its files, start a new version. The datasets are listed with a Download button.
 - `designs/bench.html?card=<id>`: one model card. Before an upload it asks for the results. After it, four pads (yours and three others) plus the noisy input and the target audio, all on one player; switching pad is the comparison. "Spectrogram" grows the timeline into the spectrogram of whatever is playing. Reviewer notes are pins on the timeline. The row under the top bar holds Card details, Upload results, Share result, Share for review and Publish (source code required, weights and paper optional).
 - `designs/studies.html`: listening studies: create, share the link, open as a listener, close.
 - `designs/tools.html`: API and CLI, API keys, what stays manual.
-- `designs/account.html`: profile, password, shared links (revoke), unpublish, delete data, delete account, sign out.
+- `designs/account.html`: profile, password, shared links (revoke), download my data, unpublish, delete data, delete account, sign out.
+
+The reading pages end with one footer: who makes OpenRestor, who funds it, the privacy notice and the last-updated date. Facts not known yet (funder, team, contact, hosting location) are marked as dashed placeholders.
 
 Rules the blind view follows:
 

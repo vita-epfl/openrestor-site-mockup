@@ -4,22 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fbf7f1">
-<title>OpenRestor · Model cards</title>
+<title>OpenRestor · My models</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-/* Workspace home: your model cards. One card per model version; opening one goes to its bench. */
-.row{grid-template-columns:56px minmax(160px,1.6fr) repeat(3,minmax(88px,.6fr)) 104px 64px}
-.act{margin:0;padding:0;list-style:none;display:grid}
-.act li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-top:1px solid var(--line)}
-.act li:first-child{border-top:0;padding-top:0}
-.act b{font-weight:700}.act span{color:var(--muted);font-size:13px}.act time{color:var(--muted);font-size:12px;grid-row:1/3;grid-column:2;align-self:center}
+/* The user's own view: what to do next, every model version with its actions in place, the data to run them. */
+.hello h1{font-size:clamp(34px,6vh,56px)}
+
+/* next step: the dark band of the player, holding the one thing to do now */
+.nextup{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px 22px;padding:20px 22px;border-radius:30px;background:var(--ink);color:var(--paper)}
+.nextup .disc{width:64px;height:64px;border-radius:50%;background:var(--bg);color:var(--strong);display:grid;place-items:center;font:800 28px/1 var(--display)}
+.nextup .kicker{color:#cfc5b6;opacity:1}
+.nextup strong{display:block;margin-top:4px;font:800 clamp(20px,2.6vw,28px)/1.1 var(--display);letter-spacing:-.03em}
+.nextup p{margin:4px 0 0;color:#cfc5b6;max-width:62ch}
+.nextup .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.nextup .btn{border-color:#ffffff3a;color:var(--paper);padding:11px 16px;font-size:13.5px}
+.nextup .btn.solid{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+
+/* model versions as pads: the disc opens it to listen, the buttons do the rest */
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
+.mc{display:grid;gap:14px;align-content:start;padding:18px;border-radius:30px;background:color-mix(in oklab,var(--bg) 46%,var(--paper));color:var(--tone)}
+.mc-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.mc .disc{width:76px;height:76px;border-radius:50%;background:var(--paper);display:grid;place-items:center;align-content:center;gap:3px;text-decoration:none;color:var(--strong);box-shadow:0 10px 24px -14px #3b260f80;transition:box-shadow .2s,transform .2s}
+.mc .disc b{font:800 32px/1 var(--display)}
+.mc .disc small{font:700 9.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase}
+.mc a.disc:hover{box-shadow:0 0 0 4px var(--strong);transform:scale(1.03)}
+.mc .disc.none{background:none;border:2px dashed var(--strong);box-shadow:none}
+.mc .kicker{color:var(--strong);opacity:1}
+.mc h2{margin:3px 0 0;font:800 27px/1.05 var(--display);letter-spacing:-.03em}
+.mc h2 a{color:inherit;text-decoration:none}
+.mc h2 a:hover{text-decoration:underline}
+.mc h2 small{font:600 13px var(--body);letter-spacing:0;opacity:.72;margin-left:6px}
+.mc .life{flex-wrap:wrap;row-gap:4px}
+.mc .life li{color:color-mix(in oklab,var(--tone) 45%,var(--paper))}
+.mc .life li.done,.mc .life li.now{color:var(--tone)}
+.mc .life li.now i{background:var(--strong);border-color:var(--strong);box-shadow:0 0 0 4px color-mix(in oklab,var(--strong) 20%,transparent)}
+.mc .life li.done i{background:currentColor}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
+.facts div{display:grid;gap:2px;padding:9px 11px;border-radius:16px;background:color-mix(in oklab,var(--paper) 78%,transparent)}
+.facts dt{font-size:10.5px;font-weight:600;opacity:.8}
+.facts dd{margin:0;font:800 16px/1.15 var(--display);letter-spacing:-.01em}
+.facts dd.need{color:var(--a-strong)}
+.mc-acts{display:flex;gap:7px;flex-wrap:wrap}
+.mc-acts .btn{background:var(--paper);border-color:transparent;padding:9px 14px}
+.mc-acts .btn:hover{border-color:var(--strong)}
+.mc-acts .btn.solid{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.mc.add{place-items:center;align-content:center;text-align:center;gap:8px;min-height:220px;border:2px dashed var(--line);background:none;color:var(--muted);font:inherit;cursor:pointer}
+.mc.add:hover{border-color:var(--ink);color:var(--ink)}
+.mc.add b{font:800 22px/1.1 var(--display);color:var(--ink)}
+.mc.add i{width:58px;height:58px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font:800 30px/1 var(--display);font-style:normal;color:var(--ink)}
+
+/* the data to run a model */
+.sets{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.set{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 12px 10px 10px;border-radius:24px;background:color-mix(in oklab,var(--bg) 36%,var(--paper));color:var(--tone)}
+.set .rank{width:48px;height:48px;font-size:21px}
+.set strong{font:800 19px/1.15 var(--display);letter-spacing:-.02em}
+.set span{display:block;font-size:13px;opacity:.88}
+.set .acts{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.set .btn{background:var(--paper);border-color:transparent}
+.set .btn.solid{background:var(--ink);color:var(--paper)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.list{margin:0;padding:0;list-style:none;display:grid}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0;padding-top:0}
+.list b{font-weight:700}.list span{color:var(--muted);font-size:13px}.list .right{grid-row:1/3;grid-column:2;align-self:center;color:var(--muted);font-size:12px}
+.list a{color:inherit}
 @media (max-width:860px){
-  .row{grid-template-columns:46px minmax(0,1fr) auto;gap:10px 12px}
-  .rank{width:46px;height:46px;font-size:20px}
-  .row .num,.row .state{display:none}
+  .nextup{grid-template-columns:auto minmax(0,1fr)}.nextup .acts{grid-column:1/-1;justify-content:flex-start}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set{grid-template-columns:auto minmax(0,1fr)}.set .acts{grid-column:1/-1;justify-content:flex-start}
 }
 </style>
 </head>
@@ -27,78 +82,135 @@
 <header id="top"></header>
 <div id="sub"></div>
 <main class="page">
-  <div class="page-head">
-    <div><p class="kicker">Private workspace</p><h1>Model cards</h1><p>One card per model version: its metrics, its restored test set, and who can see it.</p></div>
-    <button type="button" class="next dark" id="create">＋ Create model card</button>
+  <div class="page-head hello">
+    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Every model version you uploaded, what to do next with each, and the data to run them. Nothing here is public until you publish it.</p></div>
   </div>
-  <div class="tiles" id="tiles"></div>
+
+  <section class="nextup" id="next" aria-label="Next step"></section>
+
   <div class="filters">
-    <div class="seg" id="status" role="group" aria-label="Status">
+    <div class="seg" id="status" role="group" aria-label="Show">
       <button type="button" data-status="" aria-pressed="true">All</button>
       <button type="button" data-status="private" aria-pressed="false">Private</button>
+      <button type="button" data-status="shared" aria-pressed="false">In review</button>
       <button type="button" data-status="published" aria-pressed="false">Published</button>
     </div>
     <input type="search" id="q" placeholder="Search your models" aria-label="Search your models">
-    <select id="track" aria-label="Track"></select>
-    <select id="cls" aria-label="Degradation class"></select>
   </div>
-  <ol class="rows" id="rows"></ol>
-  <p class="fineprint">Private cards and uploaded files are visible only to you unless you choose to share them.</p>
-  <section class="panel" aria-labelledby="actTitle">
-    <h2 id="actTitle">Recent activity</h2>
-    <ul class="act">
-      <li><b>Harmonia v2.1 uploaded</b><span>Metrics and 100 audio files</span><time>Today</time></li>
-      <li><b>Listening study started</b><span>Harmonia v2.0 · 12 responses</span><time>2 days ago</time></li>
-      <li><b>Result published</b><span>Harmonia v2.0</span><time>Dec 8</time></li>
-    </ul>
-  </section>
-  <div class="tiles">
-    <a class="tile" data-tone="a" href="datasets.html"><span class="kicker">01</span><strong>Get the datasets</strong><span>Choose a track and download the audio you need.</span></a>
-    <a class="tile" data-tone="n" href="tools.html"><span class="kicker">02</span><strong>Evaluate locally</strong><span>Run your model and compute the metrics on your own machine.</span></a>
-    <div class="tile" data-tone="you"><span class="kicker">03</span><strong>Explore privately</strong><span>Upload results and restored audio to a private model card.</span></div>
-    <a class="tile" data-tone="b" href="studies.html"><span class="kicker">04</span><strong>Share or publish</strong><span>Share a result, run a listening study or publish a version.</span></a>
+  <div class="models" id="models"></div>
+
+  <div class="page-head"><div><h2>Data to run your model</h2><p>Download the test audio and the evaluation kit, run your model on your own machine, then upload the results to a model card.</p></div><a class="btn" href="datasets.html">All about the datasets →</a></div>
+  <ul class="sets" id="sets"></ul>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="stTitle">
+      <h2 id="stTitle">Listening studies</h2>
+      <ul class="list" id="studies"></ul>
+      <div class="acts"><button type="button" class="btn solid" id="newStudy">＋ Create study</button><a class="btn" href="studies.html">All studies →</a></div>
+    </section>
+    <section class="panel" aria-labelledby="actTitle">
+      <h2 id="actTitle">Recent activity</h2>
+      <ul class="list" id="activity"></ul>
+    </section>
   </div>
 </main>
+<footer id="foot"></footer>
 <script src="core.js"></script>
 <script>
 'use strict';
-const { ws, TRACKS, CLASSES, esc, $, $$ } = OR;
+const { ws, STAGES, DATASETS, esc, $, $$ } = OR;
 OR.requireUser();
-OR.top('workspace'); OR.sub('cards');
-const F = { status: '', q: '', track: '', cls: '' };
+OR.top('workspace'); OR.sub('cards', '<button type="button" class="btn solid" data-do="create">＋ New model card</button>');
+const F = { status: '', q: '' };
+const TONE = { private: 'n', shared: 'b', published: 'you' };
 const LABEL = { private: 'Private', shared: 'In review', published: 'Published' };
-$('#track').innerHTML = '<option value="">All tracks</option>' + TRACKS.map(t => `<option>${esc(t)}</option>`).join('');
-$('#cls').innerHTML = '<option value="">All classes</option>' + CLASSES.map(c => `<option>${esc(c)}</option>`).join('');
+const ready = c => c.files >= 100;
+const open = c => 'bench.html?card=' + encodeURIComponent(c.id);
+const btn = (act, label, solid = false) => `<button type="button" class="btn${solid ? ' solid' : ''}" data-do="${act}">${label}</button>`;
+
+// What one version can do now depends on where it is: no results, private or in review, published.
+function actions(c) {
+  if (!ready(c)) return btn('upload', '↑ Upload results', true) + btn('dataset', '↓ Get the dataset') + btn('card', 'Details');
+  if (c.status === 'published') return `<a class="btn solid" href="leaderboard.html">On the leaderboard →</a>` + btn('version', '＋ New version') + btn('files', '↓ Download') + btn('unpublish', 'Unpublish');
+  return btn('publish', 'Publish', true) + btn('share', c.status === 'shared' ? 'Manage review link' : 'Share for review') + btn('upload', '↑ Update results') + btn('files', '↓ Download') + btn('version', '＋ New version') + btn('card', 'Details');
+}
+function pad(c) {
+  const at = STAGES.findIndex(x => x.id === c.status);
+  const disc = ready(c)
+    ? `<a class="disc" href="${open(c)}" aria-label="Listen to ${esc(c.name)} ${esc(c.ver)} next to the others"><b>${esc(c.name[0].toUpperCase())}</b><small>Listen</small></a>`
+    : `<span class="disc none" aria-hidden="true"><b>${esc(c.name[0].toUpperCase())}</b><small>No audio</small></span>`;
+  return `<article class="mc" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}">
+    <div class="mc-head">${disc}
+      <div><span class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span><h2><a href="${open(c)}">${esc(c.name)}</a><small>${esc(c.ver)}</small></h2></div>
+    </div>
+    <ol class="life" aria-label="Who can see this version">${STAGES.map((x, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" title="${x.hint}"><i></i>${x.label}</li>`).join('')}</ol>
+    <dl class="facts">
+      <div><dt>Restored test set</dt><dd class="${ready(c) ? '' : 'need'}">${ready(c) ? '100 / 100' : (c.files || 0) + ' / 100'}</dd></div>
+      <div><dt>Metrics</dt><dd class="${c.metrics ? '' : 'need'}">${c.metrics ? 'Validated' : 'Missing'}</dd></div>
+      <div><dt>Listening</dt><dd>${c.votes ? `${c.rating} <small>· ${c.votes} votes</small>` : c.status === 'published' ? 'Pending' : '–'}</dd></div>
+      <div><dt>Updated</dt><dd>${esc(c.date)}</dd></div>
+    </dl>
+    <div class="mc-acts">${actions(c)}</div>
+  </article>`;
+}
+
+// The one thing to do now, across all versions.
+function nextStep() {
+  const cards = ws.cards, empty = cards.find(c => !ready(c)), waiting = cards.find(c => ready(c) && c.status !== 'published');
+  const disc = (tone, ch) => `<span class="disc" data-tone="${tone}" aria-hidden="true">${ch}</span>`;
+  if (!cards.length) return `${disc('a', '1')}<div><span class="kicker">Next step</span><strong>Get a dataset, then create your first model card</strong><p>Run your model on the test audio on your own machine, then upload the metrics file and the restored test set.</p></div>
+    <div class="acts"><button type="button" class="btn" data-next="dataset">↓ Download a dataset</button><button type="button" class="btn solid" data-next="create">＋ New model card</button></div>`;
+  if (empty) return `${disc('a', '↑')}<div><span class="kicker">Next step</span><strong>Upload results for ${esc(empty.name)} ${esc(empty.ver)}</strong><p>The card is ready but has no audio yet. Upload the metrics file and one restored file for every clip of ${esc(empty.track)}.</p></div>
+    <div class="acts"><button type="button" class="btn" data-next="dataset" data-card="${esc(empty.id)}">↓ Get the dataset</button><button type="button" class="btn solid" data-next="upload" data-card="${esc(empty.id)}">↑ Upload results</button></div>`;
+  if (waiting) return `${disc('you', '▶')}<div><span class="kicker">Next step</span><strong>${esc(waiting.name)} ${esc(waiting.ver)} is ready</strong><p>Hear it next to the published models, send a blind link to colleagues or reviewers, or publish it to the leaderboard.</p></div>
+    <div class="acts"><a class="btn" href="${open(waiting)}">▶ Listen and compare</a><button type="button" class="btn solid" data-next="publish" data-card="${esc(waiting.id)}">Publish</button></div>`;
+  return `${disc('b', '✓')}<div><span class="kicker">All published</span><strong>Every version is on the leaderboard</strong><p>Start the next one from an existing model, or download another dataset.</p></div>
+    <div class="acts"><button type="button" class="btn" data-next="dataset">↓ Download a dataset</button><button type="button" class="btn solid" data-next="version" data-card="${esc(cards[0].id)}">＋ New version</button></div>`;
+}
 
 function render() {
-  const cards = ws.cards, names = new Set(cards.map(c => c.name));
-  const pub = cards.filter(c => c.status === 'published').length, live = ws.studies.filter(s => s.status === 'active').length;
-  $('#tiles').innerHTML = `
-    <div class="tile" data-tone="you"><span class="kicker">Model cards</span><b>${cards.length}</b><span>${names.size} model${names.size === 1 ? '' : 's'}, ${cards.length} version${cards.length === 1 ? '' : 's'}</span></div>
-    <div class="tile"><span class="kicker">Private experiments</span><b>${cards.length - pub}</b><span>Only visible to you</span></div>
-    <a class="tile" data-tone="b" href="leaderboard.html"><span class="kicker">Published results</span><b>${pub}</b><span>On the leaderboard →</span></a>
-    <a class="tile" data-tone="a" href="studies.html"><span class="kicker">Listening studies</span><b>${ws.studies.length}</b><span>${live} active →</span></a>`;
+  if (ws.user) $('#hi').textContent = `Hello, ${ws.user.name.split(/\s+/)[0]}`;
+  $('#next').innerHTML = nextStep();
   const q = F.q.toLowerCase();
-  const list = cards.filter(c => (!F.status || (F.status === 'published') === (c.status === 'published')) && (!q || `${c.name} ${c.ver}`.toLowerCase().includes(q)) && (!F.track || c.track === F.track) && (!F.cls || c.cls === F.cls));
-  $('#rows').innerHTML = list.length ? list.map(c => `<li><a class="row" data-tone="you" href="bench.html?card=${encodeURIComponent(c.id)}">
-    <span class="rank" aria-hidden="true">${esc(c.name[0].toUpperCase())}</span>
-    <span class="id"><span class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span><strong>${esc(c.name)}<small>${esc(c.ver)}</small></strong></span>
-    <span class="num"><small>Restored test set</small><b>${c.files >= 100 ? '100 / 100' : (c.files || 0) + ' / 100'}</b></span>
-    <span class="num"><small>Metrics file</small><b>${c.metrics ? 'Validated' : 'Missing'}</b></span>
-    <span class="num"><small>Updated</small><b>${esc(c.date)}</b></span>
-    <span class="tag">${LABEL[c.status]}</span>
-    <span class="state">Open →</span>
-  </a></li>`).join('') : '<li><p class="empty">No model cards match these filters.</p></li>';
+  const list = ws.cards.filter(c => (!F.status || c.status === F.status) && (!q || `${c.name} ${c.ver} ${c.track} ${c.cls}`.toLowerCase().includes(q)));
+  $('#models').innerHTML = list.map(pad).join('') + (F.status || q ? (list.length ? '' : '<p class="empty">No model versions match.</p>')
+    : '<button type="button" class="mc add" data-do="create"><i aria-hidden="true">＋</i><b>New model card</b><span>One card per model version</span></button>');
+  $('#sets').innerHTML = DATASETS.map(d => `<li class="set" data-tone="${d.tone}">
+    <span class="rank" aria-hidden="true">${esc(d.name[0])}</span>
+    <div><strong>${esc(d.name)}</strong><span>${esc(d.what)} Version 1.0 · ${esc(d.tracks.join(' · '))}</span></div>
+    <div class="acts"><button type="button" class="btn solid" data-get="${d.id}">↓ Download</button></div>
+  </li>`).join('');
+  const studies = ws.studies.slice(0, 3);
+  $('#studies').innerHTML = studies.length ? studies.map(s => `<li><b>${esc(s.name)}</b><span>${s.votes} votes · ${s.listeners} listeners</span><span class="right">${s.status === 'active' ? 'Active' : 'Closed'}</span></li>`).join('')
+    : '<li><span>No study yet. A study is a blind link around one model version.</span></li>';
+  const acts = ws.cards.slice(0, 4).map(c => `<li><b>${esc(c.name)} ${esc(c.ver)} ${c.status === 'published' ? 'published' : c.status === 'shared' ? 'shared for review' : ready(c) ? 'results uploaded' : 'card created'}</b><span>${esc(c.track)}</span><span class="right">${esc(c.date)}</span></li>`);
+  $('#activity').innerHTML = acts.join('') || '<li><span>Nothing yet.</span></li>';
 }
+
+// Every action works on the version it belongs to.
+const ACT = {
+  create: () => OR.openCreate(card => { location.href = open(card); }),
+  upload: () => OR.openUpload(), share: () => OR.openShare(), publish: () => OR.openPublish(), unpublish: () => OR.openUnpublish(),
+  files: () => OR.openCardFiles(), card: () => OR.openCard(),
+  version: () => OR.openCreate(card => { location.href = open(card); }, ws.current()),
+  dataset: () => OR.openDataset(OR.datasetFor(ws.current().track).id),
+};
+function run(act, id) {
+  if (id) OR.useCard(id);
+  if (act === 'dataset' && !id) return OR.openDataset('simple');
+  ACT[act]?.();
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-get]'); if (g) return OR.openDataset(g.dataset.get);
+  const b = e.target.closest('[data-do],[data-next]'); if (!b || b.closest('dialog')) return;
+  run(b.dataset.do || b.dataset.next, b.dataset.card || b.closest('[data-card]')?.dataset.card);
+});
 $('#status').addEventListener('click', e => {
   const b = e.target.closest('[data-status]'); if (!b) return;
   F.status = b.dataset.status; $$('#status button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render();
 });
 $('#q').addEventListener('input', e => { F.q = e.target.value; render(); });
-$('#track').addEventListener('change', e => { F.track = e.target.value; render(); });
-$('#cls').addEventListener('change', e => { F.cls = e.target.value; render(); });
-// A new card opens on its bench, where its results can be heard, shared and published.
-$('#create').addEventListener('click', () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }));
+$('#newStudy').addEventListener('click', () => OR.openStudy());
 ws.on(render);
 render();
 </script>

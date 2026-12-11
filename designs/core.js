@@ -200,12 +200,18 @@
     on(fn) { this._h.push(fn); },
     emit() { this.save(); this._h.forEach(fn => fn(this)); },
     // The pages are one app: what you share, publish or vote on one page shows on the others (for this browser tab).
-    save() { try { sessionStorage.setItem('or-ws2', JSON.stringify({ user: this.user, card: this.card, cards: this.cards, studies: this.studies, links: this.links, audience: this.audience, setup: this.setup, tally: this.tally })); } catch { /* private mode */ } },
+    // Kept for this browser tab. In a sandboxed frame without storage, window.name carries it from page to page.
+    save() {
+      const s = JSON.stringify({ user: this.user, card: this.card, cards: this.cards, studies: this.studies, links: this.links, audience: this.audience, setup: this.setup, tally: this.tally });
+      try { sessionStorage.setItem('or-ws2', s); } catch { window.name = 'or-ws2:' + s; }
+    },
     addNote(note) { this.notes.push({ id: Date.now(), who: 'You', ...note }); this.emit(); },
     record(opponent, outcome) { const t = this.tally[opponent] ??= { win: 0, loss: 0 }; if (outcome in t) t[outcome]++; this.emit(); },
   };
   try {
-    const kept = JSON.parse(sessionStorage.getItem('or-ws2') || 'null');
+    let raw = null;
+    try { raw = sessionStorage.getItem('or-ws2'); } catch { if (window.name.startsWith('or-ws2:')) raw = window.name.slice(7); }
+    const kept = JSON.parse(raw || 'null');
     if (kept) {
       for (const k of ['user', 'card', 'cards', 'studies', 'links', 'audience']) if (kept[k] !== undefined) ws[k] = kept[k];
       Object.assign(ws.setup, kept.setup); Object.assign(ws.tally, kept.tally);
@@ -339,6 +345,7 @@
   .or-btn{font:600 13px/1 var(--or-font,system-ui,sans-serif);padding:11px 16px;border-radius:10px;border:1px solid var(--or-line,#dfe6e1);background:none;color:inherit;cursor:pointer}
   .or-btn.primary{background:var(--or-accent,#1d745f);border-color:var(--or-accent,#1d745f);color:var(--or-accent-ink,#fff)}
   .or-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .or-code{margin:0;padding:10px 12px;border-radius:12px;background:var(--or-ink);color:var(--or-surface);font:500 12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto}
   .or-btn:focus-visible,.or-x:focus-visible{outline:2px solid var(--or-accent,#1d745f);outline-offset:2px}`;
   document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
 
@@ -432,7 +439,7 @@ ${setupRows()}
 
   // ---- app chrome: top bar, workspace sub-nav, sign-in gate ------------------
   const NAV = [['versus.html', 'Arena', 'arena'], ['leaderboard.html', 'Leaderboard', 'leaderboard'], ['datasets.html', 'Datasets', 'datasets'], ['workspace.html', 'Workspace', 'workspace']];
-  const SUB = [['workspace.html', 'Model cards', 'cards'], ['studies.html', 'Listening studies', 'studies'], ['tools.html', 'API & tools', 'tools'], ['account.html', 'Account', 'account']];
+  const SUB = [['workspace.html', 'My models', 'cards'], ['studies.html', 'Listening studies', 'studies'], ['tools.html', 'API & tools', 'tools'], ['account.html', 'Account', 'account']];
   const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const links = (list, current) => list.map(([href, label, id]) => `<a href="${href}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   function top(current) {
@@ -440,6 +447,25 @@ ${setupRows()}
     el.innerHTML = `<a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
       <nav class="nav" aria-label="OpenRestor">${links(NAV, current)}</nav>
       <div class="top-end"><div class="top-right" id="topRight"></div>${ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div>`;
+    foot();
+  }
+  // Footer of the reading pages: who makes OpenRestor, who funds it, the privacy notice and the date.
+  const UPDATED = '11 December 2026';
+  const BRAND = '<i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor';
+  function foot() {
+    const el = $('#foot'); if (!el) return;
+    el.className = 'foot';
+    if (el.parentElement === document.body) document.body.classList.add('has-foot');
+    const col = (title, list) => `<nav aria-label="${title}"><h2>${title}</h2>${list.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}</nav>`;
+    el.innerHTML = `<div class="foot-in">
+      <div class="foot-about"><a class="brand" href="index.html" aria-label="OpenRestor home">${BRAND}</a>
+        <p>An open benchmark for music restoration, made by the VITA laboratory at EPFL in Lausanne, Switzerland.</p>
+        <p>Funded by <span class="tbd">funder to be confirmed</span></p></div>
+      ${col('Benchmark', [['versus.html', 'Arena'], ['leaderboard.html', 'Leaderboard'], ['datasets.html', 'Datasets']])}
+      ${col('Workspace', [['workspace.html', 'My models'], ['studies.html', 'Listening studies'], ['tools.html', 'API & tools'], ['account.html', 'Account']])}
+      ${col('Project', [['about.html', 'About'], ['about.html#funding', 'Funding'], ['about.html#contact', 'Contact'], ['privacy.html', 'Privacy notice']])}
+    </div>
+    <div class="foot-base"><span>© 2026 EPFL · VITA laboratory</span><span>Last updated ${UPDATED}</span><a href="privacy.html">Privacy notice</a><span>Preview: the audio and metrics are real (FFmpeg stand-ins on CC BY excerpts); model names, ratings, votes and reviewers are fictional. Nothing you type leaves this browser tab.</span></div>`;
   }
   // Second row on private pages: where you are in the workspace, plus that page's actions.
   function sub(current, side = '') {
@@ -469,13 +495,16 @@ ${setupRows()}
       $('#or-u-sel', d).textContent = !n ? NO_FILES : `${n} file${n === 1 ? '' : 's'} selected${zip ? ' · ZIP contents are not inspected in this preview' : ''} · nothing uploaded`;
     };
   }
-  function openCreate(done) {
-    const d = dialog('or-create', 'Create a model card', 'Start a private experiment. Nothing is published automatically.', `
+  const bump = v => /\d+$/.test(v) ? v.replace(/\d+$/, n => String(+n + 1)) : v + '.1';
+  function openCreate(done, base = null) {
+    const title = base ? `New version of ${esc(base.name)}` : 'Create a model card';
+    const intro = base ? `Same model, track and class as ${esc(base.name)} ${esc(base.ver)}. The published version stays as it is.` : 'Start a private experiment. Nothing is published automatically.';
+    const d = dialog('or-create', title, intro, `
       <div class="or-rows">
-        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" placeholder="e.g. My restoration model" autocomplete="off"></label>
-        <label for="or-c-ver"><span>Version</span><input type="text" id="or-c-ver" placeholder="e.g. v1.0" autocomplete="off"></label>
-        <label for="or-c-track"><span>Evaluation track</span><select id="or-c-track">${opts(TRACKS, TRACKS[1])}</select></label>
-        <label for="or-c-class" id="or-c-classrow"><span>Degradation class<small id="or-c-help"></small></span><select id="or-c-class"><option value="">Select a class</option>${opts(CLASSES)}</select></label>
+        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" placeholder="e.g. My restoration model" autocomplete="off" value="${esc(base?.name || '')}"></label>
+        <label for="or-c-ver"><span>Version</span><input type="text" id="or-c-ver" placeholder="e.g. v1.0" autocomplete="off" value="${esc(base ? bump(base.ver) : '')}"></label>
+        <label for="or-c-track"><span>Evaluation track</span><select id="or-c-track">${opts(TRACKS, base?.track || TRACKS[1])}</select></label>
+        <label for="or-c-class" id="or-c-classrow"><span>Degradation class<small id="or-c-help"></small></span><select id="or-c-class"><option value="">Select a class</option>${opts(CLASSES, base?.cls)}</select></label>
 ${uploadRows()}
       </div>
       <p class="or-note">${UPLOAD_NOTE}</p>`,
@@ -547,6 +576,48 @@ ${setupRows()}
       ws.emit(); toast('Study created. Preview only: nothing was sent.');
     });
   }
+  // Downloads: pick the files, get them. Preview only: nothing is downloaded.
+  const DATASETS = [
+    { id: 'simple', name: 'Synthetic Simple', tone: 'a', slug: 'synthetic-simple', tracks: ['Synthetic Simple Informed', 'Synthetic Simple Blind'], what: 'One degradation at a time, 19 classes. FMA music.', size: '201 h of clean music', train: true },
+    { id: 'multiple', name: 'Synthetic Multiple Blind', tone: 'b', slug: 'synthetic-multiple', tracks: ['Synthetic Multiple Blind'], what: 'Combinations of degradations, details hidden. FMA music.', size: 'Paired audio', train: true },
+    { id: 'live', name: 'Live Real', tone: 'n', slug: 'live-real', tracks: ['Live Real'], what: 'Real degraded live recordings from the Internet Archive.', size: '5 h of real recordings', train: false },
+  ];
+  const datasetFor = track => DATASETS.find(x => x.tracks.includes(track)) || DATASETS[0];
+  function openDownload(title, intro, files, cli) {
+    const d = dialog('or-download', title, intro, `
+      <div class="or-rows">${files.map(([id, label, hint, on]) => `<label for="or-f-${id}"><span>${label}<small>${hint}</small></span><input type="checkbox" id="or-f-${id}"${on ? ' checked' : ''}></label>`).join('')}</div>
+      ${cli ? `<p class="or-note">Or from a terminal, with the OpenRestor CLI:</p><pre class="or-code">${esc(cli)}</pre>` : ''}
+      <p class="or-note">Preview only: no file is downloaded.</p>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="get" id="or-get">Download selected</button>');
+    const count = () => $$('input:checked', d).length;
+    d.addEventListener('change', () => { $('#or-get', d).disabled = !count(); });
+    d.addEventListener('close', () => { if (d.returnValue === 'get') toast(`${count()} file${count() === 1 ? '' : 's'} would download now. Preview only: nothing was downloaded.`); });
+  }
+  function openDataset(id) {
+    const s = DATASETS.find(x => x.id === id) || DATASETS[0];
+    openDownload(`Download ${esc(s.name)}`, `Version 1.0 · ${esc(s.tracks.join(' and '))}. Every clip is 30 seconds.`, [
+      ['test', 'Test inputs', 'The degraded audio your model restores. Upload one output per clip.', true],
+      ['manifest', 'Test manifest', 'CSV with every clip ID' + (s.id === 'simple' ? ' and its degradation class' : '') + '.', true],
+      ['kit', 'Evaluation kit', 'Computes the metrics file on your machine, in the format the upload expects.', true],
+      ...(s.train ? [['train', 'Training pairs', `Clean and degraded audio for training. ${esc(s.size)}.`, false]] : []),
+      ['licence', 'Licences and attribution', 'Source and licence of every recording.', false],
+    ], `openrestor download ${s.slug} --split test`);
+  }
+  function openCardFiles() {
+    const c = ws.current();
+    openDownload(`Download ${esc(c.name)} ${esc(c.ver)}`, 'Your own files and results for this model card.', [
+      ['metrics', 'Metrics file', c.metrics ? 'As uploaded and validated.' : 'Not uploaded yet.', !!c.metrics],
+      ['audio', 'Restored test set', c.files >= 100 ? 'One ZIP of the 100 files you uploaded.' : 'Not uploaded yet.', false],
+      ['card', 'Model card', 'Track, class, links and status, as JSON.', true],
+      ['votes', 'Listening results', c.votes ? `Every blind comparison, anonymised: ${c.votes} votes from ${c.listeners} listeners. CSV.` : 'No votes yet.', !!c.votes],
+    ], `openrestor pull --card ${c.id}`);
+  }
+  function openUnpublish() {
+    const c = ws.current();
+    confirmBox(`Unpublish ${esc(c.name)} ${esc(c.ver)}?`, 'It leaves the public leaderboard and goes back to private. Its votes are kept and you can publish it again.', 'Unpublish', () => {
+      c.status = 'private'; c.date = 'Today'; useCard(); ws.emit(); toast(`${c.name} ${c.ver} is private again. Preview only.`);
+    });
+  }
   function openLink(title, intro, url, note) {
     const d = dialog('or-linkbox', title, intro, `<div class="or-link"><input readonly value="${esc(url)}" aria-label="Link"><button type="button" class="or-btn" id="or-copy">Copy</button></div><p class="or-note">${note}</p>`, '<button class="or-btn primary" value="cancel">Done</button>');
     $('#or-copy', d).onclick = () => toast('Illustrative link. Nothing was copied.');
@@ -574,5 +645,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, DATASETS, datasetFor, openDataset, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();
