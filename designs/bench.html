@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="app.css">
 <style>
 /* Bench: the private page for a model you uploaded. Same vocabulary as the arena, with names and numbers showing.
-   Four pads (yours and three others), plus the noisy input and the target audio. One player plays whichever you pick:
+   Four pads (yours and three others), plus the degraded input. The clean audio is never played. One player plays whichever you pick:
    switching is the comparison. The spectrogram, when open, is always the one you are hearing. */
 body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;overflow:hidden}
 .stage{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -28,18 +28,27 @@ body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto
 .noresults .target,.noresults .player{display:none}
 .band{grid-template-columns:auto minmax(0,1fr) auto}
 .band-left .col{display:grid;gap:2px}.band-left small{color:#a39b8f;font-size:11.5px}
+/* below about 1240px the three scores go on their own line instead of stacking */
+@media (min-width:861px) and (max-width:1240px){
+  .band{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
+  .band-mid{grid-column:1/-1;grid-row:2;justify-content:flex-start;flex-wrap:nowrap}
+}
 
 /* detail: the timeline grows into the spectrogram of what is playing */
-.player.tall{grid-template-columns:auto auto auto minmax(0,1fr)}
-.player.tall .timeline{grid-column:1/-1;grid-row:1;height:clamp(140px,32vh,320px);background:var(--ink)}
-.player.tall #dur{justify-self:end}
+.player.tall .timeline{height:clamp(140px,calc(100dvh - 584px),320px);background:var(--ink)}
+/* a short pad (spectrogram open on a laptop screen) keeps the score and the name, side by side */
+@container (max-height:240px){
+  .half-in{grid-template-rows:none;grid-template-columns:auto minmax(0,1fr);justify-items:start;padding:10px 14px;gap:4px 12px}
+  .listen{height:min(100cqh - 20px,38cqw)}
+  .listen>span,.half .kicker,.half .meta,.half .stats,.half .name small{display:none}
+  .who{justify-items:start;text-align:left}
+}
 .player.tall .head{background:#fff;box-shadow:0 0 0 1px #0006}
 .axis{position:absolute;inset:0;pointer-events:none;font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffffffc2}
 .axis span{position:absolute;left:8px;translate:0 50%;text-shadow:0 1px 2px #000}
 /* reviewer notes sit on the timeline, at the moment they talk about */
 .mark{position:absolute;top:-7px;width:16px;height:16px;margin-left:-8px;padding:0;border:2px solid var(--paper);border-radius:50% 50% 50% 0;rotate:-45deg;background:var(--a-strong);box-shadow:0 2px 6px #0003}
 .mark:hover{scale:1.2}
-.hint q{color:var(--ink);quotes:"“" "”"}
 
 @media (max-width:860px){
   body{overflow:auto;height:auto;min-height:100%}
@@ -48,40 +57,34 @@ body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto
 }
 </style>
 </head>
-<body>
+<body class="app">
 <header id="top"></header>
 <div id="sub"></div>
 <main class="stage" id="stage"></main>
-<section class="target" aria-label="Input and target">
-  <button type="button" class="tbtn" data-src="degraded" aria-pressed="false">
+<section class="target" aria-label="Degraded input">
+  <button type="button" class="tbtn" data-src="degraded" data-tone="t" aria-pressed="false">
     <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h2l1.5-5 2.5 10 2.5-13 2.5 15 2-9 1.5 4H21"/></svg></i>
-    <span><b>Noisy input</b><small>What every model was given</small></span>
-    <span data-tstate></span>
-  </button>
-  <button type="button" class="tbtn" data-src="reference" aria-pressed="false">
-    <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></i>
-    <span><b>Target audio</b><small>The clean original</small></span>
+    <span><b>Degraded input</b><small>What every model was given</small></span>
     <span data-tstate></span>
   </button>
 </section>
 <section class="player" id="player" aria-label="Player">
-  <button type="button" class="play" id="play" aria-label="Play"></button>
-  <div class="nowp" id="nowp" aria-live="polite"></div>
-  <span class="time" id="now">0:00</span>
-  <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Playback position. Drag to loop a passage." aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><canvas></canvas><div class="axis" id="axis" hidden></div><div class="head" id="head"></div></div>
-  <span class="time" id="dur">0:30</span>
-</section>
-<section class="band" id="band" aria-label="Where your model stands"></section>
-<footer class="dock">
-  <span class="clip" id="clip"></span>
-  <span class="hint" id="hint"></span>
-  <div class="tools">
-    <span class="chip ghost" title="Model names, ratings, votes and reviewers are fictional. The audio and metrics are real: FFmpeg DSP stand-ins on CC BY excerpts.">Preview data</span>
+  <button type="button" class="play" id="play" aria-label="Play" title="Play or pause (Space)"></button>
+  <div class="track" id="track"></div>
+  <div class="ptools">
     <button type="button" class="tool" id="spec" aria-pressed="false" title="See the spectrogram of what is playing">Spectrogram<kbd>S</kbd></button>
     <button type="button" class="tool" id="loop" hidden>Clear loop <kbd>L</kbd></button>
     <button type="button" class="tool" id="match" aria-pressed="true" title="Every version plays at the same integrated loudness (LUFS)">Loudness matched</button>
   </div>
-</footer>
+  <div class="nowp" id="nowp" aria-live="polite"></div>
+  <div class="bar">
+    <span class="time" id="now">0:00</span>
+    <div class="timeline" id="timeline" role="slider" tabindex="0" title="Click to jump, drag to loop a passage" aria-label="Playback position. Drag to loop a passage." aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><canvas></canvas><div class="axis" id="axis" hidden></div><div class="head" id="head"></div></div>
+    <span class="time" id="dur">0:30</span>
+  </div>
+</section>
+<section class="band" id="band" aria-label="Where your model stands"></section>
+<footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
 <script>
@@ -89,10 +92,11 @@ body{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto
 const { clips, sys, Deck, sourcesFor, ws, STAGES, METRICS, metric, mean, ranks, fit, drawWave, lut, specImage, hzToFrac, showMetric, fmt, esc, toast, clamp, $, $$ } = OR;
 const deck = new Deck();
 const MODELS = ['you', 'sonic', 'bloom', 'lp'], TONE = { you: 'you', sonic: 'b', bloom: 'a', lp: 'n' };
-const SOURCES = [...MODELS, 'degraded', 'reference'];
+const SOURCES = [...MODELS, 'degraded'];
 const COLOR = { you: '#1d745f', b: '#3857d6', a: '#de5417', n: '#7a6a55' };
+const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 const WARM = lut([[0, [29, 26, 23]], [0.42, [86, 38, 22]], [0.7, [222, 84, 23]], [0.9, [255, 217, 176]], [1, [255, 252, 245]]]);
-// last: the model to return to after checking the input or the target. rival: who "Judge blind" pits you against.
+// last: the model to return to after checking the degraded input. rival: who "Judge blind" pits you against.
 const S = { clip: 0, last: 'you', rival: 'sonic', spec: false, note: null, peekAt: 0 };
 const Q = new URLSearchParams(location.search);
 if (Q.has('clip')) S.clip = clamp(Number(Q.get('clip')) || 0, 0, clips.length - 1);
@@ -105,7 +109,7 @@ OR.top('workspace');
 const stage = $('#stage'), band = $('#band'), tl = $('#timeline');
 const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
 const clip = () => clips[S.clip];
-const label = id => MODELS.includes(id) ? sys(id).name : id === 'reference' ? 'Target audio' : 'Noisy input';
+const label = id => MODELS.includes(id) ? sys(id).name : 'Degraded input';
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
 
 function show() {
@@ -138,7 +142,7 @@ function renderStage() {
   stage.innerHTML = ok ? MODELS.map(padHTML).join('') : `<section class="blank" data-tone="you">
     <p class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</p>
     <h1>No results for ${esc(c.name)} ${esc(c.ver)} yet</h1>
-    <p>Run the model on your machine, then upload the metrics file and one restored output per test item. They stay private.</p>
+    <p>Run the model on your machine, then upload one restored output per test item. OpenRestor computes the metrics. Everything stays private.</p>
     <button type="button" class="next dark" data-do="upload">↑ Upload results</button>
   </section>`;
 }
@@ -148,13 +152,13 @@ function renderBand() {
   const you = sys('you');
   if (!hasResults()) {
     band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>No results uploaded yet</small></div></div>
-      <div class="band-mid"><small>Metrics and audio appear once the results are uploaded and validated.</small></div>
+      <div class="band-mid"><small>Metrics and audio appear once the results are uploaded and checked.</small></div>
       <div class="band-right"><a class="next" href="datasets.html">Get the datasets</a></div>`;
     return;
   }
   const pill = m => `<span class="pill"><small>${METRICS[m].label} · mean</small><b>${showMetric(mean('you', m), m)} ${METRICS[m].unit}</b><i>${ord(ranks(MODELS, m).you)} of ${MODELS.length}</i></span>`;
   const t = Object.values(ws.tally).reduce((a, x) => ({ win: a.win + x.win, loss: a.loss + x.loss }), { win: 0, loss: 0 });
-  band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>${(c => c.files >= 100 ? `Restored test set 100 / 100 · metrics ${c.metrics ? 'validated' : 'missing'}` : 'No results uploaded yet')(ws.current())}</small></div></div>
+  band.innerHTML = `<div class="band-left"><div class="col"><strong>${esc(you.name)} ${esc(you.ver)}</strong><small>${(c => c.files >= 100 ? `Restored test set 100 / 100 · metrics ${c.metrics ? 'computed' : 'pending'}` : 'No results uploaded yet')(ws.current())}</small></div></div>
     <div class="band-mid">${pill('sisdr')}${pill('lmd')}<span class="pill"><small>Your blind picks</small><b>${t.win} – ${t.loss}</b><i>for yours</i></span></div>
     <div class="band-right"><a class="next" id="judge" href="versus.html?mode=spar&blind=1&clip=${S.clip}&vs=${S.rival}${OR.setupQuery()}">Judge blind vs ${esc(sys(S.rival).name)}<kbd>J</kbd></a></div>`;
 }
@@ -178,13 +182,16 @@ const DO = {
   },
 };
 
+// The player names the music: title, artist, the excerpt and its licence, or the reviewer note you opened.
 function renderDock() {
-  const c = clip();
-  $('#clip').innerHTML = `<button type="button" class="step" data-step="-1" aria-label="Previous clip">‹</button><strong>${esc(c.title)}</strong><span>${esc(c.artist)} · <a href="${esc(c.license)}" target="_blank" rel="noopener">CC BY</a> · clip ${c.index + 1} of ${clips.length}</span><button type="button" class="step" data-step="1" aria-label="Next clip">›</button>`;
+  const c = clip(), n = S.note;
+  const lic = /by\/4\.0/.test(c.license) ? 'CC BY 4.0' : 'Creative Commons';
+  $('#track').innerHTML = `<button type="button" class="step" data-step="-1" aria-label="Previous clip">‹</button><span class="cover">${NOTE}</span>
+    <span class="track-t"><strong><a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(c.title)}</a><span>${esc(c.artist)}</span></strong>
+      <small>${n ? `<b>${esc(n.who)}</b> at ${fmt(n.t)} on ${esc(label(n.sys))}: <q>${esc(n.text)}</q>`
+        : `${c.duration} s excerpt · <a href="${esc(c.license)}" target="_blank" rel="noopener">${lic}</a> · Free Music Archive · clip ${c.index + 1} of ${clips.length}`}</small></span>
+    <button type="button" class="step" data-step="1" aria-label="Next clip">›</button>`;
   $('#dur').textContent = fmt(c.duration);
-  const n = S.note;
-  $('#hint').innerHTML = n ? `<b>${esc(n.who)}</b> at ${fmt(n.t)} on ${esc(label(n.sys))}: <q>${esc(n.text)}</q>`
-    : `<b>Space</b> play · <b>1</b>–<b>4</b> models · <b>D</b> input · <b>R</b> target · <b>↑↓</b> clip · drag the timeline to loop`;
 }
 function renderMarks() {
   $$('.mark', tl).forEach(m => m.remove());
@@ -211,7 +218,7 @@ function sync() {
   $$('.tbtn').forEach(b => {
     const on = b.dataset.src === key;
     b.setAttribute('aria-pressed', String(on));
-    $('[data-tstate]', b).innerHTML = on ? live : `Listen<kbd>${b.dataset.src === 'reference' ? 'R' : 'D'}</kbd>`;
+    $('[data-tstate]', b).innerHTML = on ? live : 'Listen<kbd>D</kbd>';
   });
   const play = $('#play');
   play.innerHTML = deck.playing ? ICON.pause : ICON.play;
@@ -239,7 +246,7 @@ function tick(t) {
 // Picking a source swaps what the player plays, at the same moment in the music.
 function listen(id) {
   if (!hasResults()) return;
-  if (id === 'reference' || id === 'degraded') S.peekAt = performance.now();
+  if (id === 'degraded') S.peekAt = performance.now();
   deck.setActive(id);
   if (!deck.playing) deck.play();
 }
@@ -268,7 +275,7 @@ stage.addEventListener('click', e => {
 $('.target').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (b) peek(b.dataset.src); });
 $('#play').addEventListener('click', () => deck.toggle());
 $('#sub').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](); });
-$('.dock').addEventListener('click', e => {
+$('#player').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-step]')) return step(Number(t.closest('[data-step]').dataset.step));
   if (t.closest('#loop')) return deck.setLoop(0, 0);
@@ -300,14 +307,14 @@ const rep = fn => Object.assign(fn, { repeat: true });
 OR.keys({
   ' ': () => hasResults() && deck.toggle(),
   1: () => listen('you'), 2: () => listen('sonic'), 3: () => listen('bloom'), 4: () => listen('lp'),
-  d: () => listen('degraded'), r: () => listen('reference'), t: () => listen('reference'),
+  d: () => listen('degraded'),
   s: () => setSpec(!S.spec), l: () => deck.setLoop(0, 0), j: () => { const a = $('#judge'); if (a) location.href = a.href; },
   ArrowLeft: rep(() => deck.nudge(-2)), ArrowRight: rep(() => deck.nudge(2)),
   ArrowUp: () => step(-1), ArrowDown: () => step(1),
 });
-// Holding D or R is a momentary check: release returns to the model you were on.
+// Holding D is a momentary check: release returns to the model you were on.
 addEventListener('keyup', e => {
-  const held = { r: 'reference', t: 'reference', d: 'degraded' }[e.key.toLowerCase()];
+  const held = e.key.toLowerCase() === 'd' && 'degraded';
   if (held && deck.active === held && performance.now() - S.peekAt > 350) deck.setActive(S.last);
 });
 addEventListener('resize', () => tick(deck.time));

@@ -34,7 +34,7 @@
       <ul class="places">
         <li><a href="versus.html">Arena</a><span>Listen to two restorations of the same recording, without names, and vote. No account needed.</span></li>
         <li><a href="leaderboard.html">Leaderboard</a><span>The published models, ranked by those blind votes, with their metrics.</span></li>
-        <li><a href="datasets.html">Datasets</a><span>Download the test audio and the evaluation kit for one of the four tracks.</span></li>
+        <li><a href="datasets.html">Datasets</a><span>Download the test audio and the format checker for one of the four tracks.</span></li>
         <li><a href="workspace.html">Workspace</a><span>With an account: upload your results to a private model card, hear them next to the others, share a blind link, publish when ready.</span></li>
       </ul>
     </div>
@@ -64,7 +64,7 @@
     <h2 id="data">Data and licences</h2>
     <div>
       <p>The synthetic datasets are built from music in the Free Music Archive (FMA). Live Real uses live recordings from the Internet Archive. The licence of every recording is listed with each dataset.</p>
-      <p>To publish a result, the model’s code must be public. Links to weights and a paper are optional. Metrics are computed by participants on their own machines and shown as self-reported.</p>
+      <p>To publish a result, the model’s code must be public. Links to weights and a paper are optional. Metrics are computed by OpenRestor against a clean test set that is never published, so participants cannot see or tune to it. Live Real has no matched clean version; there, only listening counts.</p>
     </div>
   </section>
 
@@ -72,7 +72,14 @@
     <h2 id="ct">Contact and citation</h2>
     <div>
       <p>Contact: <span class="tbd">address to be added</span></p>
-      <p>How to cite: <span class="tbd">citation to be added with the benchmark paper</span></p>
+      <p>How to cite: paper <span class="tbd">to be announced</span>. Until then, cite the website.</p>
+      <pre class="code">@misc{openrestor2026,
+  title  = {OpenRestor: an open benchmark
+            for music restoration},
+  author = {{VITA laboratory, EPFL}},
+  year   = {2026},
+  note   = {Website, version 1.0 of the datasets}
+}</pre>
       <p>Questions about your data: see the <a href="privacy.html">privacy notice</a>.</p>
     </div>
   </section>

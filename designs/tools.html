@@ -28,10 +28,10 @@
   <div class="cols">
     <section class="panel" aria-labelledby="apiTitle">
       <h2 id="apiTitle">Private workspace API</h2>
-      <p>A scoped API key can create private model cards, upload metrics and audio, and check validation status.</p>
-      <pre class="code">openrestor evaluate --model ./my-model
+      <p>A scoped API key can create private model cards, upload restored audio, and check validation and metrics.</p>
+      <pre class="code">openrestor check ./outputs --track synthetic-simple-blind
 openrestor upload --card harmonia --version v2.1</pre>
-      <p class="fineprint">Illustrative commands only. The API and CLI are not implemented in this preview. The existing audio restoration template uses a container-based workflow that will need updating for local evaluation and uploads.</p>
+      <p class="fineprint">Illustrative commands only. The API and CLI are not implemented in this preview. The existing audio restoration template uses a container-based workflow that will need updating for local runs and uploads. Metrics are computed by OpenRestor after upload.</p>
       <div class="acts"><button type="button" class="next dark" id="gen">Generate API key</button><button type="button" class="btn" id="template">Audio restoration template ↗</button></div>
       <ul class="keys" id="keys"></ul>
     </section>

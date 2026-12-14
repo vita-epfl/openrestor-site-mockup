@@ -10,164 +10,134 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-/* The user's own view. Top to bottom: where the latest model stands and what each choice does,
-   every model version with its actions in place, then the data to run a model. */
-.hello h1{font-size:clamp(34px,6vh,56px)}
+/* The user's own models. Your numbers, then one card per model version. The top of a card says what it is
+   and who can hear it, in the tint of its status. The line under it holds its buttons: Open, one
+   alternative, quiet extras, and at the far end, set apart, the steps that cannot be taken back. */
+:root{--danger:#b42a1b}
+.hello h1{font-size:clamp(30px,5vh,44px)}
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.page{gap:clamp(26px,4.5vh,40px)}
+.sec-head .filters input{width:190px}
 
-/* where the latest model stands: the dark band, read top to bottom */
-.where{display:grid;gap:22px;padding:24px 26px 22px;border-radius:30px;background:var(--ink);color:var(--paper)}
-.where .kicker{color:#cfc5b6;opacity:1}
-.where h2{margin:6px 0 0;font:800 clamp(23px,2.7vw,32px)/1.08 var(--display);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
-.where-head p:last-child{margin:8px 0 0;color:#cfc5b6;font-size:14.5px;max-width:72ch;text-wrap:pretty}
-.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
-.path li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 11px;padding-top:15px;min-width:0}
-.path li::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;border-radius:3px;background:#ffffff26}
-.path li>i{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid #ffffff40;font:800 14px/1 var(--display);font-style:normal;color:#a39b8f}
-.path b{font:800 16px/1.15 var(--display);letter-spacing:-.02em;color:#cfc5b6}
-.path small{font-size:12px;color:#a39b8f;font-variant-numeric:tabular-nums}
-.path .done::before{background:var(--you-strong)}
-.path .done>i{background:var(--you-strong);border-color:var(--you-strong);color:#fff}
-.path .done b{color:var(--paper)}
-.path .now::before{background:var(--paper)}
-.path .now>i{background:var(--paper);border-color:var(--paper);color:var(--ink);box-shadow:0 0 0 5px #ffffff2e}
-.path .now b{color:var(--paper)}.path .now small{color:#e6ddd0}
-.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 18px;padding-top:18px;border-top:1px solid #ffffff1f}
-.choices>.kicker{grid-column:1/-1;margin-bottom:-4px}
-.choice{display:grid;gap:8px;align-content:start;justify-items:start}
-.choice p{margin:0;color:#cfc5b6;font-size:13px;max-width:42ch;text-wrap:pretty}
-.where .btn{border-color:#ffffff3a;color:var(--paper);padding:11px 16px;font-size:13.5px}
-.where .btn:hover{border-color:var(--paper)}
-.where .btn.solid{background:var(--paper);border-color:var(--paper);color:var(--ink)}
-.where .btn.solid:hover{box-shadow:0 0 0 4px #ffffff40}
-.where :focus-visible{outline-color:var(--paper)}
+/* one light card per model version; the columns line up from card to card */
+.models-sec{container-type:inline-size}
+.vlist{display:grid;grid-template-columns:52px minmax(0,1fr) auto;column-gap:22px;row-gap:12px;margin:0;padding:0;list-style:none}
+.vlist>li{grid-column:1/-1;min-width:0}
+.vr{display:grid;grid-template-columns:subgrid;border:1px solid color-mix(in oklab,var(--strong) 22%,var(--line));border-radius:16px;background:var(--card);overflow:hidden}
 
-/* model versions as pads: the disc opens the card page to listen, the buttons do the rest */
-.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
-.list-head h2 small{font:600 14px var(--body);letter-spacing:0;color:var(--muted);margin-left:6px}
-.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
-.mc{display:grid;gap:14px;align-content:start;padding:18px 18px 10px;border-radius:30px;background:color-mix(in oklab,var(--bg) 46%,var(--paper));color:var(--tone)}
-.mc-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
-.mc .disc{width:76px;height:76px;border-radius:50%;background:var(--paper);display:grid;place-items:center;align-content:center;gap:5px;text-decoration:none;color:var(--strong);box-shadow:0 10px 24px -14px #3b260f80;transition:box-shadow .2s,transform .2s}
-.mc .disc svg{width:24px;height:24px;margin-left:3px}
-.mc .disc small{font:700 9.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase}
-.mc a.disc:hover{box-shadow:0 0 0 4px var(--strong);transform:scale(1.03)}
-.mc .disc.none{background:none;border:2px dashed color-mix(in oklab,var(--strong) 60%,transparent);box-shadow:none;opacity:.8}
-.mc .kicker{color:var(--strong);opacity:1}
-.mc h3{margin:3px 0 0;font:800 27px/1.05 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}
-.mc h3 a{color:inherit;text-decoration:none}
-.mc h3 a:hover{text-decoration:underline}
-.mc h3 small{font:600 14px var(--body);letter-spacing:0;opacity:.72;margin-left:6px}
-.mc .when{margin:3px 0 0;font-size:12.5px;opacity:.78}
-.seen{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;font-size:13.5px;font-weight:500;text-wrap:pretty}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
-.facts div{display:grid;gap:2px;padding:9px 11px;border-radius:16px;background:color-mix(in oklab,var(--paper) 78%,transparent);min-width:0}
-.facts dt,.facts dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.facts dt{font-size:10.5px;font-weight:600;opacity:.8}
-.facts dd{margin:0;font:800 16px/1.15 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+/* the top: what it is. Clicking it opens the card. */
+.vr-top{grid-column:1/-1;display:grid;grid-template-columns:subgrid;grid-template-areas:"disc id facts";align-items:center;padding:16px 22px 16px 16px;background:color-mix(in oklab,var(--bg) 26%,var(--card));color:var(--tone);cursor:pointer;transition:background .15s}
+.vr-top:hover{background:color-mix(in oklab,var(--bg) 44%,var(--card))}
+.vr-top:hover h3 b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.disc{grid-area:disc;width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--strong);box-shadow:0 4px 14px #3b260f14}
+.disc svg{width:19px;height:19px;margin-left:2px}
+.disc.none{background:none;box-shadow:none;border:1.5px dashed color-mix(in oklab,var(--strong) 45%,var(--line));color:var(--tone);font:600 8.5px/1.1 var(--mono);text-transform:uppercase;text-align:center;opacity:.8}
+.vr-id{grid-area:id;min-width:0}
+.vr .label{color:var(--strong)}
+.vr h3{margin:5px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font:800 22px/1.1 var(--display);letter-spacing:-.025em}
+.vr h3 b{font-weight:inherit;overflow-wrap:anywhere}
+.vr h3 small{font:600 13px var(--body);letter-spacing:0;opacity:.72;margin-left:5px}
+.vr .seen{margin:5px 0 0;font-size:13px;color:color-mix(in oklab,var(--tone) 82%,var(--card));text-wrap:pretty}
+.facts{grid-area:facts;display:flex;flex-wrap:wrap;row-gap:8px;margin:0}
+.facts div{display:grid;gap:3px;padding:0 16px;min-width:0}
+.facts div:first-child{padding-left:0}
+.facts div+div{border-left:1px solid color-mix(in oklab,var(--strong) 22%,var(--line))}
+.facts dt{font:600 10px/1.2 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:color-mix(in oklab,var(--tone) 72%,var(--card));white-space:nowrap}
+.facts dd{margin:0;font:800 15.5px/1.15 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts dd small{font:500 11.5px var(--body);opacity:.75;margin-left:4px;letter-spacing:0}
 .facts dd.need{color:var(--a-strong)}
-.mc-acts{display:flex;gap:7px;flex-wrap:wrap}
-.mc-acts .btn{background:var(--paper);border-color:transparent;padding:10px 16px;font-size:13px}
-.mc-acts .btn:hover{border-color:var(--strong)}
-.mc-acts .btn.solid{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.more{display:flex;gap:2px;flex-wrap:wrap;margin:0 -6px;padding-top:6px;border-top:1.5px solid color-mix(in oklab,var(--strong) 16%,transparent)}
-.more button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;border-radius:999px;padding:8px 10px;font-weight:600;font-size:12.5px;color:var(--tone);white-space:nowrap}
-.more button:hover{background:var(--paper)}
-/* a narrow pad: facts become label and value rows, the two main buttons share the width */
-.mc:not(.add){container-type:inline-size}
-@container (max-width:430px){
-  .facts{grid-template-columns:1fr;gap:0;padding:2px 12px;border-radius:16px;background:color-mix(in oklab,var(--paper) 78%,transparent)}
-  .facts div{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:8px 0;border-radius:0;background:none}
-  .facts div+div{border-top:1px solid color-mix(in oklab,var(--strong) 14%,transparent)}
-  .facts dt{font-size:12.5px}
-  .mc-acts .btn{flex:1 1 auto;justify-content:center}
+
+/* the action line: Open, one alternative, quiet extras, then the final steps apart at the far end */
+.vr-acts{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"go quiet risk";align-items:center;gap:8px 12px;padding:10px 14px 10px 16px;border-top:1px solid color-mix(in oklab,var(--strong) 18%,var(--line))}
+.go{grid-area:go;display:flex;gap:8px}
+.go .btn{padding:8px 16px;font-size:12.5px}
+.go .btn:not(.solid){background:var(--card)}
+.quiet{grid-area:quiet;display:flex;flex-wrap:wrap;gap:2px;min-width:0}
+.quiet :is(button,a){display:inline-flex;align-items:center;gap:6px;border:0;background:none;border-radius:999px;padding:7px 10px;font-weight:600;font-size:12.5px;color:var(--muted);white-space:nowrap;text-decoration:none}
+.quiet :is(button,a):hover{background:var(--sunk);color:var(--ink)}
+.risk{grid-area:risk;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-left:14px;border-left:1px solid var(--line)}
+.risk button{display:inline-flex;align-items:center;border:1.5px solid transparent;background:none;border-radius:999px;padding:6px 12px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.risk svg{width:15px;height:15px;flex:none;margin-right:6px}
+.risk .pub{border-color:var(--line);color:var(--ink)}
+.risk .pub:hover{border-color:var(--ink)}
+.risk .del{color:var(--danger)}
+.risk .del:hover{background:color-mix(in oklab,var(--danger) 9%,var(--card));border-color:color-mix(in oklab,var(--danger) 30%,var(--card))}
+
+/* the last card: start a new one */
+.vr-add{display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px 14px 16px;border:1.5px dashed var(--line);border-radius:16px;background:none;text-align:left;color:var(--muted);font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.vr-add i{flex:none;width:52px;height:52px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font:800 22px/1 var(--display);font-style:normal;color:var(--ink)}
+.vr-add b{display:block;font:800 18px/1.1 var(--display);color:var(--ink);letter-spacing:-.02em;margin-bottom:3px}
+.vr-add:hover{background:color-mix(in oklab,var(--sunk) 45%,var(--card));border-color:color-mix(in oklab,var(--ink) 30%,var(--line))}
+.vr-empty{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:20px 22px;border:1.5px dashed var(--line);border-radius:16px}
+.vr-empty p{margin:0;max-width:62ch;color:var(--muted)}
+.vr-empty b{display:block;margin-bottom:3px;font:800 19px/1.15 var(--display);letter-spacing:-.02em;color:var(--ink)}
+.vr-empty div{display:flex;gap:8px;flex-wrap:wrap}
+.no-match{margin:0;padding:22px;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted);text-align:center}
+
+/* the confirmations for the final steps */
+.or-dialog .or-btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.or-dialog .shift>div>span:last-child{text-align:right}
+.or-dialog .shift b{font-weight:700}
+.or-dialog .shift i{font-style:normal;color:var(--muted);margin-inline:6px}
+.or-dialog .lose{margin:0;padding:12px 16px 12px 34px;display:grid;gap:5px;border-radius:12px;background:color-mix(in oklab,var(--danger) 7%,var(--paper));font-size:13px}
+
+/* narrower: the facts go under the name, then the action line folds */
+@container (max-width:1040px){
+  .vr-acts{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"go risk" "quiet quiet";row-gap:4px}
+  .quiet{margin-inline:-10px}
+  .risk{justify-self:end}
 }
-.mc.add{place-items:center;align-content:center;text-align:center;gap:8px;min-height:220px;border:2px dashed var(--line);background:none;color:var(--muted);font:inherit;cursor:pointer}
-.mc.add:hover{border-color:var(--ink);color:var(--ink)}
-.mc.add b{font:800 22px/1.1 var(--display);color:var(--ink)}
-.mc.add i{width:58px;height:58px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font:800 30px/1 var(--display);font-style:normal;color:var(--ink)}
-
-/* the data to run a model: one tile per dataset */
-#data{scroll-margin-top:16px}
-.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:0;padding:0;list-style:none}
-.set{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:8px;padding:20px 20px 18px;border-radius:26px;background:color-mix(in oklab,var(--bg) 40%,var(--paper));color:var(--tone)}
-.set .kicker{color:var(--strong);opacity:1}
-.set h3{margin:0;font:800 23px/1.1 var(--display);letter-spacing:-.03em}
-.set>p{margin:0;font-size:13.5px}
-.set dl{margin:4px 0 0;display:grid;gap:10px;align-content:start}
-.set dt{font:700 10.5px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--strong)}
-.set dd{margin:4px 0 0;font-size:13px}
-.set .chips{display:flex;gap:5px;flex-wrap:wrap}
-.set .chips span{padding:4px 9px;border-radius:999px;background:var(--paper);font-weight:600;font-size:12px;color:var(--strong)}
-.set .btn{justify-self:start;margin-top:6px;padding:10px 16px;font-size:13px}
-.set .btn:hover,.mc-acts .btn.solid:hover{box-shadow:0 0 0 3px color-mix(in oklab,var(--strong) 45%,transparent)}
-
-/* studies and activity */
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
-.list{margin:0;padding:0;list-style:none;display:grid}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-top:1px solid var(--line)}
-.list li:first-child{border-top:0;padding-top:0}
-.list b{font-weight:700}.list span{color:var(--muted);font-size:13px}.list .right{grid-row:1/3;grid-column:2;align-self:center;color:var(--muted);font-size:12px}
-
-@media (max-width:860px){
-  .list-head .filters{flex:1 1 auto}.list-head .filters input{flex:1 1 190px}
-  .where{padding:20px 18px;border-radius:26px}
-  .path{grid-template-columns:1fr;gap:10px}
-  .path li{padding:0 0 0 14px}
-  .path li::before{top:0;bottom:0;right:auto;width:3px;height:auto}
-  .mc{padding:16px 14px 8px;border-radius:26px}
-  .mc .disc{width:64px;height:64px}
-  .mc h3{font-size:24px}
+@container (max-width:760px){
+  .vlist{grid-template-columns:52px minmax(0,1fr)}
+  .vr-top{grid-template-areas:"disc id" ". facts";row-gap:12px}
 }
-@media (prefers-reduced-motion:reduce){.mc .disc{transition:none}.mc a.disc:hover{transform:none}}
+@container (max-width:520px){
+  .vlist{grid-template-columns:minmax(0,1fr)}
+  .vr-top{grid-template-areas:"id" "facts";padding:14px}
+  .disc{display:none}
+  .facts div{padding:0 10px}
+  .vr-acts{grid-template-columns:minmax(0,1fr);grid-template-areas:"go" "quiet" "risk";padding:10px 14px 10px}
+  .risk{justify-self:stretch;padding:8px 0 0;border-left:0;border-top:1px solid var(--line)}
+  .vr-add i{width:40px;height:40px}
+}
+@media (max-width:860px){.sec-head .filters{width:100%}.sec-head .filters input{flex:1 1 190px;width:auto}}
+@media (max-width:560px){.sec-head .end{grid-row:auto}}
+@media (prefers-reduced-motion:reduce){.vr-top,.vr-add{transition:none}}
 </style>
 </head>
 <body>
 <header id="top"></header>
-<div id="sub"></div>
 <main class="page">
   <div class="page-head hello">
-    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Each model version has its own card. A card stays private until you share it for review or publish it to the leaderboard.</p></div>
+    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Each model version has its own card. It stays private until you share it for review, with a blind link that keeps it off the leaderboard, or publish it to the public leaderboard.</p></div>
+    <button type="button" class="btn solid" data-do="create"><span aria-hidden="true">＋</span> New model card</button>
   </div>
+  <dl class="glance four" id="glance" aria-label="Your numbers"></dl>
 
-  <section class="where" id="where" aria-labelledby="whereTitle"></section>
-
-  <div class="list-head">
-    <h2 id="modelsTitle">Model versions<small id="count" aria-live="polite"></small></h2>
-    <div class="filters">
-      <div class="seg" id="status" role="group" aria-label="Show">
-        <button type="button" data-status="" aria-pressed="true">All</button>
-        <button type="button" data-status="private" aria-pressed="false">Private</button>
-        <button type="button" data-status="shared" aria-pressed="false">In review</button>
-        <button type="button" data-status="published" aria-pressed="false">Published</button>
+  <section class="sec models-sec" aria-labelledby="modelsTitle">
+    <header class="sec-head">
+      <h2 id="modelsTitle">Model versions<small id="count" aria-live="polite"></small></h2>
+      <div class="filters end">
+        <div class="seg" id="status" role="group" aria-label="Show">
+          <button type="button" data-status="" aria-pressed="true">All</button>
+          <button type="button" data-status="private" aria-pressed="false">Private</button>
+          <button type="button" data-status="shared" aria-pressed="false">In review</button>
+          <button type="button" data-status="published" aria-pressed="false">Published</button>
+        </div>
+        <input type="search" id="q" name="q" placeholder="Search your models…" aria-label="Search your models" autocomplete="off">
       </div>
-      <input type="search" id="q" name="q" placeholder="Search your models…" aria-label="Search your models" autocomplete="off">
-    </div>
-  </div>
-  <div class="models" id="models"></div>
+    </header>
+    <ol class="vlist" id="models" aria-labelledby="modelsTitle"></ol>
+  </section>
 
-  <div class="page-head" id="data"><div><h2>Data to run your model</h2><p>Download the test clips and the evaluation kit, run your model on your own machine, then upload the results to a model card.</p></div><a class="btn" href="datasets.html">All about the datasets <span aria-hidden="true">→</span></a></div>
-  <ul class="sets" id="sets"></ul>
-
-  <div class="two">
-    <section class="panel" aria-labelledby="stTitle">
-      <h2 id="stTitle">Listening studies</h2>
-      <ul class="list" id="studies"></ul>
-      <div class="acts"><button type="button" class="btn solid" id="newStudy"><span aria-hidden="true">＋</span> Create study</button><a class="btn" href="studies.html">All studies <span aria-hidden="true">→</span></a></div>
-    </section>
-    <section class="panel" aria-labelledby="actTitle">
-      <h2 id="actTitle">Recent activity</h2>
-      <ul class="list" id="activity"></ul>
-    </section>
-  </div>
 </main>
 <footer id="foot"></footer>
 <script src="core.js"></script>
 <script>
 'use strict';
-const { ws, DATASETS, esc, $, $$ } = OR;
+const { ws, esc, $, $$ } = OR;
 OR.requireUser();
-OR.top('workspace'); OR.sub('cards', '<button type="button" class="btn solid" data-do="create"><span aria-hidden="true">＋</span> New model card</button>');
+OR.top('workspace');
 // The filter lives in the address, so a reload or a shared link keeps it.
 const Q = new URLSearchParams(location.search);
 const F = { status: ['private', 'shared', 'published'].includes(Q.get('show')) ? Q.get('show') : '', q: Q.get('q') || '' };
@@ -179,23 +149,27 @@ function keepFilter() {
 }
 const TONE = { private: 'n', shared: 'b', published: 'you' };
 const LABEL = { private: 'Private', shared: 'In review', published: 'Published' };
-// ready: there is audio to hear. complete: the audio and the metrics file are both in.
+// ready: there is audio to hear. complete: the audio is in and OpenRestor has computed its metrics.
 const ready = c => c.files >= 100;
 const complete = c => ready(c) && !!c.metrics;
 const open = c => 'bench.html?card=' + encodeURIComponent(c.id);
 const full = c => `${c.name}\u00a0${c.ver}`; // the name and version never split across lines
 const ico = s => `<span aria-hidden="true">${s}</span>`;
+const svg = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
-// A button that acts on one model version. The hidden name tells a screen reader which one.
-const btn = (act, label, c, solid = false) => `<button type="button" class="btn${solid ? ' solid' : ''}" data-do="${act}"${c ? ` data-card="${esc(c.id)}"` : ''}>${label}${c ? `<span class="vh"> ${esc(full(c))}</span>` : ''}</button>`;
+const GLOBE = svg('<circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c1.9 1.9 2.8 4.1 2.8 6.5s-.9 4.6-2.8 6.5c-1.9-1.9-2.8-4.1-2.8-6.5s.9-4.6 2.8-6.5z"/>');
+const UNGLOBE = svg('<circle cx="10" cy="10" r="6.5"/><path d="M5.4 5.4l9.2 9.2"/>');
+const BIN = svg('<path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L14 6M8.6 9v4.6M11.4 9v4.6"/>');
+// The hidden name tells a screen reader which model version a button acts on.
+const who = c => `<span class="vh"> ${esc(full(c))}</span>`;
+const btn = (act, label, c, solid = false) => `<button type="button" class="btn${solid ? ' solid' : ''}" data-do="${act}"${c ? ` data-card="${esc(c.id)}"` : ''}>${label}${c ? who(c) : ''}</button>`;
 const dataOf = c => OR.datasetFor(c.track);
-const results = c => `${c.files || 0} of 100 clips${c.metrics ? ', metrics checked' : ''}`;
 const studyVotes = c => ws.studies.filter(s => s.card === c.id).reduce((n, s) => n + (s.votes || 0), 0);
 
 // Who can hear a version, in one plain sentence.
 function seen(c) {
   if (!ready(c)) return 'No results yet. Only you can see this card.';
-  if (!c.metrics && c.status === 'private') return 'The metrics file is missing. Only you can hear it.';
+  if (!c.metrics && c.status === 'private') return 'Metrics are being computed. Only you can hear it.';
   return {
     private: 'Only you can hear it. It is not on the leaderboard.',
     shared: 'People with your review link can hear it, without its name. Not on the leaderboard.',
@@ -203,151 +177,137 @@ function seen(c) {
   }[c.status];
 }
 
-// ---- where the latest model stands -----------------------------------------
-// The four steps of the workflow, with the current one marked.
-function path(steps) {
-  const say = { done: 'Done', now: 'Current step', todo: 'Not yet' };
-  return `<ol class="path" aria-label="Steps">${steps.map(([title, note, st], i) => `<li class="${st}"${st === 'now' ? ' aria-current="step"' : ''}>
-    <i aria-hidden="true">${st === 'done' ? '✓' : i + 1}</i><b><span class="vh">${say[st]}: </span>${title}</b><small>${note}</small></li>`).join('')}</ol>`;
-}
-const choice = (control, what) => `<div class="choice">${control}<p>${what}</p></div>`;
-const choices = list => `<div class="choices"><p class="kicker">What you can do now</p>${list.join('')}</div>`;
-const head = (kicker, title, text) => `<div class="where-head"><p class="kicker">${kicker}</p><h2 id="whereTitle">${title}</h2><p>${text}</p></div>`;
-
-function where() {
-  const cards = ws.cards, c = cards.find(x => x.status !== 'published');
-  if (!cards.length) return head('Getting started', 'Start with a dataset',
-      'Run your model on the test clips on your own machine, then create a model card and upload the results. Nothing is public until you publish it.')
-    + path([['Get the data', 'One of three datasets', 'now'], ['Run your model', 'On your own machine', 'todo'], ['Upload results', 'To a private model card', 'todo'], ['Share or publish', 'When you are ready', 'todo']])
-    + choices([
-      choice(`<a class="btn solid" href="#data">${ico('↓')} Choose a dataset</a>`, 'Three datasets, listed below. Each comes with test clips and the evaluation kit.'),
-      choice(btn('create', `${ico('＋')} New model card`), 'One card per model version. It stays private.'),
-    ]);
-
-  if (!c) {
-    const last = cards[0];
-    return head('All your models are published', 'Every model version is on the public leaderboard',
-        'Anyone can hear them and vote. To try a change, start a new version: it begins as a new private card.')
-      + path([['Get the data', `${esc(dataOf(last).name)} 1.0`, 'done'], ['Run your model', 'On your own machine', 'done'], ['Upload results', results(last), 'done'], ['Share or publish', 'Published', 'done']])
-      + choices([
-        choice(btn('version', `${ico('＋')} New version of ${esc(last.name)}`, last, true), `A new private card with the same track${last.cls ? ' and class' : ''} as ${esc(full(last))}.`),
-        choice(`<a class="btn" href="leaderboard.html">See the leaderboard ${ico('→')}</a>`, 'Where your published versions rank, by blind votes.'),
-      ]);
-  }
-
-  const ds = dataOf(c), kicker = `Latest model in progress · ${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}`;
-  if (!complete(c)) {
-    const some = ready(c);
-    return head(kicker, some ? `${esc(full(c))} is missing its metrics file` : `${esc(full(c))} has no results yet`,
-        some ? 'The 100 restored clips are in, but the metrics file is not. Only you can see this card. Run the evaluation kit on your machine, then upload its metrics file.'
-          : `Only you can see this card. Run the model on the ${esc(c.track)} test clips on your own machine, then upload the metrics file and the 100 restored files.`)
-      + path([['Get the data', `${esc(ds.name)} 1.0`, 'todo'], ['Run your model', 'On your own machine', 'todo'], ['Upload results', results(c), 'now'], ['Share or publish', 'After the upload', 'todo']])
-      + choices([
-        choice(btn('dataset', `${ico('↓')} Download ${esc(ds.name)}`, c), 'Test clips, the clip list and the evaluation kit that writes the metrics file.'),
-        choice(btn('upload', `${ico('↑')} Upload results`, c, true), 'The metrics file and one restored file per clip. They stay private.'),
-      ]);
-  }
-
-  const shared = c.status === 'shared';
-  return head(kicker, shared ? `${esc(full(c))} is in review` : `${esc(full(c))} is private: only you can hear it`,
-      shared ? `Results uploaded and checked. People with your review link can hear it without its name. It is not on the leaderboard yet.`
-        : 'Results uploaded and checked: all 100 restored clips and the metrics file. It is not on the leaderboard, and nobody else can hear it yet.')
-    + path([['Get the data', `${esc(ds.name)} 1.0`, 'done'], ['Run your model', 'On your own machine', 'done'], ['Upload results', results(c), 'done'], ['Share or publish', shared ? 'In review: blind link sent' : 'Not yet. Choose below', 'now']])
-    + choices([
-      choice(`<a class="btn" href="${open(c)}">${ico('▶')} Listen and compare<span class="vh"> ${esc(full(c))}</span></a>`, 'Hear it next to published models, clip by clip. It stays private.'),
-      choice(btn('share', shared ? 'Manage review link' : 'Share for review', c), shared ? 'Make a new blind link or change what reviewers get. Still off the leaderboard.' : 'Send a blind link to colleagues or reviewers. Still off the leaderboard.'),
-      choice(btn('publish', 'Publish', c, true), 'Put it on the public leaderboard, where anyone can hear it and vote. Needs a link to its public code.'),
-    ]);
-}
-
-// ---- model versions ---------------------------------------------------------
-// One main action, one alternative, then the file and card actions in a quiet row. Nothing is behind a menu.
+// ---- one card per model version ----------------------------------------------
+// Open is the main button. Next to it, one alternative: share for review, or upload results while they are
+// missing. Then the quiet extras. Publish (or unpublish) and delete sit at the far end, apart, and ask first.
 function actions(c) {
-  const more = (act, label) => `<button type="button" data-do="${act}">${label}<span class="vh"> ${esc(full(c))}</span></button>`;
-  if (!complete(c) && c.status !== 'published') return [
-    btn('upload', `${ico('↑')} Upload results`, c, true) + btn('dataset', `${ico('↓')} Get the dataset`, c),
-    (ready(c) ? more('files', `${ico('↓')} Download files`) : '') + more('card', 'Card details'),
-  ];
-  if (c.status === 'published') return [
-    btn('version', `${ico('＋')} New version`, c, true) + `<a class="btn" href="leaderboard.html">See the leaderboard ${ico('→')}</a>`,
-    more('files', `${ico('↓')} Download files`) + more('card', 'Card details') + more('unpublish', 'Unpublish'),
-  ];
-  return [
-    btn('publish', 'Publish', c, true) + btn('share', c.status === 'shared' ? 'Manage review link' : 'Share for review', c),
-    more('upload', `${ico('↑')} Update results`) + more('files', `${ico('↓')} Download files`) + more('version', `${ico('＋')} New version`) + more('card', 'Card details'),
-  ];
+  const quiet = (act, label) => `<button type="button" data-do="${act}">${label}${who(c)}</button>`;
+  const finalStep = (act, icon, label, kind) => `<button type="button" class="${kind}" data-do="${act}">${icon}${label}<span aria-hidden="true">…</span>${who(c)}</button>`;
+  const pub = c.status === 'published', done = complete(c);
+  const second = !done ? btn('upload', `${ico('↑')} Upload results`, c)
+    : btn('share', c.status === 'shared' ? 'Manage review link' : 'Share for review', c);
+  const extras = !done ? [quiet('dataset', `${ico('↓')} Get the dataset`), ready(c) ? quiet('files', `${ico('↓')} Download files`) : '', quiet('card', 'Card details')]
+    : pub ? [quiet('version', `${ico('＋')} New version`), quiet('files', `${ico('↓')} Download files`), quiet('card', 'Card details'), `<a href="leaderboard.html">See the leaderboard ${ico('→')}</a>`]
+    : [quiet('upload', `${ico('↑')} Update results`), quiet('files', `${ico('↓')} Download files`), quiet('version', `${ico('＋')} New version`), quiet('card', 'Card details')];
+  const last = [pub ? finalStep('unpublish', UNGLOBE, 'Unpublish', 'pub') : done ? finalStep('publish', GLOBE, 'Publish', 'pub') : '', finalStep('delete', BIN, 'Delete', 'del')];
+  return `<div class="vr-acts">
+      <div class="go"><a class="btn solid" href="${open(c)}">Open${who(c)} ${ico('→')}</a>${second}</div>
+      <div class="quiet">${extras.join('')}</div>
+      <div class="risk">${last.join('')}</div>
+    </div>`;
 }
-function pad(c) {
+function row(c) {
   const pub = c.status === 'published', n = studyVotes(c);
-  const third = pub ? (c.votes ? [`Rating, ${c.votes} votes`, String(c.rating)] : ['Rating', 'No votes yet'])
+  const third = pub ? ['Rating', c.votes ? `${c.rating}<small>${c.votes} votes</small>` : 'No votes yet']
     : ['Listener votes', n ? String(n) : c.status === 'shared' ? 'None yet' : 'Not shared'];
-  const disc = ready(c)
-    ? `<a class="disc" href="${open(c)}" aria-label="Listen to ${esc(full(c))} next to the published models">${PLAY}<small>Listen</small></a>`
-    : `<span class="disc none" aria-hidden="true"><small>No audio</small></span>`;
-  const [main, more] = actions(c);
-  return `<article class="mc" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}" aria-labelledby="t-${esc(c.id)}">
-    <div class="mc-head">${disc}
-      <div><span class="kicker">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''}</span>
-        <h3 id="t-${esc(c.id)}"><a href="${open(c)}">${esc(c.name)}<small>${esc(c.ver)}</small></a></h3>
-        <p class="when">Updated ${c.date === 'Today' ? 'today' : esc(c.date)}</p></div>
+  const disc = ready(c) ? `<span class="disc" aria-hidden="true">${PLAY}</span>` : '<span class="disc none" aria-hidden="true">No<br>audio</span>';
+  return `<li class="vr" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}">
+    <div class="vr-top">
+      ${disc}
+      <div class="vr-id"><span class="label">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''} · updated ${c.date === 'Today' ? 'today' : esc(c.date)}</span>
+        <h3><b>${esc(c.name)}<small>${esc(c.ver)}</small></b><span class="tag">${LABEL[c.status]}</span></h3>
+        <p class="seen">${seen(c)}</p></div>
+      <dl class="facts">
+        <div><dt>Clips</dt><dd class="${ready(c) ? '' : 'need'}">${c.files || 0} / 100</dd></div>
+        <div><dt>Metrics</dt><dd class="${c.metrics ? '' : 'need'}">${c.metrics ? 'Computed' : 'Pending'}</dd></div>
+        <div><dt>${third[0]}</dt><dd>${third[1]}</dd></div>
+      </dl>
     </div>
-    <p class="seen"><span class="tag">${LABEL[c.status]}</span>${seen(c)}</p>
-    <dl class="facts">
-      <div><dt>Restored clips</dt><dd class="${ready(c) ? '' : 'need'}">${c.files || 0} of 100</dd></div>
-      <div><dt>Metrics file</dt><dd class="${c.metrics ? '' : 'need'}">${c.metrics ? 'Checked' : 'Missing'}</dd></div>
-      <div><dt>${third[0]}</dt><dd>${third[1]}</dd></div>
-    </dl>
-    <div class="mc-acts">${main}</div>
-    <div class="more">${more}</div>
-  </article>`;
-}
-
-// ---- datasets, studies, activity --------------------------------------------
-function set(d) {
-  const mine = ws.cards.filter(c => dataOf(c).id === d.id);
-  return `<li class="set" data-tone="${d.tone}">
-    <span class="kicker">Version 1.0 · latest</span>
-    <h3>${esc(d.name)}</h3>
-    <p>${esc(d.what)}</p>
-    <dl>
-      <div><dt>${d.tracks.length > 1 ? 'Tracks' : 'Track'}</dt><dd class="chips">${d.tracks.map(t => `<span>${esc(t)}</span>`).join('')}</dd></div>
-      <div><dt>Your models on it</dt><dd>${mine.length ? mine.map(c => esc(full(c))).join(', ') : 'None yet'}</dd></div>
-    </dl>
-    <button type="button" class="btn solid" data-get="${d.id}">${ico('↓')} Download ${esc(d.name)}</button>
+    ${actions(c)}
   </li>`;
 }
+
+// Your numbers, in one row.
+function glance() {
+  const by = st => ws.cards.filter(c => c.status === st), pub = by('published');
+  const board = pub.reduce((n, c) => n + (c.votes || 0), 0), study = ws.studies.reduce((n, s) => n + (s.votes || 0), 0);
+  const best = pub.filter(c => c.votes).sort((x, y) => y.rating - x.rating)[0];
+  const cell = (label, value, note) => `<div><dt>${label}</dt><dd>${value}<small>${note}</small></dd></div>`;
+  return [
+    cell('Model versions', ws.cards.length, `${pub.length} published · ${by('shared').length} in review · ${by('private').length} private`),
+    cell('Results complete', `${ws.cards.filter(complete).length} of ${ws.cards.length}`, 'all clips in, metrics computed'),
+    cell('Listener votes', board + study, `${board} on the leaderboard · ${study} in studies`),
+    cell('Best preference', best ? best.rating : '–', best ? `${esc(full(best))}, ${best.votes} votes` : 'Publish a version to get one'),
+  ].join('');
+}
+const ADD = `<li><button type="button" class="vr-add" data-do="create"><i aria-hidden="true">＋</i><span><b>New model card</b>One card per model version. It starts private.</span></button></li>`;
+const EMPTY = `<li class="vr-empty"><p><b>No model versions yet</b>Run your model on a test set on your own machine, then create a card and upload its results. It stays private until you share or publish it.</p>
+  <div><a class="btn" href="datasets.html" data-or-get>${ico('↓')} Download data</a>${btn('create', `${ico('＋')} New model card`, null, true)}</div></li>`;
 function render() {
   if (ws.user) $('#hi').textContent = `Hello, ${ws.user.name.split(/\s+/)[0]}`;
-  $('#where').innerHTML = where();
+  $('#glance').innerHTML = glance();
   const q = F.q.toLowerCase();
   const list = ws.cards.filter(c => (!F.status || c.status === F.status) && (!q || `${c.name} ${c.ver} ${c.track} ${c.cls}`.toLowerCase().includes(q)));
   $('#count').innerHTML = ws.cards.length ? (list.length === ws.cards.length ? String(ws.cards.length) : `${list.length} of ${ws.cards.length}`) + '<span class="vh"> shown</span>' : '';
-  $('#models').innerHTML = list.map(pad).join('') + (F.status || q ? (list.length ? '' : '<p class="empty">No model versions match.</p>')
-    : '<button type="button" class="mc add" data-do="create"><i aria-hidden="true">＋</i><b>New model card</b><span>One card per model version. It starts private.</span></button>');
-  $('#sets').innerHTML = DATASETS.map(set).join('');
-  const studies = ws.studies.slice(0, 3), cardName = s => { const c = ws.cards.find(x => x.id === s.card); return c ? full(c) : 'Removed model'; };
-  $('#studies').innerHTML = studies.length ? studies.map(s => `<li><b>${esc(s.name)}</b><span>${esc(cardName(s))} · ${s.votes} vote${s.votes === 1 ? '' : 's'} from ${s.listeners} listener${s.listeners === 1 ? '' : 's'}</span><span class="right">${s.status === 'active' ? 'Active' : 'Closed'}</span></li>`).join('')
-    : '<li><span>No study yet. A study is a blind link around one model version.</span></li>';
-  const acts = ws.cards.slice(0, 4).map(c => `<li><b>${esc(full(c))} ${c.status === 'published' ? 'published' : c.status === 'shared' ? 'shared for review' : ready(c) ? 'results uploaded' : 'card created'}</b><span>${esc(c.track)}</span><span class="right">${esc(c.date)}</span></li>`);
-  $('#activity').innerHTML = acts.join('') || '<li><span>Nothing yet.</span></li>';
+  $('#models').innerHTML = !ws.cards.length ? EMPTY
+    : list.map(row).join('') + (F.status || q ? (list.length ? '' : '<li><p class="no-match">No model versions match.</p></li>') : ADD);
+}
+
+// ---- the steps that cannot be taken back ---------------------------------------
+// A confirmation that names the model version. Cancel comes first; the step itself is spelled out on its button.
+function confirmStep(id, title, intro, body, label, kind, fn) {
+  const d = OR.dialog(id, title, intro, body, `<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary${kind ? ' ' + kind : ''}" value="ok">${label}</button>`);
+  d.addEventListener('close', () => { if (d.returnValue === 'ok') fn(); });
+}
+// Publish first says what it changes for good, then opens the publish form (checks and the public code link).
+function askPublish(c) {
+  confirmStep('ws-publish', `Publish ${esc(full(c))}?`,
+    'It goes on the public leaderboard under its name: anyone can hear it and vote. You can unpublish it later, but you cannot take back what people heard or the votes they cast.',
+    `<div class="or-rows shift">
+        <div><span>Who can hear it</span><span>${c.status === 'shared' ? 'People with your link' : 'Only you'}<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Anyone</b></span></div>
+        <div><span>Leaderboard</span><span>Not listed<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Listed, rating provisional</b></span></div>
+      </div>
+      <p class="or-note">Next, you add the link to its public code. Preview only: nothing is published.</p>`,
+    'Continue to publish', '', () => OR.openPublish());
+}
+function askDelete(c) {
+  const studies = ws.studies.filter(s => s.card === c.id && s.status === 'active');
+  const lost = [
+    'The model card, its uploaded results and its details.',
+    c.status === 'published' ? 'Its place on the public leaderboard.' : '',
+    c.status === 'shared' ? 'Its review link, which stops working.' : '',
+    studies.length ? `${studies.length === 1 ? 'Its listening study closes' : `Its ${studies.length} listening studies close`}; the votes so far stay in Listening studies.` : '',
+  ].filter(Boolean);
+  confirmStep('ws-delete', `Delete ${esc(full(c))}?`, 'This cannot be undone. Deleting removes:',
+    `<ul class="lose">${lost.map(x => `<li>${x}</li>`).join('')}</ul><p class="or-note">Preview only: it is removed from this browser tab.</p>`,
+    `Delete ${esc(full(c))}`, 'danger', () => remove(c));
+}
+function remove(c) {
+  const i = ws.cards.indexOf(c); if (i < 0) return;
+  ws.cards.splice(i, 1);
+  for (const s of ws.studies) if (s.card === c.id && s.status === 'active') s.status = 'closed';
+  OR.useCard(); // keeps the selected card, or moves to the first one left
+  ws.emit();
+  OR.toast(`${full(c)} deleted. Preview only.`);
+  // focus goes to the card that took its place, or to the next thing to do
+  const cards = $$('#models .vr');
+  (cards[Math.min(i, cards.length - 1)]?.querySelector('.go a') || $('#models [data-do=create]') || $('[data-do=create]'))?.focus();
 }
 
 // Every action works on the version it belongs to.
 const ACT = {
   create: () => OR.openCreate(card => { location.href = open(card); }),
-  upload: () => OR.openUpload(), share: () => OR.openShare(), publish: () => OR.openPublish(), unpublish: () => OR.openUnpublish(),
+  upload: () => OR.openUpload(), share: () => OR.openShare(), publish: askPublish, unpublish: () => OR.openUnpublish(),
   files: () => OR.openCardFiles(), card: () => OR.openCard(),
-  version: () => OR.openCreate(card => { location.href = open(card); }, ws.current()),
-  dataset: () => OR.openDataset(dataOf(ws.current()).id),
+  version: c => OR.openCreate(card => { location.href = open(card); }, c),
+  dataset: c => OR.openDataset(dataOf(c).id),
+  delete: askDelete,
 };
 function run(act, id) {
-  if (id) OR.useCard(id);
-  if (act === 'dataset' && !id) return OR.openDataset('simple');
-  ACT[act]?.();
+  const c = id ? ws.cards.find(x => x.id === id) : null;
+  if (act === 'dataset' && !c) return OR.openDataset('simple');
+  if (c && act !== 'delete') OR.useCard(c.id); // the dialogs act on the selected card
+  ACT[act]?.(c);
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-get]'); if (g) return OR.openDataset(g.dataset.get);
-  const b = e.target.closest('[data-do]'); if (!b || b.closest('dialog')) return;
+  const b = e.target.closest('[data-do]');
+  if (!b) {
+    // the top of a card opens it; the action line under it does not, so a near miss there does nothing
+    const top = e.target.closest('.vr-top');
+    if (top && !e.target.closest('a,button,input,select') && !getSelection().toString()) location.href = open({ id: top.closest('.vr').dataset.card });
+    return;
+  }
+  if (b.closest('dialog')) return;
   run(b.dataset.do, b.dataset.card || b.closest('[data-card]')?.dataset.card);
 });
 const pressFilter = () => $$('#status button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.status === F.status)));
@@ -357,7 +317,6 @@ $('#status').addEventListener('click', e => {
 });
 $('#q').value = F.q; pressFilter();
 $('#q').addEventListener('input', e => { F.q = e.target.value; keepFilter(); render(); });
-$('#newStudy').addEventListener('click', () => OR.openStudy());
 ws.on(render);
 render();
 </script>

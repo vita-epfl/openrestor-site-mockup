@@ -41,7 +41,7 @@
     <h1>Your results stay yours until you publish.</h1>
     <ol>
       <li>Run your model and compute the metrics on your own machine.</li>
-      <li>Upload the metrics file and the restored test set to a private model card.</li>
+      <li>Upload the restored test set to a private model card. OpenRestor computes the metrics.</li>
       <li>Hear it next to the others, and send a blind link to colleagues or reviewers.</li>
       <li>Publish a version to the leaderboard when it is ready.</li>
     </ol>
@@ -57,7 +57,7 @@
       <label class="field" data-up hidden><span>Affiliation <small>Optional</small></span><input id="org" autocomplete="organization" placeholder="Lab, university or company"></label>
       <label class="field">Email<input id="email" type="email" autocomplete="email" required></label>
       <label class="field"><span>Password <small data-up hidden>At least 8 characters</small></span><input id="pw" type="password" autocomplete="current-password" required minlength="8"></label>
-      <label class="check" data-up hidden><input type="checkbox" id="terms"><span>I have read the <a href="privacy.html" target="_blank">privacy notice</a>. I understand that publishing a result needs a link to public code, and that metrics are shown as self-reported.</span></label>
+      <label class="check" data-up hidden><input type="checkbox" id="terms"><span>I have read the <a href="privacy.html" target="_blank">privacy notice</a>. I understand that publishing a result needs a link to public code, and that metrics are computed by OpenRestor.</span></label>
       <button type="submit" class="next dark" id="go">Sign in</button>
     </form>
     <button type="button" class="alt" id="forgot">Forgot your password?</button>

@@ -79,7 +79,7 @@ $('#profile').addEventListener('submit', e => {
 $('#mine').addEventListener('click', () => OR.openDownload('Download my data', 'Everything OpenRestor keeps about you, as described in the <a href="privacy.html" style="color:inherit">privacy notice</a>.', [
   ['profile', 'Profile', 'Name, email and affiliation. JSON.', true],
   ['cards', 'Model cards', `${ws.cards.length} cards with their links and status. JSON.`, true],
-  ['files', 'Uploaded files', 'Metrics files and restored audio. ZIP.', false],
+  ['files', 'Uploaded files', 'Restored audio and the metrics OpenRestor computed. ZIP.', false],
   ['votes', 'Your votes', 'Blind choices made while signed in. CSV.', true],
   ['links', 'Shared links', 'Every link you created, active or revoked. CSV.', true],
 ]));

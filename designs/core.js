@@ -153,13 +153,13 @@
       const [a, b] = flip ? [m.pair[1], m.pair[0]] : m.pair;
       return this.round = { n: ++this.n, clip: m.clip, a: sys(a), b: sys(b), result: null };
     }
-    // choice: 'a' | 'b' | 'tie' | 'bad'
+    // choice: 'a' | 'b' | 'tie'
     vote(choice, round = this.round) {
       if (round.result) return round.result;
       const { a, b } = round, expected = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
       const crowdA = Math.round(clamp(expected * 100 + (this._rand() - 0.5) * 12, 8, 92));
       const score = choice === 'a' ? 1 : choice === 'b' ? 0 : 0.5;
-      const delta = choice === 'bad' ? 0 : +(16 * (score - expected)).toFixed(1);
+      const delta = +(16 * (score - expected)).toFixed(1);
       a.rating = +(a.rating + delta).toFixed(1); b.rating = +(b.rating - delta).toFixed(1); a.votes++; b.votes++;
       this.votes++;
       let agree = null;
@@ -183,14 +183,14 @@
       { id: 'harmonia-v2-0', name: 'Harmonia', ver: 'v2.0', track: 'Synthetic Simple Blind', cls: 'Noise', status: 'published', date: 'Dec 8, 2026', files: 100, metrics: true, code: 'https://github.com/example/harmonia', rating: 1058, votes: 54, listeners: 14 },
       { id: 'wavecraft-v1-2', name: 'WaveCraft', ver: 'v1.2', track: 'Synthetic Multiple Blind', cls: '', status: 'private', date: 'Dec 5, 2026', files: 100, metrics: true },
     ],
-    studies: [{ id: 1, name: 'Harmonia listening study', card: 'harmonia-v2-0', votes: 12, listeners: 4, status: 'active', date: 'Dec 9, 2026', setup: { target: true, tie: true, bad: true, listen: true } }],
+    studies: [{ id: 1, name: 'Harmonia listening study', card: 'harmonia-v2-0', votes: 12, listeners: 4, status: 'active', date: 'Dec 9, 2026', setup: { input: true, tie: true, listen: true } }],
     links: [],
     current() { return this.cards.find(c => c.id === this.card) || this.cards[0] || { id: '', name: 'No model', ver: '', track: 'Synthetic Simple Blind', cls: '', status: 'private', date: '', files: 0 }; },
     // The lifecycle shown on the bench is the status of the current card.
     get stage() { return this.current().status; },
     set stage(v) { this.current().status = v; },
     // What a listener gets in a blind comparison. Each part is optional: A and B alone with a forced choice is valid.
-    setup: { target: true, tie: true, bad: true, listen: true },
+    setup: { input: true, tie: true, listen: true },
     tally: { sonic: { win: 3, loss: 4 }, bloom: { win: 5, loss: 1 }, lp: { win: 6, loss: 0 } },
     notes: [
       { id: 1, clip: 0, t: 7.2, sys: 'you', who: 'Reviewer 2', text: 'Hiss is gone, but the pad loses air above 8 kHz here.' },
@@ -225,6 +225,25 @@
     return c;
   }
   useCard();
+  // Every published version, ranked by blind preference. Metrics of the preview models are measured on the real clips.
+  // Public facts of the other teams' published versions (fictional). Code is required to publish; weights and paper are optional.
+  const BOARD = {
+    sonic: { tone: 'b', listeners: 96, date: 'Nov 28, 2026', code: 'https://github.com/example/sonicflow', weights: 'https://huggingface.co/example/sonicflow' },
+    bloom: { tone: 'a', listeners: 88, date: 'Nov 30, 2026', code: 'https://github.com/example/audiobloom', paper: 'https://example.org/audiobloom' },
+    lp: { tone: 'n', listeners: 104, date: 'Nov 1, 2026', code: 'https://github.com/example/openrestor-baselines' },
+  };
+  // Every leaderboard entry has a public card.
+  const modelHref = key => 'model.html?id=' + encodeURIComponent(key);
+  function standings() {
+    const pub = ws.cards.filter(c => c.status === 'published');
+    const mine = pub.map(c => ({ key: c.id, tone: 'you', name: c.name, ver: c.ver, team: ws.user ? 'Your workspace' : 'Independent team', track: c.track, rating: c.votes ? c.rating : null, votes: c.votes || 0, listeners: c.listeners || 0, latest: pub.find(x => x.name === c.name) === c, sisdr: mean('you', 'sisdr'), lmd: mean('you', 'lmd'), yours: !!ws.user, audio: 'you', cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper }));
+    const others = Object.entries(BOARD).map(([id, b]) => { const s = sys(id); return { key: id, tone: b.tone, name: s.name, ver: s.ver, team: s.team, track: 'Synthetic Simple Blind', rating: s.rating, votes: s.votes, listeners: b.listeners, latest: true, sisdr: mean(id, 'sisdr'), lmd: mean(id, 'lmd'), audio: id, cls: 'Noise', date: b.date, code: b.code, weights: b.weights, paper: b.paper }; });
+    const older = [
+      { key: 'sonic-v1-3', tone: 'b', name: 'SonicFlow', ver: 'v1.3', team: 'Acoustic Lab', track: 'Synthetic Simple Blind', rating: 1012, votes: 301, listeners: 71, latest: false, sisdr: 14.4, lmd: 4.92, cls: 'Noise', date: 'Oct 20, 2026', code: 'https://github.com/example/sonicflow' },
+      { key: 'bloom-multi', tone: 'a', name: 'AudioBloom', ver: 'v0.9', team: 'Sound Research', track: 'Synthetic Multiple Blind', rating: null, votes: 8, listeners: 3, latest: true, sisdr: 11.7, lmd: 7.41, cls: '', date: 'Dec 2, 2026', code: 'https://github.com/example/audiobloom' },
+    ];
+    return [...others, ...mine, ...older].sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1));
+  }
   const TRACKS = ['Synthetic Simple Informed', 'Synthetic Simple Blind', 'Synthetic Multiple Blind', 'Live Real'];
   const CLASSES = ['Spectral EQ', 'Smartphone capture', 'Low-pass', 'High-pass', 'Compression', 'Saturation / overdrive', 'Small-room reverb', 'Large-room reverb', 'Mixed reverb', 'Real reverb', 'Distant microphone', 'Noise', 'Hum', 'Clicks / crackle', 'Dropouts / glitches', 'Codec', 'Stereo collapse', 'Channel damage', 'Pitch / speed instability'];
   const STAGES = [
@@ -374,16 +393,15 @@
     return d;
   }
   const setupRows = () => `
-        <label for="or-opt-target"><span>Target audio<small>Listeners can check A and B against the clean original. Off: A and B only.</small></span><input type="checkbox" id="or-opt-target"${ws.setup.target ? ' checked' : ''}></label>
+        <label for="or-opt-input"><span>Degraded input<small>Listeners can play the damaged recording that A and B restored. Off: A and B only.</small></span><input type="checkbox" id="or-opt-input"${ws.setup.input !== false ? ' checked' : ''}></label>
         <label for="or-opt-tie"><span>Allow “It’s a tie”<small>Off: listeners have to pick one.</small></span><input type="checkbox" id="or-opt-tie"${ws.setup.tie ? ' checked' : ''}></label>
-        <label for="or-opt-bad"><span>Allow “Both are bad”<small>Off: listeners have to pick one.</small></span><input type="checkbox" id="or-opt-bad"${ws.setup.bad ? ' checked' : ''}></label>
         <label for="or-opt-listen"><span>Short listen before voting<small>At least 3 seconds of A and of B. Off: vote at any time.</small></span><input type="checkbox" id="or-opt-listen"${ws.setup.listen ? ' checked' : ''}></label>`;
-  const readSetup = d => ({ target: $('#or-opt-target', d).checked, tie: $('#or-opt-tie', d).checked, bad: $('#or-opt-bad', d).checked, listen: $('#or-opt-listen', d).checked });
+  const readSetup = d => ({ input: $('#or-opt-input', d).checked, tie: $('#or-opt-tie', d).checked, listen: $('#or-opt-listen', d).checked });
   // Query string for a link to the A/B player that carries the setup.
-  const setupQuery = (o = ws.setup) => ['target', 'tie', 'bad', 'listen'].filter(k => !o[k]).map(k => `&${k}=0`).join('');
+  const setupQuery = (o = ws.setup) => ['input', 'tie', 'listen'].filter(k => o[k] === false).map(k => `&${k}=0`).join('');
   function openSetup() {
     const d = dialog('or-setup', 'Comparison setup', 'What listeners can hear, and how they can answer.', `<div class="or-rows">${setupRows()}</div>
-      <p class="or-note">With the first three off, listeners hear A and B and must choose one.</p>`,
+      <p class="or-note">With the first two off, listeners hear A and B and must choose one.</p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="apply">Apply</button>');
     d.addEventListener('close', () => { if (d.returnValue !== 'apply') return; Object.assign(ws.setup, readSetup(d)); ws.emit(); });
   }
@@ -420,7 +438,7 @@ ${setupRows()}
     const d = dialog('or-publish', `Publish ${esc(you.name)} ${esc(you.ver)}`, 'It joins the public leaderboard and starts receiving blind comparisons.', `
       <div class="or-rows">
         <div><span>Restored test set<small>Every clip in the track manifest has one output.</small></span><span class="or-ok">Complete</span></div>
-        <div><span>Metrics file<small>Computed on your machine. Shown as self-reported.</small></span><span class="or-ok">Validated</span></div>
+        <div><span>Metrics<small>Computed by OpenRestor against the clean test set, which is never published.</small></span><span class="or-ok">Computed</span></div>
         <label for="or-repo"><span>Public code <span class="or-need">required</span></span><input type="url" id="or-repo" placeholder="https://github.com/your-lab/harmonia" autocomplete="off"></label>
         <label for="or-weights"><span>Model weights<small>Optional</small></span><input type="url" id="or-weights" placeholder="https://huggingface.co/…" autocomplete="off"></label>
         <label for="or-paper"><span>Paper<small>Optional</small></span><input type="url" id="or-paper" placeholder="https://arxiv.org/abs/…" autocomplete="off"></label>
@@ -438,39 +456,81 @@ ${setupRows()}
   }
 
   // ---- app chrome: top bar, workspace sub-nav, sign-in gate ------------------
-  const NAV = [['versus.html', 'Arena', 'arena'], ['leaderboard.html', 'Leaderboard', 'leaderboard'], ['datasets.html', 'Datasets', 'datasets'], ['workspace.html', 'Workspace', 'workspace']];
-  const SUB = [['workspace.html', 'My models', 'cards'], ['studies.html', 'Listening studies', 'studies'], ['tools.html', 'API & tools', 'tools'], ['account.html', 'Account', 'account']];
+  // ---- the app shell: a sidebar of places, a breadcrumb bar, a one-line footer ----
+  const icon = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    home: icon('<path d="M3.5 9.5 10 4l6.5 5.5V16a1 1 0 0 1-1 1H12v-4.5H8V17H4.5a1 1 0 0 1-1-1z"/>'),
+    arena: icon('<circle cx="7" cy="10" r="4"/><circle cx="13" cy="10" r="4"/>'),
+    board: icon('<path d="M4.5 16v-5M10 16V4.5M15.5 16V8"/>'),
+    data: icon('<ellipse cx="10" cy="5" rx="6" ry="2.2"/><path d="M4 5v10c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2V5M4 10c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2"/>'),
+    models: icon('<rect x="3.5" y="4" width="13" height="12" rx="2"/><path d="M7 8h6M7 11.5h4"/>'),
+    studies: icon('<path d="M4 13v-2a6 6 0 0 1 12 0v2"/><rect x="3" y="12" width="3.5" height="5" rx="1.2"/><rect x="13.5" y="12" width="3.5" height="5" rx="1.2"/>'),
+    tools: icon('<path d="M7.5 6 3.5 10l4 4M12.5 6l4 4-4 4"/>'),
+    user: icon('<circle cx="10" cy="7" r="3"/><path d="M4 17c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5"/>'),
+    menu: icon('<path d="M3.5 6h13M3.5 10h13M3.5 14h13"/>'),
+  };
+  const SIDE = [
+    ['', '', [['index.html', 'Home', 'home', IC.home]]],
+    ['Community', 'Public', [['versus.html', 'Arena', 'arena', IC.arena], ['leaderboard.html', 'Leaderboard', 'leaderboard', IC.board]]],
+    ['Resources', '', [['datasets.html', 'Datasets', 'datasets', IC.data]]],
+    ['Workspace', 'Private', [['workspace.html', 'My models', 'cards', IC.models], ['studies.html', 'Listening studies', 'studies', IC.studies]]],
+    ['Account & tools', '', [['tools.html', 'API & tools', 'tools', IC.tools], ['account.html', 'Account', 'account', IC.user]]],
+  ];
+  const DOWN = '<svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0-3.2-3.2M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
-  const links = (list, current) => list.map(([href, label, id]) => `<a href="${href}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const MARK = '<i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+  // Marks the current place in the sidebar and names it in the breadcrumb.
+  function mark(key) {
+    $$('#side [data-nav]').forEach(a => a.toggleAttribute('aria-current', a.dataset.nav === key));
+    const group = SIDE.find(g => g[2].some(i => i[2] === key)), item = group?.[2].find(i => i[2] === key);
+    const crumb = $('#crumb'); if (!crumb) return;
+    crumb.innerHTML = `<span>${group?.[0] || 'OpenRestor'}</span><span aria-hidden="true">/</span><strong>${item ? item[1] : esc(document.title.split('·').pop().trim() || 'OpenRestor')}</strong>`;
+  }
+  // The drawer slides only when the menu opens or closes it, never when the window crosses the breakpoint.
+  let slideT;
+  const setMenu = open => {
+    const b = document.body; b.classList.add('side-slide'); clearTimeout(slideT); slideT = setTimeout(() => b.classList.remove('side-slide'), 300);
+    b.classList.toggle('side-open', open); $('#menu')?.setAttribute('aria-expanded', String(open));
+  };
+  const isHome = () => { const f = location.pathname.split('/').pop(); return f === '' || f === 'index.html'; };
   function top(current) {
-    const el = $('#top'); el.className = 'top';
-    el.innerHTML = `<a class="brand" href="index.html" aria-label="OpenRestor home"><i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor</a>
-      <nav class="nav" aria-label="OpenRestor">${links(NAV, current)}</nav>
-      <div class="top-end"><div class="top-right" id="topRight"></div>${ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div>`;
+    const key = current === 'workspace' ? 'cards' : current || (isHome() ? 'home' : '');
+    let side = $('#side');
+    if (!side) {
+      side = document.createElement('aside'); side.id = 'side'; side.className = 'side';
+      document.body.prepend(side);
+      const scrim = document.createElement('div'); scrim.className = 'side-scrim'; scrim.onclick = () => setMenu(false);
+      document.body.append(scrim);
+      addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('side-open')) setMenu(false); });
+    }
+    document.body.classList.add('has-side');
+    side.innerHTML = `<a class="brand" href="index.html" aria-label="OpenRestor home">${MARK}<span>openrestor<small>Music restoration benchmark</small></span></a>
+      <nav aria-label="OpenRestor">${SIDE.map(([title, tag, items]) => `<div class="side-group">${title ? `<p>${title}${tag ? `<small>${tag}</small>` : ''}</p>` : ''}
+        ${items.map(([href, label, id, ic]) => `<a class="item" href="${href}" data-nav="${id}">${ic}${label}</a>`).join('')}</div>`).join('')}</nav>
+      <div class="side-foot"><b>Open research</b><p>Made by the VITA laboratory at EPFL, Lausanne.</p><a href="about.html">About the project →</a></div>`;
+    const el = $('#top'); el.className = 'crumbbar';
+    el.innerHTML = `<button type="button" class="menu" id="menu" aria-controls="side" aria-expanded="false" aria-label="Menu">${IC.menu}</button>
+      <a class="brand mini" href="index.html" aria-label="OpenRestor home">${MARK}</a>
+      <p class="crumb" id="crumb"></p>
+      <div class="top-end"><div class="top-right" id="topRight"></div><div class="top-acts"><a class="btn get-data" href="datasets.html" data-or-get aria-label="Download data">${DOWN}<span>Download data</span></a>${ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div></div>`;
+    $('#menu').onclick = () => setMenu(!document.body.classList.contains('side-open'));
+    mark(key);
     foot();
   }
-  // Footer of the reading pages: who makes OpenRestor, who funds it, the privacy notice and the date.
+  // Footer: who makes OpenRestor, who funds it, the date and the privacy notice, on one line.
   const UPDATED = '11 December 2026';
-  const BRAND = '<i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>openrestor';
   function foot() {
     const el = $('#foot'); if (!el) return;
     el.className = 'foot';
-    if (el.parentElement === document.body) document.body.classList.add('has-foot');
-    const col = (title, list) => `<nav aria-label="${title}"><h2>${title}</h2>${list.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}</nav>`;
-    el.innerHTML = `<div class="foot-in">
-      <div class="foot-about"><a class="brand" href="index.html" aria-label="OpenRestor home">${BRAND}</a>
-        <p>An open benchmark for music restoration, made by the VITA laboratory at EPFL in Lausanne, Switzerland.</p>
-        <p>Funded by <span class="tbd">funder to be confirmed</span></p></div>
-      ${col('Benchmark', [['versus.html', 'Arena'], ['leaderboard.html', 'Leaderboard'], ['datasets.html', 'Datasets']])}
-      ${col('Workspace', [['workspace.html', 'My models'], ['studies.html', 'Listening studies'], ['tools.html', 'API & tools'], ['account.html', 'Account']])}
-      ${col('Project', [['about.html', 'About'], ['about.html#funding', 'Funding'], ['about.html#contact', 'Contact'], ['privacy.html', 'Privacy notice']])}
-    </div>
-    <div class="foot-base"><span>© 2026 EPFL · VITA laboratory</span><span>Last updated ${UPDATED}</span><a href="privacy.html">Privacy notice</a></div>`;
+    if (el.parentElement === document.body && !document.body.classList.contains('app')) document.body.classList.add('has-foot');
+    el.innerHTML = `<div class="foot-in"><p><b>OpenRestor</b> · made by <a href="https://www.epfl.ch/labs/vita/" target="_blank" rel="noopener">VITA, EPFL<span aria-hidden="true"> ↗</span></a></p></div>`;
   }
-  // Second row on private pages: where you are in the workspace, plus that page's actions.
+  // Workspace pages: mark the place in the sidebar, and show that page's actions in a slim row if it has any.
   function sub(current, side = '') {
-    const el = $('#sub'); el.className = 'sub';
-    el.innerHTML = `<nav class="sub-nav" aria-label="Workspace">${links(SUB, current)}</nav><div class="sub-side">${side}</div>`;
+    mark(current);
+    const el = $('#sub'); if (!el) return;
+    el.className = 'sub'; el.hidden = !side;
+    el.innerHTML = side ? `<div class="sub-side">${side}</div>` : '';
   }
   // Workspace pages are private: without a session they send you to sign in, then bring you back.
   function requireUser() {
@@ -485,9 +545,8 @@ ${setupRows()}
   const opts = (list, sel) => list.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const NO_FILES = 'Every restored file, or one ZIP of them. No files selected.';
   const uploadRows = () => `
-        <label for="or-u-metrics"><span>Evaluation metrics · one file<small>Exported by your local evaluation workflow.</small></span><input type="file" id="or-u-metrics" accept=".json,.csv,.yaml,.yml"></label>
         <label for="or-u-audio"><span>Restored test set · all files<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept="audio/*,.zip"></label>`;
-  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs, the audio format and the metrics file. Where a clean reference exists, identical decoded audio could be flagged for review. This preview does not upload, read or validate your files.';
+  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs and the audio format, then compute the metrics against the clean test set, which stays private. Outputs identical to the clean audio could be flagged for review. This preview does not upload, read or validate your files.';
   function watchFiles(d) {
     const audio = $('#or-u-audio', d);
     audio.onchange = () => {
@@ -521,7 +580,7 @@ ${uploadRows()}
       if (d.returnValue !== 'create') return;
       const name = f('name').value.trim(), ver = f('ver').value.trim(), simple = f('track').value.startsWith('Synthetic Simple');
       const n = $('#or-u-audio', d).files.length;
-      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + ws.cards.length, name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today', files: n ? 100 : 0, metrics: $('#or-u-metrics', d).files.length > 0 };
+      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + ws.cards.length, name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today', files: n ? 100 : 0, metrics: n > 0 };
       ws.cards.unshift(card); ws.emit();
       done?.(card);
     });
@@ -536,7 +595,7 @@ ${uploadRows()}
     d.addEventListener('close', () => {
       if (d.returnValue !== 'upload') return;
       Object.assign(c, { files: 100, metrics: true, date: 'Today' });
-      ws.emit(); toast('Results marked as uploaded and validated. Preview only: no file left your machine.');
+      ws.emit(); toast('Results marked as uploaded, validated and scored. Preview only: no file left your machine.');
     });
   }
   function openCard() {
@@ -547,13 +606,13 @@ ${uploadRows()}
         ${row('Evaluation track', esc(c.track))}${c.cls ? row('Degradation class', esc(c.cls)) : ''}
         ${row('Dataset', c.track.startsWith('Synthetic Simple') ? 'Synthetic Simple v1.0' : esc(c.track) + ' v1.0')}
         ${row('Restored test set', c.files >= 100 ? '<span class="or-ok">100 / 100</span>' : `<span class="or-need">${c.files || 0} / 100</span>`)}
-        ${row('Metrics file', c.metrics ? '<span class="or-ok">Validated</span>' : '<span class="or-need">Missing</span>')}
+        ${row('Metrics', c.metrics ? '<span class="or-ok">Computed by OpenRestor</span>' : '<span class="or-need">After upload</span>')}
         ${row('Preference score', c.votes ? `${c.rating} · ${c.votes} votes · ${c.listeners} listeners` : 'Pending')}
         ${url('code', 'Source code', 'Required for publication', c.code, 'https://github.com/…')}
         ${url('weights', 'Model weights', 'Optional', c.weights, 'https://huggingface.co/…')}
         ${url('paper', 'Paper', 'Optional', c.paper, 'https://arxiv.org/abs/…')}
       </div>
-      <p class="or-note">File validation checks identifiers, format and completeness. It cannot prove which model created the audio or that locally computed metrics are accurate.</p>`,
+      <p class="or-note">File validation checks identifiers, format and completeness. It cannot prove which model created the audio. Metrics are computed by OpenRestor, never uploaded.</p>`,
       '<button class="or-btn" value="cancel">Close</button><button class="or-btn primary" value="save">Save details</button>');
     d.addEventListener('close', () => {
       if (d.returnValue !== 'save') return;
@@ -593,12 +652,28 @@ ${setupRows()}
     d.addEventListener('change', () => { $('#or-get', d).disabled = !count(); });
     d.addEventListener('close', () => { if (d.returnValue === 'get') toast(`${count()} file${count() === 1 ? '' : 's'} would download now. Preview only: nothing was downloaded.`); });
   }
+  // Pick a dataset, then its files. Any element with data-or-get opens this (or, with a value, that dataset's files).
+  function openDatasets() {
+    const d = dialog('or-datasets', 'Download data', 'Pick a dataset. Every clip is 30 seconds; each track has its own test set.', `
+      <div class="or-rows">${DATASETS.map(s => `<div><span><b>${esc(s.name)}</b><small>${esc(s.tracks.join(' · '))}. ${esc(s.what)}</small></span><button type="button" class="or-btn primary" data-pick="${s.id}">Choose</button></div>`).join('')}</div>
+      <p class="or-note">More about each track and licence on the <a href="datasets.html" style="color:inherit;font-weight:600">Datasets page</a>.</p>`,
+      '<button class="or-btn" value="cancel">Close</button>');
+    d.addEventListener('click', e => {
+      const b = e.target.closest('[data-pick]'); if (!b) return;
+      d.close('cancel'); openDataset(b.dataset.pick);
+    });
+  }
+  addEventListener('click', e => {
+    const g = e.target.closest?.('[data-or-get]'); if (!g || g.closest('dialog')) return;
+    e.preventDefault();
+    g.dataset.orGet ? openDataset(g.dataset.orGet) : openDatasets();
+  });
   function openDataset(id) {
     const s = DATASETS.find(x => x.id === id) || DATASETS[0];
     openDownload(`Download ${esc(s.name)}`, `Version 1.0 · ${esc(s.tracks.join(' and '))}. Every clip is 30 seconds.`, [
       ['test', 'Test inputs', 'The degraded audio your model restores. Upload one output per clip.', true],
       ['manifest', 'Test manifest', 'CSV with every clip ID' + (s.id === 'simple' ? ' and its degradation class' : '') + '.', true],
-      ['kit', 'Evaluation kit', 'Computes the metrics file on your machine, in the format the upload expects.', true],
+      ['kit', 'Format checker', 'Checks file names and audio format before you upload. Metrics are computed by OpenRestor.', true],
       ...(s.train ? [['train', 'Training pairs', `Clean and degraded audio for training. ${esc(s.size)}.`, false]] : []),
       ['licence', 'Licences and attribution', 'Source and licence of every recording.', false],
     ], `openrestor download ${s.slug} --split test`);
@@ -606,7 +681,7 @@ ${setupRows()}
   function openCardFiles() {
     const c = ws.current();
     openDownload(`Download ${esc(c.name)} ${esc(c.ver)}`, 'Your own files and results for this model card.', [
-      ['metrics', 'Metrics file', c.metrics ? 'As uploaded and validated.' : 'Not uploaded yet.', !!c.metrics],
+      ['metrics', 'Metrics', c.metrics ? 'SI-SDR and log-mel distance per clip, as computed by OpenRestor. CSV.' : 'Computed once results are uploaded.', !!c.metrics],
       ['audio', 'Restored test set', c.files >= 100 ? 'One ZIP of the 100 files you uploaded.' : 'Not uploaded yet.', false],
       ['card', 'Model card', 'Track, class, links and status, as JSON.', true],
       ['votes', 'Listening results', c.votes ? `Every blind comparison, anonymised: ${c.votes} votes from ${c.listeners} listeners. CSV.` : 'No votes yet.', !!c.votes],
@@ -645,5 +720,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, DATASETS, datasetFor, openDataset, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, standings, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, DATASETS, datasetFor, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

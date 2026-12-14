@@ -38,7 +38,7 @@ const { ws, esc, toast, $ } = OR;
 OR.requireUser();
 OR.top('workspace'); OR.sub('studies');
 const cardOf = s => ws.cards.find(c => c.id === s.card);
-const setupText = o => [o.target ? 'target audio' : 'A and B only', o.tie || o.bad ? [o.tie && 'tie', o.bad && 'both bad'].filter(Boolean).join(' and ') + ' allowed' : 'forced choice'].join(' · ');
+const setupText = o => [o.input !== false ? 'degraded input' : 'A and B only', o.tie ? 'tie allowed' : 'forced choice'].join(' · ');
 
 function render() {
   $('#rows').innerHTML = ws.studies.length ? ws.studies.map(s => {

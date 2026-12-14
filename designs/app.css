@@ -7,6 +7,9 @@
   --b:#cfdcff; --b-ink:#1c2c74; --b-strong:#3857d6;
   --you:#c6e8d5; --you-ink:#0e4636; --you-strong:#1d745f;
   --n:#e6dccb; --n-ink:#40382d; --n-strong:#7a6a55;
+  --t:#f4dcef; --t-ink:#5b1a52; --t-strong:#a3348f;
+  --card:#fffdfa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif;
   --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --or-font:var(--body); --or-display:var(--display); --or-surface:var(--paper); --or-ink:var(--ink); --or-muted:var(--muted);
@@ -19,18 +22,14 @@ html,body{height:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 14px/1.45 var(--body)}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2.5px solid var(--ink);outline-offset:2px}
+/* text for screen readers only */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 10%,transparent)}
 
-/* top bar: brand, the three places, page actions */
-.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:10px 20px;border-bottom:1px solid var(--line)}
 .brand{display:inline-flex;align-items:center;gap:9px;font:800 19px/1 var(--display);letter-spacing:-.03em;color:inherit;text-decoration:none;justify-self:start}
 .brand i{width:30px;height:30px;border-radius:9px;background:var(--ink);color:var(--paper);display:grid;place-items:center}
 .brand svg{width:22px}
-.nav{justify-self:center;display:flex;padding:3px;border-radius:999px;background:var(--sunk)}
-.nav a{font-weight:600;font-size:13px;padding:8px 18px;border-radius:999px;color:var(--muted);text-decoration:none;white-space:nowrap}
-.nav a:hover{color:var(--ink)}
-.nav a[aria-current]{background:var(--ink);color:var(--paper)}
-.top-right{justify-self:end;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
+.top-right{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
 .chip{padding:5px 10px;border-radius:999px;background:var(--sunk);font-weight:600;font-size:12px;color:var(--ink)}
 .chip.ghost{background:none;border:1.5px dashed var(--line);color:var(--muted);cursor:help}
 .life{display:flex;align-items:center;gap:0;margin:0;padding:0;list-style:none;font-weight:600;font-size:12px}
@@ -87,17 +86,40 @@ kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;
 .tbtn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .tbtn[aria-pressed=true]>i{background:var(--paper);color:var(--ink)}
 .tbtn[aria-pressed=true] small{color:#cfc7bb}
+/* the audio A and B are judged against has its own colour (plum, apart from A, B and your model). Selected: full tint and a ring on the disc, as on the pads */
+.tbtn[data-tone],.tbtn[data-tone][aria-pressed=true]{border-color:color-mix(in oklab,var(--strong) 28%,var(--paper));color:var(--tone)}
+.tbtn[data-tone]{background:color-mix(in oklab,var(--bg) 35%,var(--paper))}
+.tbtn[data-tone]:hover{background:color-mix(in oklab,var(--bg) 65%,var(--paper))}
+.tbtn[data-tone][aria-pressed=true]{background:var(--bg)}
+.tbtn[data-tone]>i,.tbtn[data-tone][aria-pressed=true]>i{background:var(--strong);color:#fff;transition:box-shadow .2s}
+.tbtn[data-tone][aria-pressed=true]>i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--strong)}
+.tbtn[data-tone] small,.tbtn[data-tone][aria-pressed=true] small{color:color-mix(in oklab,var(--tone) 70%,var(--paper))}
+.tbtn[data-tone] [data-tstate] kbd{background:#fff;border-color:color-mix(in oklab,var(--strong) 30%,#fff);color:var(--tone)}
 
-/* the common player: it plays one thing, and names it */
-.player{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 20px}
-.play{width:58px;height:58px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;transition:transform .1s}
+/* the common player, like a music player: the track on top, then what is playing and where you are.
+   Its settings sit at the right of the track line. */
+.player{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"play track track tools" "play nowp bar bar";align-items:center;gap:10px 16px;padding:12px 20px 14px;border-top:1px solid var(--line);background:var(--card)}
+.play{grid-area:play;width:58px;height:58px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;transition:transform .1s}
 .play:active{transform:scale(.94)}
 .play svg{width:23px;height:23px}
-.nowp{--strong:var(--ink);display:grid;gap:1px;min-width:124px;padding:8px 14px;border-radius:13px;background:var(--strong);color:#fff;transition:background .2s}
+.track{grid-area:track;display:flex;align-items:center;gap:10px;min-width:0}
+.cover{flex:none;width:38px;height:38px;border-radius:9px;background:var(--sunk);color:var(--ink);display:grid;place-items:center}
+.cover svg{width:19px;height:19px}
+.track-t{display:grid;gap:2px;min-width:0}
+.track-t strong{font:800 17px/1.15 var(--display);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-t strong a{color:inherit;text-decoration:none}
+.track-t strong a:hover{text-decoration:underline}
+.track-t strong span{font:600 13.5px var(--body);letter-spacing:0;color:var(--muted);margin-left:8px}
+.track-t small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-t small a{color:inherit}
+.track-t q{color:var(--ink);quotes:"“" "”"}
+.ptools{grid-area:tools;justify-self:end;display:flex;align-items:center;gap:8px}
+.nowp{grid-area:nowp;--strong:var(--ink);display:grid;gap:1px;min-width:124px;padding:8px 14px;border-radius:13px;background:var(--strong);color:#fff;transition:background .2s}
 .nowp small{font:700 10px/1.2 var(--body);letter-spacing:.09em;text-transform:uppercase;opacity:.88}
 .nowp b{font:800 19px/1.1 var(--display);letter-spacing:-.02em;white-space:nowrap}
+.bar{grid-area:bar;display:flex;align-items:center;gap:12px;min-width:0}
 .time{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);font-variant-numeric:tabular-nums}
-.timeline{position:relative;height:46px;cursor:crosshair;touch-action:none;border-radius:8px}
+.timeline{position:relative;flex:1 1 auto;min-width:0;height:44px;cursor:crosshair;touch-action:none;border-radius:8px}
 .timeline canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
 .head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);border-radius:2px;pointer-events:none;left:0}
 
@@ -106,6 +128,7 @@ kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;
 [data-tone=b]{--bg:var(--b);--tone:var(--b-ink);--strong:var(--b-strong)}
 [data-tone=you]{--bg:var(--you);--tone:var(--you-ink);--strong:var(--you-strong)}
 [data-tone=n]{--bg:var(--n);--tone:var(--n-ink);--strong:var(--n-strong)}
+[data-tone=t]{--bg:var(--t);--tone:var(--t-ink);--strong:var(--t-strong)}
 
 /* the dark band: the decision, or the summary */
 .band{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:10px 20px;background:var(--ink);color:var(--paper);min-height:68px;font-size:13px}
@@ -122,22 +145,14 @@ kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;
 .pill b{font:800 17px/1.15 var(--display);letter-spacing:-.02em}
 .pill i{font-style:normal;font-size:11.5px;color:#cfc7bb}
 
-/* utility row */
-.dock{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:8px 20px;min-height:52px;font-size:11.5px;color:var(--muted)}
-.clip{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px}
-.clip strong{font:800 14px/1.2 var(--display);letter-spacing:-.02em;color:var(--ink)}
-.clip a{color:inherit}
-.step{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:none;display:grid;place-items:center;font-size:13px;line-height:1;color:var(--ink)}
+/* player settings and clip steps */
+.step{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);background:none;display:grid;place-items:center;font-size:14px;line-height:1;color:var(--ink)}
 .step:hover{border-color:var(--ink)}
-.hint b{color:var(--ink);font-weight:600}
-.tools{margin-left:auto;display:flex;align-items:center;gap:8px}
 a.tool{text-decoration:none}
 .tool{border:1.5px solid var(--line);background:none;border-radius:999px;padding:6px 12px;font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink)}
 .tool:hover{border-color:var(--ink)}
 .tool[aria-pressed=true]{background:var(--sunk);border-color:var(--sunk)}
 .tool[aria-pressed=true]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--you-strong)}
-.tool.src[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.tool.src[aria-pressed=true]::before{display:none}
 
 /* a short, wide pad lays out sideways */
 @container (max-height:300px) and (min-width:340px){
@@ -146,28 +161,30 @@ a.tool{text-decoration:none}
   .who{justify-items:start;text-align:left}.stats{justify-content:flex-start}
 }
 @media (max-width:860px){
-  .top{grid-template-columns:1fr;justify-items:start;gap:10px}.nav{justify-self:start}.top-right{justify-self:start;justify-content:flex-start}
-  .nav{max-width:100%;overflow-x:auto}.nav a{padding:8px 14px}
   .stage{min-height:230px}
   .target{flex-wrap:wrap}.tbtn{flex-basis:100%}.tbtn small{display:none}
-  .player{grid-template-columns:auto auto minmax(0,1fr) auto}.player .timeline{grid-column:1/-1;grid-row:2}
+  .player{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"track track" "play nowp" "bar bar" "tools tools";padding:12px 16px 14px}
+  .nowp{justify-self:start}
+  .ptools{justify-self:start;flex-wrap:wrap}
   .band{grid-template-columns:1fr;justify-items:start}.band-mid{justify-content:flex-start}.band-right{justify-self:start;text-align:left}
-  .dock{padding:10px 16px 16px}.tools{margin-left:0;flex-wrap:wrap}
 }
 
 /* account and the workspace's second row */
-.top-end{justify-self:end;display:flex;align-items:center;gap:10px;min-width:0}
+.top-end{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
+.top-acts{display:flex;align-items:center;gap:8px}
+.btn .ico{width:15px;height:15px;flex:none}
 .avatar{flex:none;width:36px;height:36px;border-radius:50%;background:var(--you);color:var(--you-ink);border:2px solid var(--you-strong);display:grid;place-items:center;font:800 13px/1 var(--display);text-decoration:none}
-.sub{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:7px 20px;border-bottom:1px solid var(--line);font-size:12.5px}
-.sub-nav{display:flex;gap:2px;flex-wrap:wrap}
-.sub-nav a{padding:7px 12px;border-radius:999px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap}
-.sub-nav a:hover{color:var(--ink)}
-.sub-nav a[aria-current]{background:var(--you);color:var(--you-ink)}
+.sub{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:7px 24px;border-bottom:1px solid var(--line);font-size:12.5px}
 .sub-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* one line on a wide screen: the card name gives way, the buttons stay whole */
+.sub-side{flex:1 1 auto;min-width:0}
+.sub-side>.chip{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub-side>.btn{flex:none}
+@media (min-width:861px){.sub-side{flex-wrap:nowrap}}
 .sub .btn{padding:6px 12px;font-size:12px}
 
 /* reading pages: a heading, then tinted rows and tiles */
-.page{width:100%;max-width:1240px;margin-inline:auto;padding:clamp(18px,4vh,40px) clamp(18px,4vw,56px) 48px;display:grid;gap:22px;align-content:start}
+.page{width:100%;max-width:1240px;margin-inline:auto;padding:clamp(18px,4vh,40px) clamp(18px,4vw,56px) 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-content:start}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
 .page-head .kicker{color:var(--muted)}
 .page-head h1{margin:6px 0;font:800 clamp(28px,5vh,46px)/1.02 var(--display);letter-spacing:-.035em;text-wrap:balance}
@@ -217,34 +234,20 @@ a.tile:hover{background:var(--bg)}
 .empty{margin:0;padding:22px;border-radius:24px;border:2px dashed var(--line);color:var(--muted);text-align:center}
 .code{margin:0;padding:14px 16px;border-radius:16px;background:var(--ink);color:#f3ece1;font:500 12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto}
 @media (max-width:860px){
-  .top{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}
-  .top .nav{grid-column:1/-1;grid-row:2;justify-self:stretch;overflow:visible}
-  .top .nav a{flex:1 1 auto;text-align:center;padding:8px 6px}
-  .top-end{display:contents}
-  .top-end>.avatar,.top-end>.btn{justify-self:end}
-  .top-right{grid-column:1/-1;grid-row:3;justify-self:start;justify-content:flex-start}
-  .top-right:empty{display:none}
-  .sub{padding:7px 12px}
+  .sub{padding:7px 14px}
 }
 
-/* footer of the reading pages: who makes it, who funds it, privacy, the date */
+/* footer: one line, who makes OpenRestor, linked to the lab */
 .has-foot{display:flex;flex-direction:column;min-height:100%;height:auto}
 .has-foot>main{flex:1 0 auto}
-.foot{background:var(--ink);color:#ece4d8;font-size:13.5px}
-.foot-in{width:100%;max-width:1240px;margin-inline:auto;padding:36px clamp(18px,4vw,56px) 26px;display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:24px 32px}
-.foot .brand{color:var(--paper)}
-.foot .brand i{background:var(--paper);color:var(--ink)}
-.foot p{margin:12px 0 0;color:#c3baac;max-width:44ch}
-.foot nav{display:grid;gap:7px;align-content:start}
-.foot h2{margin:0 0 3px;font:700 11px/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase;color:#a59c8e}
-.foot a{color:#ece4d8;text-decoration:none}
+.foot{border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.foot-in{width:100%;max-width:1240px;margin-inline:auto;padding:14px clamp(18px,4vw,56px) 18px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:24px}
+.foot p{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot p b{font-weight:600;color:var(--ink)}
+.foot a{color:var(--ink);font-weight:600;text-decoration:none}
 .foot a:hover{text-decoration:underline}
-.foot-base{width:100%;max-width:1240px;margin-inline:auto;padding:14px clamp(18px,4vw,56px) 22px;border-top:1px solid #ffffff1f;display:flex;flex-wrap:wrap;gap:6px 20px;color:#a59c8e;font-size:12px}
-.foot-base a{color:#ece4d8;text-decoration:underline}
-.foot :focus-visible{outline-color:var(--paper)}
+.app .foot-in{max-width:none;padding:10px 20px 12px}
 .tbd{display:inline-block;padding:0 7px;border-radius:7px;border:1.5px dashed var(--a-strong);background:color-mix(in oklab,var(--a) 40%,var(--paper));color:var(--a-ink);font-weight:600;font-size:.94em;line-height:1.5}
-.foot .tbd{background:transparent;border-color:#ffb877;color:#ffd9b0}
-@media (max-width:760px){.foot-in{grid-template-columns:1fr 1fr}.foot-about{grid-column:1/-1}}
 
 /* documents: About, Privacy notice. A heading, then sections with their title on the left. */
 .doc{width:100%;max-width:1240px;margin-inline:auto;padding:clamp(24px,6vh,64px) clamp(18px,4vw,56px) 56px}
@@ -263,3 +266,113 @@ a.tile:hover{background:var(--bg)}
 .doc dt,.doc dd{margin:0;padding:10px 0;border-top:1px solid var(--line)}
 .doc dt{font-weight:700;padding-right:16px}
 @media (max-width:760px){.doc section{grid-template-columns:1fr}.doc dl{grid-template-columns:1fr}.doc dd{border-top:0;padding-top:0}}
+
+/* research layer, for the home page and the workspace: numbered sections under an ink rule,
+   a strip of key numbers, tables and captioned figures. Same paper, ink and type as the rest,
+   with hairlines and small radii where the arena uses big tinted pads. */
+.sec{display:grid;gap:18px;padding-top:16px;border-top:2px solid var(--ink)}
+.sec-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:4px 16px}
+.sec-head:not(:has(.sec-n)){grid-template-columns:minmax(0,1fr) auto}
+.sec-n{font:600 12px/1 var(--mono);color:var(--you-strong);letter-spacing:.04em}
+.sec-head h2{margin:0;font:800 clamp(22px,2.4vw,28px)/1.1 var(--display);letter-spacing:-.025em}
+.sec-head h2 small{font:600 14px var(--body);letter-spacing:0;color:var(--muted);margin-left:6px}
+.sec-head>p{grid-column:1/-1;margin:0;color:var(--muted);max-width:72ch}
+.sec-head:has(.sec-n)>p{grid-column:2/-1}
+.sec-head>.end{justify-self:end;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:560px){.sec-head{grid-template-columns:auto minmax(0,1fr)}.sec-head:not(:has(.sec-n)){grid-template-columns:minmax(0,1fr)}.sec-head>.end{grid-column:1/-1;justify-self:start;grid-row:3}}
+.link{font-weight:600;font-size:13px;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;white-space:nowrap}
+.link:hover{text-decoration-thickness:2px}
+.label{font:600 10.5px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* key numbers: one row of figures under hairlines */
+.glance{--cols:6;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1px;margin:0;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.glance.four{--cols:4}
+.glance>div{display:grid;gap:4px;align-content:start;padding:14px 16px 15px;background:var(--card);min-width:0}
+.glance dt{font:600 10.5px/1.25 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.glance dd{margin:0;font:800 clamp(24px,2.5vw,32px)/1.05 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.glance dd small{display:block;margin-top:4px;font:500 12px/1.35 var(--body);letter-spacing:0;color:var(--muted)}
+@media (max-width:980px){.glance{--cols:3}.glance.four{--cols:2}}
+@media (max-width:560px){.glance{--cols:2}}
+
+/* tables to read */
+.tbl-wrap{position:relative;overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tbl th{padding:11px 16px 10px;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--sunk) 45%,var(--card));text-align:left;white-space:nowrap;font:600 10.5px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl :is(th,td).r{text-align:right}
+.tbl .rk{width:1%;font:600 13px/1 var(--mono);color:var(--muted)}
+.tbl .nm{display:flex;align-items:center;gap:10px}
+.tbl .nm i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--strong)}
+.tbl .nm strong{font:800 16px/1.1 var(--display);letter-spacing:-.02em}
+.tbl .nm small{margin-left:5px;font-weight:600;font-size:12px;color:var(--muted)}
+.tbl .nm span{display:block;font-size:12px;color:var(--muted)}
+.tbl .nm-link{color:inherit;text-decoration:none}.tbl .nm-link:hover strong{text-decoration:underline}
+.tbl .big{font:800 18px/1 var(--display);letter-spacing:-.02em}
+.tbl .dim{color:var(--muted)}
+.tbl caption{caption-side:bottom;padding:10px 16px 12px;border-top:1px solid var(--line);text-align:left;font-size:12px;color:var(--muted)}
+.tbl caption b{color:var(--ink);font-weight:600}
+.tbl-note{margin:-8px 0 0;font-size:12px;line-height:1.5;color:var(--muted);max-width:110ch}
+.tbl-note b{color:var(--ink);font-weight:600}
+@media (max-width:560px){.tbl .wide{display:none}.tbl :is(th,td){padding-inline:12px}}
+
+/* figures with a caption */
+.fig{margin:0;display:grid;gap:10px;align-content:start}
+.fig figcaption{font-size:12.5px;line-height:1.5;color:var(--muted);max-width:72ch;text-wrap:pretty}
+.fig figcaption b{margin-right:6px;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.fig figcaption a{color:inherit}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--card)}
+
+/* the app shell: a sidebar of places on the left, a breadcrumb bar on top of each page */
+:root{--side-w:236px}
+body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
+.side{position:fixed;inset:0 auto 0 0;z-index:40;width:var(--side-w);display:flex;flex-direction:column;padding:18px 12px 14px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto}
+.side .brand{padding:2px 8px 10px}
+.side .brand span{display:grid}
+.side .brand small{margin-top:3px;font:500 10.5px/1.2 var(--body);letter-spacing:0;color:var(--muted)}
+.side-group{display:grid;gap:1px;margin-top:16px}
+.side-group>p{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 5px;padding:0 10px;font:600 10px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.side-group>p small{font:inherit;font-size:9px;color:var(--you-strong)}
+.side .item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font-weight:600;font-size:13.5px;color:var(--muted);text-decoration:none}
+.side .item svg{width:18px;height:18px;flex:none}
+.side .item:hover{background:var(--sunk);color:var(--ink)}
+.side .item[aria-current]{background:color-mix(in oklab,var(--you) 60%,var(--card));color:var(--you-ink)}
+.side-foot{display:grid;gap:3px;margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:12px;color:var(--muted)}
+.side-foot b{color:var(--ink);font-size:12.5px}
+.side-foot p{margin:0}
+.side-foot a{margin-top:4px;color:var(--you-strong);font-weight:600;text-decoration:none}
+.side-foot a:hover{text-decoration:underline}
+.crumbbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px 14px;min-height:58px;padding:8px 24px;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--paper) 90%,transparent);backdrop-filter:blur(8px)}
+.crumb{display:flex;align-items:baseline;gap:8px;margin:0;min-width:0;font:600 10.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.crumb strong{font:700 13.5px/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.crumbbar .menu,.crumbbar .brand.mini{display:none}
+.menu{flex:none;width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:none;display:grid;place-items:center;color:var(--ink)}
+.menu svg{width:20px;height:20px}
+.brand.mini i{width:32px;height:32px}
+.side-scrim{display:none}
+.top-acts .btn{padding:7px 13px}
+@media (max-width:980px){
+  body.has-side{padding-left:0}
+  .side{transform:translateX(-102%);box-shadow:0 20px 60px #0000;width:min(var(--side-w),86vw)}
+  .side-slide .side{transition:transform .22s ease-out,box-shadow .22s}
+  .side-open .side{transform:none;box-shadow:0 20px 60px #0004}
+  .side-open .side-scrim{display:block;position:fixed;inset:0;z-index:35;background:#1d1a1766}
+  .crumbbar{padding:8px 14px;flex-wrap:wrap}
+  .crumbbar .menu,.crumbbar .brand.mini{display:grid}
+  .top-end{display:contents}
+  .top-acts{margin-left:auto}
+  /* page controls stay on the bar while they fit; below 760px they get their own row */
+  .top-right:not(:empty){margin-left:auto}
+  .top-right:not(:empty)+.top-acts{margin-left:0}
+}
+@media (max-width:560px){
+  .crumb{display:none}
+  .get-data span{display:none}
+  .top-acts .get-data{padding:8px 10px}
+}
+/* a card's visibility steps (bench, private A/B) are wide: as room runs out, the breadcrumb goes first
+   (the sidebar marks the page), then the Download label */
+@media (max-width:1100px){.crumbbar:has(.life) .crumb{display:none}}
+@media (max-width:860px){.crumbbar:has(#share) .get-data span{display:none}.crumbbar:has(#share) .top-acts .get-data{padding:8px 10px}}
+@media (max-width:760px){.top-right:not(:empty){order:5;flex-basis:100%;justify-content:flex-start;margin-left:0}.top-right:not(:empty)+.top-acts{margin-left:auto}}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
