@@ -22,3 +22,5 @@ dialog{max-height:calc(100vh - 32px);overflow:auto}.modal-box{max-height:calc(10
 @media(max-width:1050px){.home-step-grid{grid-template-columns:repeat(2,1fr)}.home-art{opacity:.7;right:-32px}.home-hero-copy{width:65%}}@media(max-width:700px){.home-hero{min-height:auto}.home-hero-copy{width:100%;padding:30px 25px}.home-hero h1{font-size:34px}.home-art{display:none}.home-intro{grid-template-columns:1fr;gap:10px}.home-listen{align-items:flex-start;flex-wrap:wrap}.home-listen .btn{margin-left:64px}}@media(max-width:500px){.home-step-grid,.home-track-grid{grid-template-columns:1fr}.home-step{min-height:auto}.home-section-head{align-items:flex-start;flex-direction:column;gap:10px}.home-listen .btn{margin-left:0}}
 
 .home-track:hover{border-color:#bed9c3;background:#fbfdfb}
+
+.result-link{color:#246e52;text-decoration:none}.result-link:hover{text-decoration:underline}
