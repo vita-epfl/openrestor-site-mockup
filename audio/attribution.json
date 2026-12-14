@@ -7,12 +7,12 @@
     "license": "http://creativecommons.org/licenses/by/4.0/",
     "source_sha256": "13e704d05ba3db7d14ca71aa9ac43ec01f7a5f521593673b2f7481bfbb84ba4f",
     "duration_seconds": 30,
-    "modifications": "Excerpt; audio level adjusted; synthetic white noise added; restored with FFmpeg afftdn noise reduction; encoded as MP3.",
-    "model": "FFmpeg afftdn noise reduction (DSP baseline; no neural model or checkpoint)",
+    "modifications": "30-second excerpt; synthetic noise added; simulated model outputs use FFmpeg afftdn and afwtdn; encoded as MP3.",
+    "model": "Two FFmpeg denoising baselines: afftdn and afwtdn.",
     "files": {
-      "reference": "audio/fma-112369-reference.mp3",
       "degraded": "audio/fma-112369-degraded.mp3",
-      "restored": "audio/fma-112369-restored.mp3"
+      "restored": "audio/fma-112369-restored.mp3",
+      "alternate": "audio/fma-112369-afwtdn.mp3"
     }
   },
   {
@@ -23,12 +23,12 @@
     "license": "http://creativecommons.org/licenses/by/4.0/",
     "source_sha256": "a03c1b2201370fe20e125c8a5216e60d7534d26b5572463faab2ed7e211e4e3f",
     "duration_seconds": 30,
-    "modifications": "Excerpt; audio level adjusted; synthetic white noise added; restored with FFmpeg afftdn noise reduction; encoded as MP3.",
-    "model": "FFmpeg afftdn noise reduction (DSP baseline; no neural model or checkpoint)",
+    "modifications": "30-second excerpt; synthetic noise added; simulated model outputs use FFmpeg afftdn and afwtdn; encoded as MP3.",
+    "model": "Two FFmpeg denoising baselines: afftdn and afwtdn.",
     "files": {
-      "reference": "audio/fma-132990-reference.mp3",
       "degraded": "audio/fma-132990-degraded.mp3",
-      "restored": "audio/fma-132990-restored.mp3"
+      "restored": "audio/fma-132990-restored.mp3",
+      "alternate": "audio/fma-132990-afwtdn.mp3"
     }
   },
   {
@@ -39,12 +39,12 @@
     "license": "http://creativecommons.org/licenses/by/4.0/",
     "source_sha256": "99e12627eec841c6cd8a6052c6be5727a54a320beccc9c05aa43b528f0d3c865",
     "duration_seconds": 30,
-    "modifications": "Excerpt; audio level adjusted; synthetic white noise added; restored with FFmpeg afftdn noise reduction; encoded as MP3.",
-    "model": "FFmpeg afftdn noise reduction (DSP baseline; no neural model or checkpoint)",
+    "modifications": "30-second excerpt; synthetic noise added; simulated model outputs use FFmpeg afftdn and afwtdn; encoded as MP3.",
+    "model": "Two FFmpeg denoising baselines: afftdn and afwtdn.",
     "files": {
-      "reference": "audio/fma-80573-reference.mp3",
       "degraded": "audio/fma-80573-degraded.mp3",
-      "restored": "audio/fma-80573-restored.mp3"
+      "restored": "audio/fma-80573-restored.mp3",
+      "alternate": "audio/fma-80573-afwtdn.mp3"
     }
   }
 ]
