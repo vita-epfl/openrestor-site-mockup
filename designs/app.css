@@ -376,3 +376,20 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 @media (max-width:860px){.crumbbar:has(#share) .get-data span{display:none}.crumbbar:has(#share) .top-acts .get-data{padding:8px 10px}}
 @media (max-width:760px){.top-right:not(:empty){order:5;flex-basis:100%;justify-content:flex-start;margin-left:0}.top-right:not(:empty)+.top-acts{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){.side{transition:none}}
+
+.dataset-split-rows > .dataset-split-row {
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+}
+.dataset-split-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 4px;
+}
+.dataset-split-actions a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

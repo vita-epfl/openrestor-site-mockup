@@ -68,18 +68,17 @@
 <header id="top"></header>
 <main class="page">
   <div class="page-head">
-    <div><p class="kicker">Resources</p><h1>Datasets</h1><p>Three datasets, each with its own test set and tracks. Download one, run your model on your own machine, then upload the results to a model card. Every clip is 30 seconds.</p></div>
+    <div><p class="kicker">Resources</p><h1>Datasets</h1><p>Three datasets with 30-second excerpts. Restore the Test split for listening submissions and compute metrics locally on the separate Evaluation split.</p></div>
     <a class="link" href="tools.html">Run and score locally: API and tools →</a>
   </div>
   <div class="dsets" id="sets"></div>
-  <p class="fineprint">Downloads in this preview are illustrative. The existing OpenRestor download interface remains the source of published assets.</p>
 </main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
 <script>
 'use strict';
-const { CLASSES, esc, toast, $, $$ } = OR;
+const { CLASSES, esc, $, $$ } = OR;
 OR.top('datasets');
 
 // The demo audio is a Synthetic Simple clip with the Noise class: it is the real example on that card only.
@@ -107,11 +106,11 @@ const SETS = [
     chain: node('Clean music', 'FMA') + TO + HIDDEN(3) + TO + node('Test input', 'what the model gets'),
     cap: 'Degradations are stacked on each clip. The model is not told which were used.' },
   { id: 'live', n: 3, lead: 'Real-world degraded live recordings, for open experimentation.',
-    facts: [['Audio', 'Internet Archive, live recordings'], ['Size', '5 h of real recordings'], ['Training pairs', 'None, test only'], ['Clip length', '30 s']],
+    facts: [['Audio', 'Internet Archive, live recordings'], ['Size', '5 h of real recordings'], ['Training pairs', 'None'], ['Clip length', '30 s']],
     tracks: [['Live Real', 'real damage, not labelled']],
     deg: '<p class="dc-sub">Degradations</p><p>Whatever the recording has. Real, and not labelled.</p>',
     chain: node('Live recording', 'Internet Archive') + TO + node('Real damage', 'as recorded', 'hid') + TO + node('Test input', 'what the model gets'),
-    cap: 'Real recordings with real damage, used as they are. A matched clean version may not exist.' },
+    cap: 'Real recordings with real damage, used as they are. There is no paired clean reference.' },
 ];
 
 $('#sets').innerHTML = SETS.map(s => {
@@ -122,7 +121,7 @@ $('#sets').innerHTML = SETS.map(s => {
       <dl class="dc-facts">${s.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <div><p class="dc-sub">${s.tracks.length === 1 ? 'Track' : 'Tracks'}</p><ul class="dc-tracks">${s.tracks.map(([t, x]) => `<li><b>${esc(t)}</b><span>${x}</span></li>`).join('')}</ul></div>
       <div class="dc-deg">${s.deg}</div>
-      <div class="dc-acts"><button type="button" class="btn solid" data-get="${s.id}">↓ Download<span class="vh"> ${esc(d.name)}</span></button><button type="button" class="btn" data-say="Track information and licences would open here. Illustrative link.">Track information &amp; licences</button></div>
+      <div class="dc-acts"><button type="button" class="btn solid" data-get="${s.id}">↓ Download<span class="vh"> ${esc(d.name)}</span></button></div>
     </div>
     <figure class="dc-fig">
       <ol class="chain" aria-label="How a test input is made">${s.chain}</ol>
@@ -148,7 +147,6 @@ if (clip && $('#spec')) {
 }
 $('#sets').addEventListener('click', e => {
   const g = e.target.closest('[data-get]'); if (g) return OR.openDataset(g.dataset.get);
-  const b = e.target.closest('[data-say]'); if (b) toast(b.dataset.say);
 });
 </script>
 </body>

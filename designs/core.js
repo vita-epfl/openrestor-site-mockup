@@ -635,7 +635,7 @@ ${setupRows()}
       ws.emit(); toast('Study created. Preview only: nothing was sent.');
     });
   }
-  // Downloads: pick the files, get them. Preview only: nothing is downloaded.
+  // Published dataset links and simulated model-card downloads.
   const DATASETS = [
     { id: 'simple', name: 'Synthetic Simple', tone: 'a', slug: 'synthetic-simple', tracks: ['Synthetic Simple Informed', 'Synthetic Simple Blind'], what: 'One degradation at a time, 19 classes. FMA music.', size: '201 h of clean music', train: true },
     { id: 'multiple', name: 'Synthetic Multiple Blind', tone: 'b', slug: 'synthetic-multiple', tracks: ['Synthetic Multiple Blind'], what: 'Combinations of degradations, details hidden. FMA music.', size: 'Paired audio', train: true },
@@ -654,7 +654,7 @@ ${setupRows()}
   }
   // Pick a dataset, then its files. Any element with data-or-get opens this (or, with a value, that dataset's files).
   function openDatasets() {
-    const d = dialog('or-datasets', 'Download data', 'Pick a dataset. Every clip is 30 seconds; each track has its own test set.', `
+    const d = dialog('or-datasets', 'Download data', 'Pick a dataset. Test provides the clips to restore for listening. Evaluation provides separate clips for local metrics.', `
       <div class="or-rows">${DATASETS.map(s => `<div><span><b>${esc(s.name)}</b><small>${esc(s.tracks.join(' · '))}. ${esc(s.what)}</small></span><button type="button" class="or-btn primary" data-pick="${s.id}">Choose</button></div>`).join('')}</div>
       <p class="or-note">More about each track and licence on the <a href="datasets.html" style="color:inherit;font-weight:600">Datasets page</a>.</p>`,
       '<button class="or-btn" value="cancel">Close</button>');
@@ -668,15 +668,65 @@ ${setupRows()}
     e.preventDefault();
     g.dataset.orGet ? openDataset(g.dataset.orGet) : openDatasets();
   });
+  const DATASET_CATALOG = 'https://datasets.epfl.ch/openrestor/index.html';
+  const LIVE_RECONSTRUCTION = 'https://datasets.epfl.ch/openrestor/releases/live-real/reconstruction-2026-12-14-v2/';
+  const SPLIT_DEFINITIONS = [
+    { id: 'train', label: 'Train', count: '19,279', purpose: 'Train your restoration model.' },
+    { id: 'validation', label: 'Validation', count: '2,403', purpose: 'Tune settings and select your model.' },
+    { id: 'test', label: 'Test', count: '100', purpose: 'Restore every clip and upload the outputs for listening comparisons.' },
+    { id: 'evaluation', label: 'Evaluation', count: '2,389', purpose: 'Run your model on this separate split and compute benchmark metrics locally.' },
+  ];
+
+  function datasetAccess(dataset) {
+    if (dataset.id === 'live') {
+      const splits = [
+        SPLIT_DEFINITIONS[2],
+        { id: 'evaluation', label: 'Evaluation', count: '500', purpose: 'Use this separate split for local evaluation without a paired clean reference. The metrics protocol is still being validated.' },
+      ];
+      return {
+        guide: LIVE_RECONSTRUCTION + 'index.html',
+        guideLabel: 'Reconstruction instructions and licenses',
+        note: 'Use the manifests and reconstruction script to build the clips locally from Internet Archive.',
+        splits: splits.map(split => ({
+          ...split,
+          url: LIVE_RECONSTRUCTION + split.id + '.jsonl',
+          action: 'Download ' + split.label.toLowerCase() + ' manifest',
+        })),
+      };
+    }
+    const key = dataset.id === 'simple' ? 'simple' : 'multiple-blind';
+    return {
+      guide: DATASET_CATALOG + '#' + key,
+      guideLabel: 'See all archives',
+      note: 'Train, Validation and Evaluation have paired references. Test provides the degraded inputs for listening submissions.',
+      splits: SPLIT_DEFINITIONS.map(split => ({
+        ...split,
+        count: split.count + (dataset.id === 'simple' ? ' per class' : ''),
+        url: DATASET_CATALOG + '#' + key + '-' + split.id,
+        cleanUrl: split.id === 'test' ? null : DATASET_CATALOG + '#clean-' + split.id,
+        action: 'View ' + split.label.toLowerCase() + ' archives',
+      })),
+    };
+  }
+
+  function datasetSplitRows(access) {
+    return `<div class="or-rows dataset-split-rows">${access.splits.map(split => `
+      <div class="dataset-split-row">
+        <b>${split.label} · ${split.count}</b>
+        <small>${split.purpose}</small>
+        <div class="dataset-split-actions">
+          <a href="${split.url}">${split.action}</a>
+          ${split.cleanUrl ? `<a href="${split.cleanUrl}">Clean references</a>` : ''}
+        </div>
+      </div>`).join('')}</div>`;
+  }
+
   function openDataset(id) {
-    const s = DATASETS.find(x => x.id === id) || DATASETS[0];
-    openDownload(`Download ${esc(s.name)}`, `Version 1.0 · ${esc(s.tracks.join(' and '))}. Every clip is 30 seconds.`, [
-      ['test', 'Test inputs', 'The degraded audio your model restores. Upload one output per clip.', true],
-      ['manifest', 'Test manifest', 'CSV with every clip ID' + (s.id === 'simple' ? ' and its degradation class' : '') + '.', true],
-      ['kit', 'Format checker', 'Checks file names and audio format before you upload. Metrics are computed by OpenRestor.', true],
-      ...(s.train ? [['train', 'Training pairs', `Clean and degraded audio for training. ${esc(s.size)}.`, false]] : []),
-      ['licence', 'Licences and attribution', 'Source and licence of every recording.', false],
-    ], `openrestor download ${s.slug} --split test`);
+    const dataset = DATASETS.find(item => item.id === id) || DATASETS[0];
+    const access = datasetAccess(dataset);
+    dialog('or-download', esc(dataset.name), access.note,
+      `${datasetSplitRows(access)}<p class="or-note"><a href="${access.guide}">${access.guideLabel}</a></p>`,
+      '<button class="or-btn" value="cancel">Close</button>');
   }
   function openCardFiles() {
     const c = ws.current();
