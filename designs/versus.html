@@ -12,7 +12,7 @@
 <style>
 /* The source cards select audio. The player confirms the vote. */
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
-body:has(.source-card){grid-template-rows:auto max-content auto minmax(0,1fr);overflow:auto}
+body:has(.source-card){height:auto;min-height:100%;grid-template-rows:auto max-content auto minmax(min-content,1fr);overflow:visible}
 body:has(.source-card) #foot{align-self:end}
 #top{grid-row:1}#stage{grid-row:2}#player{grid-row:3}#foot{grid-row:4}
 /* the vote is the player's first row, right under the pads, light like the rest of the player */
