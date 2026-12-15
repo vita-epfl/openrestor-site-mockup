@@ -7,11 +7,6 @@ window.ORSubmission = (() => {
     'simple-blind': 'Synthetic Simple Blind',
     'multiple-blind': 'Synthetic Multiple Blind',
   };
-  const classes = [
-    'spectral_eq', 'smartphone_capture', 'lowpass', 'highpass', 'compression', 'saturation_overdrive',
-    'reverb_small', 'reverb_big', 'reverb_mix', 'reverb_real', 'distant_mic_capture', 'noise', 'hum',
-    'clicks_crackle', 'dropouts_glitches', 'codec', 'stereo_collapse', 'channel_damage', 'pitch_speed_instability',
-  ];
   const runFields = ['run_id', 'model_sha256', 'track', 'degradation_class', 'data_release'];
   const hex256 = /^[a-f0-9]{64}$/;
   const trackName = key => Object.hasOwn(tracks, key) ? tracks[key] : null;
@@ -48,7 +43,7 @@ window.ORSubmission = (() => {
       throw new Error('The submission is missing valid run or SHA-256 metadata.');
     }
     if (receipt.data_release !== release.dataRelease) throw new Error('This submission uses an unsupported dataset release.');
-    const classIndex = classes.indexOf(receipt.degradation_class);
+    const classIndex = OR.CLASS_IDS.indexOf(receipt.degradation_class);
     if (receipt.track.startsWith('simple-') ? classIndex < 0 : receipt.degradation_class !== null) {
       throw new Error('Invalid degradation class for the detected track.');
     }

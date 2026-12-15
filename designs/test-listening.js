@@ -13,8 +13,13 @@ window.ORListening = (() => {
     'wavecraft-v1-2': ['wavecraft-demo', 'FFmpeg wavelet denoiser'],
     'bloom-multi': ['bloom-multi', 'FFmpeg FFT denoiser, 18 dB reduction'],
   };
-  const datasetFor = card => card.track === 'Synthetic Multiple Blind' ? 'multiple-blind'
-    : card.track?.startsWith('Synthetic Simple') && card.cls === 'Noise' ? 'simple-noise' : null;
+  function datasetFor(card) {
+    if (card.track === 'Synthetic Multiple Blind') return 'multiple-blind';
+    if (!OR.isSimple(card.track)) return null;
+    if (card.cls === 'Noise') return 'simple-noise';
+    const index = OR.CLASSES.indexOf(card.cls);
+    return card.id === 'sonic' && index >= 0 ? 'simple-' + OR.CLASS_IDS[index] : null;
+  }
   const entriesFor = card => catalog?.sets[datasetFor(card)] || [];
 
   function database() {
@@ -230,10 +235,12 @@ window.ORListening = (() => {
       const audio = restoredFiles ?? await storedAudio(card.audioKey || card.id).catch(() => ({}));
       if (revision !== renderIndex) return;
       const demo = card.hasLocalAudio ? null : demos[card.audio || card.id];
-      const restored = clip => audio[clip.id] || (demo && `../audio/model-cards/${dataset}/${clip.id}-${demo[0]}.mp3`);
-      const media = clip => `../audio/model-cards/${dataset}/${clip.id}-degraded.mp3`;
+      const format = dataset === 'simple-noise' || dataset === 'multiple-blind' ? 'mp3' : 'opus';
+      const url = (clip, variant) => `../audio/model-cards/${dataset}/${clip.id}-${variant}.${format}`;
+      const restored = clip => audio[clip.id] || (demo && url(clip, demo[0]));
+      const media = clip => url(clip, 'degraded');
       const info = restoredFiles ? 'Restored WAVs are from the validated Test bundle.'
-        : demo ? card.hideDemoIdentity ? 'Demo restorations are MP3 previews.' : `Demo restorations use ${demo[1]} (MP3 previews).`
+        : demo ? card.hideDemoIdentity ? 'Demo restoration previews.' : `Demo restorations use ${demo[1]}.`
         : 'Restored WAVs are matched by Test ID and kept in this browser.';
       el.innerHTML = `<p class="results-note">Fixed Test excerpts from ${catalog.release}, in the same order on every compatible card. ${info}</p>
         <div class="player pair-transport" role="group" aria-label="Test clip player">

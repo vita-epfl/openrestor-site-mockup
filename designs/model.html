@@ -8,18 +8,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=track-results">
+<link rel="stylesheet" href="app.css?v=complete-demo">
 </head>
 <body>
 <header id="top"></header>
 <main class="page" id="page"></main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
-<script src="core.js?v=track-results"></script>
-<script src="evaluation-metrics.js?v=track-results"></script>
-<script src="results-table.js?v=track-results"></script>
-<script src="test-listening-data.js"></script>
-<script src="test-listening.js?v=track-results"></script>
+<script src="core.js?v=complete-demo"></script>
+<script src="evaluation-metrics.js?v=complete-demo"></script>
+<script src="results-table.js?v=complete-demo"></script>
+<script src="test-listening-data.js?v=complete-demo"></script>
+<script src="test-listening.js?v=complete-demo"></script>
 <script>
 'use strict';
 const { ws, workspaceResult, OVERALL, modelName, esc, $ } = OR;
@@ -51,12 +51,14 @@ if (!entry) {
     + (scope ? '&degradation=' + encodeURIComponent(scope) : '');
   const pending = entry.cls === OVERALL && !entry.overall;
   $('#page').innerHTML = `
-    <div class="page-head"><div><p class="kicker">${esc(entry.track)}</p>
-      <h1>${esc(title)}</h1><p>${sharedView ? 'Read-only preview of this model version.' : esc(entry.team)}</p></div>
-      <div class="dataset-download-actions"><button class="btn" type="button" id="view-metrics"${pending ? ' disabled' : ''}>View all metrics</button>
-      ${!sharedView && entry.yours ? `<a class="btn" href="${esc(benchHref)}">Open in my workspace</a>` : ''}</div>
+    <div class="page-head"><div><p class="model-track">${esc(entry.track)}</p>
+      <h1>${esc(title)}</h1><p>${sharedView ? 'Read-only preview of this model version.' : esc(entry.demo ? 'Demo model · ' + entry.team : entry.team)}</p></div>
+      ${!sharedView && entry.yours ? `<a class="btn" href="${esc(benchHref)}">Open in my workspace</a>` : ''}
     </div>
-    ${OR.resultPicker(entry.classes || [], scope, entry.overall)}
+    <div class="model-result-controls">
+      ${OR.resultPicker(entry.classes || [], scope, entry.overall)}
+      <button class="btn" type="button" id="view-metrics"${pending ? ' disabled' : ''}>View all metrics</button>
+    </div>
     <section class="sec" aria-labelledby="listening-title">
       <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
       <div id="listening"></div>

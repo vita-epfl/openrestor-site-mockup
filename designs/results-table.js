@@ -79,7 +79,8 @@ window.ORResults = (() => {
       summary.release, summary.pack,
       summary.count === null ? '' : `${summary.count}${summary.expected ? ' / ' + summary.expected : ''} clips scored`,
     ].filter(Boolean).join(' · ') : row.demo ? 'Fictional demo values.' : 'Upload an Evaluation report to add metrics.';
-    dialog('or-all-metrics', 'All metrics', esc(note), `<table class="results-table metric-details" aria-label="All model metrics">
+    const title = row.cls ? `All metrics · ${row.cls}` : 'All metrics';
+    dialog('or-all-metrics', esc(title), esc(note), `<table class="results-table metric-details" aria-label="All model metrics">
       <thead><tr><th scope="col">Metric</th><th scope="col" class="results-number">Value</th></tr></thead>
       <tbody>${[preference, ...OREvaluation.columns].map(column => `<tr>
         <th scope="row">${esc(unitLabel(column))}${directionLabel(column)}</th><td class="results-number">${format(valueFor(row, column.id), column)}</td>
