@@ -1,16 +1,16 @@
 const datasetAudioExamples = {
   "simple": [
     {
-      "title": "B SIDE",
-      "artist": "Ulrich Janczyk",
-      "source": "https://freemusicarchive.org/music/Ulrich_Janczyk/Snap_1549/B_SIDE",
-      "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/us/",
+      "title": "Daydreaming of The South",
+      "artist": "Bryan Mathys",
+      "source": "https://freemusicarchive.org/music/Bryan_Mathys/Wild_Heart/Bryan_Mathys_-_Wild_Heart_-_01_Daydreaming_of_The_South",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
       "split": "Validation",
       "degradation": "Noise",
-      "clipId": "item-6275474bf437905a3031b091",
+      "clipId": "item-ebbff808f33b07029da86ddf",
       "files": {
-        "clean": "audio/datasets/validation-noise-clean.mp3",
-        "degraded": "audio/datasets/validation-noise.mp3"
+        "clean": "audio/datasets/validation-bryan-mathys-clean.mp3",
+        "degraded": "audio/datasets/validation-bryan-mathys-noise.mp3"
       }
     },
     {
@@ -29,16 +29,16 @@ const datasetAudioExamples = {
   ],
   "multiple-blind": [
     {
-      "title": "B SIDE",
-      "artist": "Ulrich Janczyk",
-      "source": "https://freemusicarchive.org/music/Ulrich_Janczyk/Snap_1549/B_SIDE",
-      "license": "https://creativecommons.org/licenses/by-nc-sa/3.0/us/",
+      "title": "Daydreaming of The South",
+      "artist": "Bryan Mathys",
+      "source": "https://freemusicarchive.org/music/Bryan_Mathys/Wild_Heart/Bryan_Mathys_-_Wild_Heart_-_01_Daydreaming_of_The_South",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
       "split": "Validation",
       "degradation": "Multiple degradations",
-      "clipId": "item-6275474bf437905a3031b091",
+      "clipId": "item-ebbff808f33b07029da86ddf",
       "files": {
-        "clean": "audio/datasets/validation-noise-clean.mp3",
-        "degraded": "audio/datasets/validation-multiple.mp3"
+        "clean": "audio/datasets/validation-bryan-mathys-clean.mp3",
+        "degraded": "audio/datasets/validation-bryan-mathys-multiple.mp3"
       }
     },
     {
