@@ -12,6 +12,8 @@
 <style>
 .leaderboard-page{max-width:1552px}
 .leaderboard-page .comparison-controls{max-width:820px}
+.selection-note{margin:-12px 0 0;max-width:84ch}
+.selection-note strong{color:var(--ink)}
 #results .results-table{border-collapse:separate;border-spacing:0}
 #results .results-table :is(th,td){padding:11px 9px}
 #results .results-table thead th{vertical-align:middle;white-space:normal}
@@ -44,6 +46,9 @@
     <label id="degradation-filter" hidden>Degradation <select id="degradation"></select></label>
     <label><input type="checkbox" id="latest"> Latest version only</label>
   </div>
+  <p class="results-note selection-note" id="selection-note" aria-live="polite" aria-atomic="true">
+    <strong id="selection-name"></strong> <span id="selection-description"></span>
+  </p>
   <div class="comparison-controls">
     <details class="comparison-options">
       <summary>Compare models <span id="model-count"></span></summary>
@@ -57,7 +62,6 @@
     </details>
   </div>
   <div id="results"></div>
-  <p class="results-note" id="overall-note" hidden>Overall requires 19 complete class results with the same release and metric pack. Global preference and distributional metrics require their own evaluation.</p>
   <p class="results-note">Built-in model scores are fictional. Preference score illustrates the rating from blind A/B choices. Bold marks the best comparable values.</p>
 </main>
 <footer id="foot"></footer>
@@ -67,7 +71,7 @@
 <script src="results-table.js?v=private-leaderboard"></script>
 <script>
 'use strict';
-const { ws, TRACKS, CLASSES, OVERALL, isSimple, modelHref, modelName, esc, $, $$ } = OR;
+const { ws, TRACKS, CLASSES, CLASS_IDS, OVERALL, isSimple, modelHref, modelName, esc, $, $$ } = OR;
 const { columns, render: renderResults } = ORResults;
 const { defaults, maxColumns, groups, unitLabel } = OREvaluation;
 const results = $('#results');
@@ -85,6 +89,47 @@ $('#track').value = S.track;
 $('#degradation').innerHTML = [OVERALL, ...CLASSES].map(cls => `<option>${esc(cls)}</option>`).join('');
 $('#degradation').value = S.degradation;
 const scope = () => isSimple(S.track) ? S.degradation : '';
+const trackDescriptions = {
+  [TRACKS[0]]: 'Each excerpt has one synthetic degradation. The model receives the class at inference.',
+  [TRACKS[1]]: 'Each excerpt has one synthetic degradation. The model has to infer it from the audio.',
+  [TRACKS[2]]: 'Each excerpt combines multiple synthetic degradations. The model has to infer their effects from the audio.',
+  [TRACKS[3]]: 'Naturally degraded live recordings are evaluated without paired clean references.',
+};
+const classDescriptions = {
+  spectral_eq: 'changes in the balance between frequency bands',
+  smartphone_capture: 'a simulated smartphone microphone recording',
+  lowpass: 'loss of high frequencies',
+  highpass: 'loss of low frequencies',
+  compression: 'reduced dynamic range',
+  saturation_overdrive: 'distortion from saturation or overdrive',
+  reverb_small: 'simulated small-room reverberation',
+  reverb_big: 'simulated large-room reverberation',
+  reverb_mix: 'mixed reverberation settings',
+  reverb_real: 'reverberation from measured room responses',
+  distant_mic_capture: 'a simulated recording made at a distance from the source',
+  noise: 'added broadband noise',
+  hum: 'added electrical hum',
+  clicks_crackle: 'added impulsive clicks or crackle',
+  dropouts_glitches: 'short interruptions or glitches',
+  codec: 'lossy audio encoding artifacts',
+  stereo_collapse: 'reduced stereo separation',
+  channel_damage: 'damage to one stereo channel',
+  pitch_speed_instability: 'variations in pitch or playback speed',
+};
+
+function updateSelectionNote() {
+  const selected = scope();
+  const name = S.track || 'All tracks';
+  let description = trackDescriptions[S.track] || 'Select a track to compare results under the same evaluation protocol.';
+  if (selected === OVERALL) {
+    description += ' Overall weights all 19 classes equally and requires complete results from the same dataset release and metric pack.';
+  } else if (selected) {
+    description += ` This view compares clips with ${classDescriptions[CLASS_IDS[CLASSES.indexOf(selected)]]}.`;
+  }
+  $('#selection-name').textContent = selected ? `${name} · ${selected}.` : `${name}.`;
+  $('#selection-description').textContent = description;
+}
+
 const hasMetrics = row => !!row.evaluation || row.demo;
 function privateResults() {
   if (!ws.user) return [];
@@ -130,7 +175,6 @@ function render() {
     && (!S.models.size || S.models.has(row.key)),
   ).map(row => privateView ? row : { ...row, href: modelHref(row.key, row.cls) });
   $('#degradation-filter').hidden = !isSimple(S.track);
-  $('#overall-note').hidden = scope() !== OVERALL;
   if (!S.metrics.has(S.sort.key)) {
     const column = columns.find(column => S.metrics.has(column.id));
     S.sort = { key: column.id, descending: column.higher };
@@ -179,6 +223,7 @@ $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
 function changeScope() {
   const key = scope() === OVERALL ? 'si_sdr_db' : 'rating';
   if (S.metrics.has(key)) S.sort = { key, descending: true };
+  updateSelectionNote();
   updateModels();
 }
 $('#track').addEventListener('change', e => { S.track = e.target.value; choosePrivateDegradation(); changeScope(); });
