@@ -15,7 +15,7 @@ Public pages:
 - `designs/index.html`: home, with a spectral artwork link into the arena, dataset downloads, benchmark figures, current standings and participation steps.
 - `designs/about.html`: the project: what you can do on the site, who makes it, funding, data and licences, contact and how to cite it (BibTeX).
 - `designs/privacy.html`: draft privacy notice (what is kept, why, who sees it, how long, cookies, your rights).
-- `designs/versus.html`: the arena and listening-study player. The source cards select Degraded input, A or B. During the blind session the two restoration cards share the same static artwork. The optional degraded input is above them and can also be selected with D. Voting lives in a separate row on the shared player, which lists the clip's title, artist, licence and source.
+- `designs/versus.html`: the arena and listening-study player. The source cards select Degraded input, A or B. To vote, select a restoration and confirm it, or choose a tie. The three cards show the same time span at the same size, with a precomputed mel spectrogram for the current degraded recording. During blind voting the restoration cards share an illustrative plot. When the identities are visible, the cards use each restoration's own mel spectrogram. The shared player lists the clip's title, artist, licence and source.
 - `designs/leaderboard.html`: a sortable table of published versions with search, track and model filters. It starts with Preference, Zimtohrli, RMMSNR, MAD, KAD and ViSQOL. Up to eight metric columns can be shown. Best values are bold within comparable groups.
 - `designs/model.html?id=<key>`: the public model card, focused on fixed paired audio and available model resources, with all metrics available through a separate dialog. Result previews use the same layout, with identifying details omitted when anonymized.
 - `designs/datasets.html`: three cards explain the audio contents. Synthetic Simple pairs clean excerpts with 19 separate classes, Synthetic Multiple Blind pairs clean excerpts with one set of combined degradations, and Live Real contains only naturally degraded recordings. The synthetic cards include sample and full-downloader ZIPs, links by split and credited clean/degraded listening examples. Live Real links to Internet Archive examples, manifests, credits and a reconstruction script.
@@ -51,13 +51,15 @@ Then open `http://localhost:4173/designs/`.
 
 ## Spectral artwork
 
-The home and arena artwork is adapted from a 30-second excerpt of [Cantiga 99 Poor Widow by CHASMA](https://www.jamendo.com/track/1425687), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The three inputs are the xband degradation, its ACE-Step 1.5 SFT restoration at 30 steps, and its Stable Audio 3 restoration at one step. The colors, grid, and frequency scaling are illustrative. The shared Arena A/B texture combines both restoration power spectra and stays fixed across rounds.
+The home artwork is adapted from a 30-second excerpt of [Cantiga 99 Poor Widow by CHASMA](https://www.jamendo.com/track/1425687), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The three inputs are the xband degradation, its ACE-Step 1.5 SFT restoration at 30 steps, and its Stable Audio 3 restoration at one step. The colors, grid, and frequency scaling are illustrative.
 
 Regenerate the WebP textures with FFmpeg, NumPy, SciPy and Pillow installed:
 
 ```bash
 python scripts/create_spectral_art.py degraded.flac ace-step-restored.flac stable-audio-restored.flac
 ```
+
+The Arena uses the 400-frame, 64-band mel data already computed from its demo audio by `scripts/create_design_assets.mjs`. For a production upload service, start with precomputing the official degraded clips once and generating the restored previews after WAV validation. Use a fixed time and frequency grid and power scale within a comparison. Cache results by audio content hash and renderer version.
 
 ## Model-card listening and metrics
 
