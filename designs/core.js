@@ -472,7 +472,10 @@ ${setupRows()}
   const SIDE = [
     ['', '', [['index.html', 'Home', 'home', IC.home]]],
     ['Community', 'Public', [['versus.html', 'Arena', 'arena', IC.arena], ['leaderboard.html', 'Leaderboard', 'leaderboard', IC.board]]],
-    ['Resources', '', [['datasets.html', 'Datasets', 'datasets', IC.data]]],
+    ['Resources', '', [
+      ['datasets.html', 'Datasets', 'datasets', IC.data],
+      ['evaluation.html', 'Evaluation protocol', 'evaluation', IC.tools],
+    ]],
     ['Workspace', 'Private', [['workspace.html', 'My models', 'cards', IC.models], ['studies.html', 'Listening studies', 'studies', IC.studies]]],
     ['Account & tools', '', [['tools.html', 'API & tools', 'tools', IC.tools], ['account.html', 'Account', 'account', IC.user]]],
   ];
@@ -546,7 +549,7 @@ ${setupRows()}
   const NO_FILES = 'Every restored file, or one ZIP of them. No files selected.';
   const uploadRows = () => `
         <label for="or-u-audio"><span>Restored test set · all files<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept="audio/*,.zip"></label>`;
-  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs and the audio format, then compute the metrics against the clean test set, which stays private. Outputs identical to the clean audio could be flagged for review. This preview does not upload, read or validate your files.';
+  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. Compute synthetic metrics locally on the Evaluation split. This preview simulates Test audio selection.';
   function watchFiles(d) {
     const audio = $('#or-u-audio', d);
     audio.onchange = () => {
@@ -566,7 +569,7 @@ ${setupRows()}
         <label for="or-c-class" id="or-c-classrow"><span>Degradation class<small id="or-c-help"></small></span><select id="or-c-class"><option value="">Select a class</option>${opts(CLASSES, base?.cls)}</select></label>
 ${uploadRows()}
       </div>
-      <p class="or-note">${UPLOAD_NOTE}</p>`,
+      <p class="or-note">${UPLOAD_NOTE} <a href="evaluation.html#prepare-submission">Prepare a submission</a></p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create" id="or-go" disabled>Create private card</button>');
     const f = id => $('#or-c-' + id, d), go = $('#or-go', d);
     const check = () => {
@@ -589,13 +592,13 @@ ${uploadRows()}
     const c = ws.current();
     const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(c.name)} ${esc(c.ver)} to your private workspace.`, `
       <div class="or-rows">${uploadRows()}</div>
-      <p class="or-note">Include the complete test set for this card’s track${c.cls ? ' and its degradation class' : ''}. ${UPLOAD_NOTE}</p>`,
+      <p class="or-note">Include the complete test set for this card’s track${c.cls ? ' and its degradation class' : ''}. ${UPLOAD_NOTE} <a href="evaluation.html#prepare-submission">Prepare a submission</a></p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
     watchFiles(d);
     d.addEventListener('close', () => {
       if (d.returnValue !== 'upload') return;
       Object.assign(c, { files: 100, metrics: true, date: 'Today' });
-      ws.emit(); toast('Results marked as uploaded, validated and scored. Preview only: no file left your machine.');
+      ws.emit(); toast('Results marked in this preview.');
     });
   }
   function openCard() {
