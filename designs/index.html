@@ -21,10 +21,15 @@
 .cta .btn{padding:11px 16px;font-size:13px}
 .byline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .byline .label{color:var(--you-strong)}
-.duo{display:grid;grid-template-columns:1fr 1fr;height:clamp(190px,30vh,270px);border-radius:16px;overflow:hidden;text-decoration:none;border:1px solid var(--line)}
-.duo .half[data-tone=a] .letter{left:-.05em}.duo .half[data-tone=b] .letter{right:-.05em}
-.duo .listen{height:min(64cqh,64cqw,180px)}
-.duo:hover .half:not(.on){background:color-mix(in oklab,var(--bg) 60%,var(--paper))}
+.spectral-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px;border:1px solid var(--line);border-radius:17px;background:var(--sunk);color:var(--ink);text-decoration:none}
+.spectral-preview:hover{border-color:var(--ink)}
+.spectral-preview:hover img{filter:brightness(1.14)}
+.preview-source{display:grid;gap:6px;min-width:0;padding:7px;border-radius:11px;background:var(--card)}
+.preview-source:first-child{grid-column:1/-1}
+.preview-source .spectral-art{height:clamp(48px,8vw,88px)}
+.preview-source:first-child .spectral-art{height:clamp(42px,5vw,56px)}
+.preview-label{display:flex;align-items:center;gap:6px;padding-inline:3px;font-size:12px;font-weight:700}
+.preview-label .source-tag{width:21px;height:21px;font-size:11px}
 
 /* standings and steps, side by side */
 .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px 28px;align-items:start}
@@ -52,11 +57,21 @@
       <p class="byline"><span class="label">Research project</span>VITA laboratory, EPFL, Lausanne</p>
     </div>
     <figure class="fig">
-      <a class="duo" href="versus.html" aria-label="Open the blind arena">
-        <span class="half on" data-tone="a"><span class="letter" aria-hidden="true">A</span><span class="half-in"><span class="listen"><b>A</b></span></span></span>
-        <span class="half" data-tone="b"><span class="letter" aria-hidden="true">B</span><span class="half-in"><span class="listen"><b>B</b></span></span></span>
+      <a class="spectral-preview" href="versus.html" aria-label="Open the blind arena">
+        <span class="preview-source" data-tone="t">
+          <span class="preview-label">Degraded input</span>
+          <span class="spectral-art"><img src="art/spectra/input.webp" alt="" width="960" height="288"></span>
+        </span>
+        <span class="preview-source" data-tone="a">
+          <span class="preview-label"><span class="source-tag">A</span> Restoration</span>
+          <span class="spectral-art"><img src="art/spectra/restoration-a.webp" alt="" width="960" height="288"></span>
+        </span>
+        <span class="preview-source" data-tone="b">
+          <span class="preview-label"><span class="source-tag">B</span> Restoration</span>
+          <span class="spectral-art"><img src="art/spectra/restoration-b.webp" alt="" width="960" height="288"></span>
+        </span>
       </a>
-      <figcaption><b>Fig. 1</b>The arena. A and B are two restorations of the same 30-second clip, on one player. Names, metrics and other listeners’ picks appear only after the vote.</figcaption>
+      <figcaption>Spectral artwork adapted from <a href="https://www.jamendo.com/track/1425687">Cantiga 99 Poor Widow</a> by CHASMA · <a rel="license" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</figcaption>
     </figure>
   </section>
 

@@ -12,10 +12,10 @@ The model card’s **Restored audio** tab includes three credited CC BY Free Mus
 
 Public pages:
 
-- `designs/index.html`: home, one short page: the question, the way into the arena (Fig. 1) and a button to download the datasets, the benchmark in numbers, then two numbered sections side by side: 01 current standings (top of the leaderboard as a table) and 02 how to take part.
+- `designs/index.html`: home, with a spectral artwork link into the arena, dataset downloads, benchmark figures, current standings and participation steps.
 - `designs/about.html`: the project: what you can do on the site, who makes it, funding, data and licences, contact and how to cite it (BibTeX).
 - `designs/privacy.html`: draft privacy notice (what is kept, why, who sees it, how long, cookies, your rights).
-- `designs/versus.html`: the arena, and the page listening study links open. Blind A/B. The A and B pads only choose what the player plays; the vote buttons are the first row of the player, right under the pads and away from the bottom edge. A plum pad above A and B, with its own listen disc, plays the degraded input, the damaged recording both models restored (optional, key D). The arena never plays the clean reference, so the clean set does not have to be published. Under the pads, the player shows the track like a music player: cover, title and artist, "30 s excerpt", the licence and the source, with the loudness-match and setup switches at its right. The site footer sits under the player.
+- `designs/versus.html`: the arena and listening-study player. The source cards select Degraded input, A or B. During the blind session the two restoration cards share the same static artwork. The optional degraded input is above them and can also be selected with D. Voting lives in a separate row on the shared player, which lists the clip's title, artist, licence and source.
 - `designs/leaderboard.html`: a sortable table of published versions with search, track and model filters. It starts with Preference, Zimtohrli, RMMSNR, MAD, KAD and ViSQOL. Up to eight metric columns can be shown. Best values are bold within comparable groups.
 - `designs/model.html?id=<key>`: the public model card, focused on fixed paired audio and available model resources, with all metrics available through a separate dialog. Result previews use the same layout, with identifying details omitted when anonymized.
 - `designs/datasets.html`: three cards explain the audio contents. Synthetic Simple pairs clean excerpts with 19 separate classes, Synthetic Multiple Blind pairs clean excerpts with one set of combined degradations, and Live Real contains only naturally degraded recordings. The synthetic cards include sample and full-downloader ZIPs, links by split and credited clean/degraded listening examples. Live Real links to Internet Archive examples, manifests, credits and a reconstruction script.
@@ -48,6 +48,16 @@ python3 -m http.server 4173 --bind 127.0.0.1
 Then open `http://localhost:4173/designs/`.
 
 `scripts/create_design_assets.mjs` (Node, needs FFmpeg) generates the extra audio and `designs/data.js`. For each excerpt it renders three more FFmpeg stand-ins (`afftdn` at 40 dB, `afwtdn`, a 4 kHz low-pass), then measures every version: SI-SDR and log-mel distance against the reference, integrated loudness, alignment lag, a mel spectrogram and waveform peaks. Those numbers, the audio and the spectrograms are real. Model names, ratings, listener votes, reviewers and their notes are fictional, and nothing is uploaded or saved.
+
+## Spectral artwork
+
+The home and arena artwork is adapted from a 30-second excerpt of [Cantiga 99 Poor Widow by CHASMA](https://www.jamendo.com/track/1425687), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The three inputs are the xband degradation, its ACE-Step 1.5 SFT restoration at 30 steps, and its Stable Audio 3 restoration at one step. The colors, grid, and frequency scaling are illustrative. The shared Arena A/B texture combines both restoration power spectra and stays fixed across rounds.
+
+Regenerate the WebP textures with FFmpeg, NumPy, SciPy and Pillow installed:
+
+```bash
+python scripts/create_spectral_art.py degraded.flac ace-step-restored.flac stable-audio-restored.flac
+```
 
 ## Model-card listening and metrics
 

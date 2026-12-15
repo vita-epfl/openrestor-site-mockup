@@ -10,11 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
-/* Versus: the blind A/B player. Top to bottom: the degraded input, A and B, the player (the vote on top, then the
-   track and its timeline), the footer. The pads only choose what the common player plays. The vote buttons live in the
-   player's vote row and nowhere else,
-   so listening to A never looks like voting for A. While a comparison is blind nothing on screen is derived from the audio.
-   The clean reference is never played here, so it never has to be published. */
+/* The source cards select audio. Voting stays in the player. The static artwork
+   is the same for A and B in every round. */
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
 #top{grid-row:1}#stage{grid-row:2}#player{grid-row:3}#foot{grid-row:4}
 /* the vote is the player's first row, right under the pads, light like the rest of the player */
@@ -26,34 +23,42 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidde
 .player.done{grid-template-areas:"vote vote vote vote"}
 .player.done>:not(.band){display:none}
 .player.done .band{padding:0;margin:0;border:0}
-/* the degraded input: a pad across the top in its own colour, smaller than A and B but built the same way */
-.stage{grid-template-rows:minmax(0,1fr)}
-.stage:has(>.input){grid-template-rows:minmax(0,.62fr) minmax(0,1fr)}
-.half.input{grid-column:1/-1;grid-row:1;background:color-mix(in oklab,var(--bg) 58%,var(--paper))}
-.half.input.on{background:var(--bg)}
-.half:not(.on):focus-within{background:color-mix(in oklab,var(--bg) 74%,var(--paper))}
-.half:focus-within .listen{outline:2px solid var(--strong);outline-offset:4px}
+.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:12px;width:min(100%,1180px);margin-inline:auto;padding:clamp(12px,2.5vh,24px) clamp(14px,3vw,30px);min-height:0}
+.stage:has(>.input){grid-template-rows:minmax(78px,.37fr) minmax(0,1fr)}
+.stage:has(>.roster){grid-template-rows:auto minmax(0,1fr)}
+.stage:has(>.roster):has(>.input){grid-template-rows:auto minmax(78px,.37fr) minmax(0,1fr)}
+.source-card{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--card);transition:background-color .16s,box-shadow .16s,border-color .16s}
+.source-card.input{grid-column:1/-1}
+.source-pad{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;width:100%;min-width:0;min-height:0;padding:10px;border:0;border-radius:inherit;background:none;text-align:left}
+.input .source-pad{grid-template-columns:minmax(195px,.34fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.source-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.input .source-top{padding-inline:4px}
+.source-title{display:flex;align-items:center;gap:8px;min-width:0;font:800 clamp(13px,1.4vw,17px)/1.15 var(--display)}
+.source-action{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:12px;font-weight:700}
+.source-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
+.source-icon svg{width:17px;height:17px}
+.source-card:has([aria-pressed=true]){border-color:var(--strong);box-shadow:inset 0 0 0 1px var(--strong);background:color-mix(in oklab,var(--bg) 25%,var(--card))}
+.source-pad[aria-pressed=true] .source-action{color:var(--tone)}
+.source-card:has(.source-pad:focus-visible){outline:2px solid var(--ink);outline-offset:3px;background:color-mix(in oklab,var(--bg) 70%,var(--card))}
+.source-pad:focus-visible{outline:none}
 @media (hover:hover){
-  .half:not(.on):hover{background:color-mix(in oklab,var(--bg) 74%,var(--paper))}
-  .half:hover .listen{outline:2px solid var(--strong);outline-offset:4px}
+  .source-card:hover{border-color:var(--strong);background:color-mix(in oklab,var(--bg) 70%,var(--card));box-shadow:0 0 0 2px var(--strong),0 6px 16px #1d1a171a}
+  .source-card:hover .source-icon{border-color:var(--strong);background:var(--strong);color:white}
+  .source-card:hover .spectral-art img{filter:brightness(1.17)}
 }
-.stage:has(>.input)>.half:not(.input){grid-row:2}
-.half.input .half-in{grid-template-rows:none;grid-template-columns:auto auto;justify-content:center;justify-items:start;align-items:center;gap:0 clamp(18px,4cqw,44px);padding:12px 24px}
-.half.input .listen{height:min(100cqh - 28px,200px)}
-.half.input .wave{width:40%;height:auto;color:var(--strong)}
-.half.input .who{justify-items:start;text-align:left}
-.half.input .kicker{color:var(--strong);opacity:1}
-.half.input .meta{max-width:42ch}
-.stage:has(>.input) .roster{top:calc(38.3% + 12px)}
-.half[data-side=a] .letter{left:-.05em}
-.half[data-side=b] .letter{right:-.05em}
-.half[data-side=b] .ribbon{left:auto;right:18px}
+@media (prefers-reduced-motion:reduce){
+  .source-card{transition:none}
+}
+.source-details{padding:0 12px 10px;min-width:0}
+.source-details h2{margin:2px 0;font:800 clamp(16px,2vw,23px)/1.15 var(--display);letter-spacing:-.025em}
+.source-details h2 small{font:600 .65em var(--body);margin-left:5px}
+.source-details .stats{justify-content:flex-start;margin-top:6px}
 .rating{margin:10px 0 0;display:flex;align-items:baseline;gap:9px;font-variant-numeric:tabular-nums}
 .rating span{font-size:12px;font-weight:600;opacity:.75}
 .rating b{font:800 26px/1 var(--display)}
 .rating i{font-style:normal;font-weight:700;font-size:13px;padding:4px 8px;border-radius:999px;background:#fff}
 .rating i.down{opacity:.7}
-.roster{position:absolute;top:14px;left:50%;translate:-50% 0;z-index:3;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--paper);box-shadow:0 8px 30px #3b260f26;font-size:12.5px;white-space:nowrap}
+.roster{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:4px;max-width:100%;overflow-x:auto;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12.5px;white-space:nowrap}
 .roster span{padding-inline:10px 4px;color:var(--muted);font-weight:600}
 .roster button{border:0;background:none;border-radius:999px;padding:7px 12px;font-weight:600}
 .roster button[aria-pressed=true]{background:var(--b-strong);color:#fff}
@@ -117,14 +122,19 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidde
   #gate>span:last-child{flex-basis:100%;line-height:1.25}
 }
 @media (max-width:860px){
-  body{overflow:auto;height:auto;min-height:100%}
+  body{overflow:auto;height:auto;min-height:100%;grid-template-rows:auto auto auto auto}
   .player{grid-template-areas:"vote vote" "track track" "play nowp" "bar bar" "tools tools"}
   .player.done{grid-template-areas:"vote vote"}
   .results{grid-template-columns:1fr}
-  .roster{position:static;translate:none;grid-column:1/-1;grid-row:1;margin:8px;overflow-x:auto;max-width:calc(100% - 16px)}
-  .stage:has(>.input){min-height:340px}
-  .stage:has(>.input) .roster{grid-row:3}
-  .half.input .who .meta{display:none}
+  .stage:has(.source-card){gap:8px;grid-template-rows:auto}
+  .source-pad{min-height:124px;padding:8px}
+  .input .source-pad{min-height:72px;grid-template-columns:minmax(150px,.75fr) minmax(0,1fr)}
+  .source-action kbd{display:none}
+}
+@media (max-width:480px){
+  .source-card:not(.input) .source-action [data-state]{display:none}
+  .source-tag{width:21px;height:21px}
+  .source-title{gap:5px}
 }
 </style>
 </head>
@@ -184,7 +194,6 @@ OR.top('arena');
 const stage = $('#stage'), band = $('#band');
 const ICON = OR.PLAYBACK_ICONS;
 const COLOR = { a: '#de5417', b: '#3857d6', you: '#1d745f' };
-const WAVE = '<svg class="wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2l1.5-5 2.5 10 2.5-13 2.5 15 2-9 1.5 4H21"/></svg>';
 const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
 // Nothing that could steer a vote is shown while voting: no names, metrics, ratings, crowd numbers, waveforms or spectrograms.
 const revealed = () => S.phase === 'review' || (S.mode === 'spar' && (!S.round.blind || !!S.round.result));
@@ -227,8 +236,19 @@ function show(keepTime = false) {
   renderTop(); renderStage(); renderBand(); renderDock(); sync(); tick(deck.time);
 }
 
-// A pad only chooses what the player plays. It carries no vote.
-function halfHTML(side) {
+function sourceButton(side, label) {
+  const input = side === 'degraded';
+  const letter = side.toUpperCase();
+  return `<button type="button" class="source-pad" data-pad="${side}" aria-pressed="false" aria-label="Listen to ${esc(label)}">
+    <span class="source-top">
+      <span class="source-title">${input ? 'Degraded input' : `<span class="source-tag">${letter}</span>Restoration`}</span>
+      <span class="source-action"><kbd>${input ? 'D' : letter}</kbd><span data-state>Listen</span><span class="source-icon">${ICON.play}</span></span>
+    </span>
+    <span class="spectral-art"><img src="art/spectra/${input ? 'input' : 'restorations'}.webp" alt="" width="960" height="288"></span>
+  </button>`;
+}
+
+function restorationHTML(side) {
   const r = S.round, s = r[side], o = r[otherSide(side)], open = revealed(), L = side.toUpperCase();
   const stats = !open ? '' : `<div class="stats">${Object.values(METRICS).map(M => {
     const v = metric(r.clip, s.id, M.id), w = metric(r.clip, o.id, M.id), best = M.higher ? v > w : v < w;
@@ -239,28 +259,20 @@ function halfHTML(side) {
     const d = side === 'a' ? r.result.delta : -r.result.delta;
     rating = `<p class="rating"><span>Rating</span><b>${s.rating.toFixed(0)}</b><i class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</i></p>`;
   }
-  return `<section class="half" data-side="${side}" data-tone="${toneOf(side)}">
-    <span class="letter" aria-hidden="true">${L}</span>
-    ${open && r.result?.choice === side ? '<span class="ribbon">Your pick</span>' : ''}
-    <div class="half-in">
-      <button type="button" class="listen" data-pad="${side}" aria-pressed="false" aria-label="Listen to ${open ? esc(s.name) : 'restoration ' + L}"><b>${L}</b><span data-state></span></button>
-      <div class="who">${!open ? '' : `
-        <p class="kicker">${s.you ? 'Your model · private' : esc(s.team)}</p>
-        <h2 class="name">${esc(s.name)}<small>${esc(s.ver)}</small></h2>
+  return `<section class="source-card" data-side="${side}" data-tone="${toneOf(side)}">
+    ${sourceButton(side, open ? s.name : 'restoration ' + L)}
+    ${!open ? '' : `<div class="source-details">
+        <p class="kicker">${s.you ? 'Your model · private' : esc(s.team)}${r.result?.choice === side ? ' · Your pick' : ''}</p>
+        <h2>${esc(s.name)}<small>${esc(s.ver)}</small></h2>
         <p class="meta">Demo audio: ${esc(s.standin)}</p>
-        ${stats}${rating}`}
-      </div>
-    </div>
+        ${stats}${rating}
+      </div>`}
   </section>`;
 }
 
-// The degraded input: what A and B both started from. Same pad, its own colour.
 function inputHTML() {
-  return `<section class="half input" data-side="degraded" data-tone="t">
-    <div class="half-in">
-      <button type="button" class="listen" data-pad="degraded" aria-pressed="false" aria-label="Listen to the degraded input">${WAVE}<span data-state></span></button>
-      <div class="who"><p class="kicker">What A and B started from</p><h2 class="name">Degraded input</h2><p class="meta">The damaged recording that both restorations were made from.</p></div>
-    </div>
+  return `<section class="source-card input" data-side="degraded" data-tone="t">
+    ${sourceButton('degraded', 'the degraded input')}
   </section>`;
 }
 
@@ -285,7 +297,7 @@ function resultsHTML() {
 function renderStage() {
   if (S.phase === 'results') { stage.innerHTML = resultsHTML(); return; }
   const roster = S.mode !== 'spar' ? '' : `<div class="roster" role="group" aria-label="Challenger"><span>vs</span>${['sonic', 'bloom', 'lp'].map(id => `<button type="button" data-challenger="${id}" aria-pressed="${id === S.challenger}">${esc(sys(id).name)}</button>`).join('')}<label for="blindMe"><input type="checkbox" id="blindMe"${S.blindMe ? ' checked' : ''}>Blind me</label></div>`;
-  stage.innerHTML = (inputOn() ? inputHTML() : '') + halfHTML('a') + halfHTML('b') + roster;
+  stage.innerHTML = roster + (inputOn() ? inputHTML() : '') + restorationHTML('a') + restorationHTML('b');
 }
 
 // The vote lives here and only here.
@@ -364,14 +376,12 @@ function applySetup() {
 
 // Reflect what the player is playing, and whether it runs.
 function sync() {
-  document.body.classList.toggle('playing', deck.playing);
   const key = deck.active, open = S.phase !== 'results' && revealed();
   for (const side of ['a', 'b', 'degraded']) {
-    const half = $(`.half[data-side=${side}]`, stage); if (!half) continue;
+    const pad = $(`[data-pad=${side}]`, stage); if (!pad) continue;
     const on = key === side;
-    half.classList.toggle('on', on);
-    $('.listen', half).setAttribute('aria-pressed', String(on));
-    $('[data-state]', half).innerHTML = on ? `<span class="eq"><i></i><i></i><i></i></span>${deck.playing ? 'Listening' : 'Selected'}` : `Listen<kbd>${side === 'degraded' ? 'D' : side.toUpperCase()}</kbd>`;
+    pad.setAttribute('aria-pressed', String(on));
+    $('[data-state]', pad).textContent = on ? (deck.playing ? 'Listening' : 'Selected') : 'Listen';
   }
   const play = $('#play');
   play.innerHTML = deck.playing ? ICON.pause : ICON.play;
@@ -453,8 +463,8 @@ stage.addEventListener('click', e => {
   if (t.closest('[data-review]')) return review(Number(t.closest('[data-review]').dataset.review));
   if (t.closest('[data-challenger]')) { S.challenger = t.closest('[data-challenger]').dataset.challenger; return start({ keepTime: true }); }
   if (t.closest('.roster')) return;
-  const half = t.closest('.half');
-  if (half) listen(half.dataset.side);
+  const source = t.closest('.source-card');
+  if (source) listen(source.dataset.side);
 });
 stage.addEventListener('change', e => { if (e.target.id === 'blindMe') { S.blindMe = e.target.checked; start({ keepTime: true }); } });
 band.addEventListener('click', e => {
