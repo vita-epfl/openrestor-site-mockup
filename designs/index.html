@@ -53,7 +53,7 @@
       <p class="kicker">An open benchmark for music restoration</p>
       <h1 id="heroTitle">Which one sounds better?</h1>
       <p class="lede">OpenRestor ranks music restoration models by blind listening. Listeners hear two restorations of the same damaged recording, without names, and pick one. Objective metrics sit next to the ranking for reference.</p>
-      <div class="cta"><a class="next dark" href="versus.html">Start listening</a><a class="btn" href="datasets.html" data-or-get><svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0-3.2-3.2M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> Download the datasets</a><a class="btn" id="join" href="signin.html#create">Create an account</a></div>
+      <div class="cta"><a class="next dark" href="versus.html">Start listening</a><a class="btn" href="datasets.html">Explore datasets</a><a class="btn" id="join" href="signin.html#create">Create an account</a></div>
       <p class="byline"><span class="label">Research project</span>VITA laboratory, EPFL, Lausanne</p>
     </div>
     <figure class="fig">
@@ -95,7 +95,7 @@
     <section class="sec" aria-labelledby="s2">
       <header class="sec-head"><span class="sec-n">02</span><h2 id="s2">How to take part</h2><a class="link end" href="evaluation.html">Evaluation protocol →</a></header>
       <ol class="steps">
-        <li><b>01</b><strong>Download a track</strong><p>Test inputs and the data needed for local Evaluation. <a href="datasets.html" data-or-get>Download data</a></p></li>
+        <li><b>01</b><strong>Download a track</strong><p>Get the Test inputs and the files for local Evaluation from the Datasets page.</p></li>
         <li><b>02</b><strong>Run locally</strong><p>Restore Test clips for listening and compute metrics on Evaluation for synthetic tracks.</p></li>
         <li><b>03</b><strong>Upload privately</strong><p>Create a model card in your <a href="workspace.html">workspace</a> and upload the results. For synthetic tracks, include the locally exported metrics and restored Test audio.</p></li>
         <li><b>04</b><strong>Review or publish</strong><p>Send a blind link to reviewers, or publish to the leaderboard. Publishing needs public code.</p></li>
@@ -111,7 +111,7 @@
 <script>
 'use strict';
 const { DATASETS, TRACKS, CLASSES, showMetric, esc, $ } = OR;
-OR.top('home');
+OR.top('home', { downloadData: false });
 if (OR.ws.user) { const j = $('#join'); j.textContent = 'Open my workspace'; j.href = 'workspace.html'; }
 
 // The benchmark in numbers. Votes count each blind comparison once.
