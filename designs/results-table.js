@@ -73,7 +73,7 @@ window.ORResults = (() => {
   function openMetrics(row) {
     const summary = row.evaluation;
     const note = summary ? [
-      'Imported Evaluation metrics', summary.release, summary.pack,
+      summary.pilot ? 'Pilot Evaluation metrics' : 'Imported Evaluation metrics', summary.release, summary.pack,
       summary.count === null ? '' : `${summary.count}${summary.expected ? ' / ' + summary.expected : ''} clips scored`,
     ].filter(Boolean).join(' · ') : row.demo ? 'Fictional demo values.' : 'Upload an Evaluation report to add metrics.';
     dialog('or-all-metrics', 'All metrics', esc(note), `<table class="results-table metric-details" aria-label="All model metrics">

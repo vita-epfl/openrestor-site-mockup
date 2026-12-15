@@ -31,8 +31,8 @@
       <p>A scoped API key can create private model cards, upload restored audio, and check validation and metrics.</p>
       <pre class="code">openrestor check ./outputs --track synthetic-simple-blind
 openrestor upload --card harmonia --version v2.1</pre>
-      <p class="fineprint">Illustrative commands only. The API and CLI are not implemented in this preview. The existing audio restoration template uses a container-based workflow that will need updating for local runs and uploads. Metrics are computed by OpenRestor after upload.</p>
-      <div class="acts"><button type="button" class="next dark" id="gen">Generate API key</button><button type="button" class="btn" id="template">Audio restoration template ↗</button></div>
+      <p class="fineprint">Illustrative commands only. The API and CLI are not implemented in this preview. Use the evaluation guide to install the local scorer and prepare your submission.</p>
+      <div class="acts"><button type="button" class="next dark" id="gen">Generate API key</button><a class="btn" href="evaluation.html#prepare-submission">Prepare a submission</a></div>
       <ul class="keys" id="keys"></ul>
     </section>
     <section class="panel" aria-labelledby="humanTitle">
@@ -59,7 +59,6 @@ $('#gen').addEventListener('click', () => {
   keys.push({ label: `preview-key-${keys.length + 1}` });
   render(); toast('A real key would be shown once here. Preview only: no key was generated.');
 });
-$('#template').addEventListener('click', () => toast('The template repository would open here. Illustrative link.'));
 $('#keys').addEventListener('click', e => { const b = e.target.closest('[data-revoke]'); if (b) { keys.splice(Number(b.dataset.revoke), 1); render(); } });
 </script>
 </body>
