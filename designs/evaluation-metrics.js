@@ -36,6 +36,24 @@ window.OREvaluation = (() => {
   ];
   const defaults = ['rating', 'zimtohrli', 'rmmsnr_db', 'mad', 'kad', 'visqol'];
   const maxColumns = 8;
+  // Illustrative ranges for the built-in cards. The model and metric IDs keep the values stable.
+  const demoRanges = {
+    zimtohrli: [0.18, 0.69], rmmsnr_db: [8, 20], si_sdr_db: [8, 20], log_mel: [1.9, 6.5],
+    clap_cosine: [0.74, 0.96], log_mel_ssim: [0.65, 0.96], mad: [0.13, 0.88], kad: [0.015, 0.16],
+    visqol: [2.6, 4.8], audiobox_ce: [4.6, 8.8], audiobox_cu: [4.1, 8.7], audiobox_pc: [4.3, 9],
+    audiobox_pq: [4.5, 8.9],
+    mmsnr_db: [7, 21], l1: [0.008, 0.065], rmse: [0.016, 0.093], snr_db: [8, 21],
+    si_snr_db: [8, 20], lsd_db: [0.9, 4.2], mrstft: [0.18, 1.3], ltas: [0.3, 3.4],
+    spectral_kl: [0.02, 0.34], rt60_s: [0.14, 0.58], drr_db: [4, 17], late_tail_db: [-38, -14],
+  };
+  function demoValue(model, metric) {
+    const [min, max] = demoRanges[metric];
+    let seed = 2166136261;
+    for (const char of model + '/' + metric) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+    seed = Math.imul(seed ^ seed >>> 16, 0x45d9f3b);
+    const fraction = ((seed ^ seed >>> 16) >>> 0) / 4294967296;
+    return min + fraction * (max - min);
+  }
   const normalizedTrack = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
   const unitLabel = column => column.unit ? `${column.label} (${column.unit})` : column.label;
@@ -74,5 +92,5 @@ window.OREvaluation = (() => {
     };
   }
 
-  return { groups, columns, defaults, maxColumns, unitLabel, format, read };
+  return { groups, columns, defaults, maxColumns, unitLabel, format, read, demoValue };
 })();

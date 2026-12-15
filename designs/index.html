@@ -67,11 +67,11 @@
       <header class="sec-head"><span class="sec-n">01</span><h2 id="s1">Current standings</h2><a class="link end" href="leaderboard.html">Full leaderboard →</a></header>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th class="rk" scope="col">#</th><th scope="col">Model</th><th class="r" scope="col">Preference</th><th class="r" scope="col">Votes</th><th class="r" scope="col">SI-SDR ↑</th></tr></thead>
+          <thead><tr><th class="rk" scope="col">#</th><th scope="col">Model</th><th class="r" scope="col">Preference</th><th class="r" scope="col">SI-SDR ↑</th></tr></thead>
           <tbody id="board"></tbody>
         </table>
       </div>
-      <p class="tbl-note"><b>Preference</b> is an Elo-style rating from blind pairwise votes. <b>SI-SDR</b> (dB) compares each restoration with the clean reference, computed by OpenRestor; the clean audio is never published. Latest version of each model.</p>
+      <p class="tbl-note">Built-in scores are fictional. Preference illustrates a rating based on blind A/B choices.</p>
     </section>
 
     <section class="sec" aria-labelledby="s2">
@@ -88,6 +88,8 @@
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="evaluation-metrics.js"></script>
+<script src="results-table.js"></script>
 <script>
 'use strict';
 const { DATASETS, TRACKS, CLASSES, showMetric, esc, $ } = OR;
@@ -113,8 +115,7 @@ $('#board').innerHTML = board.filter(e => e.latest).slice(0, 5).map(e => `<tr da
   <td class="rk">${e.rating == null ? '–' : ++rank}</td>
   <td><div class="nm"><i aria-hidden="true"></i><div><a class="nm-link" href="${OR.modelHref(e.key)}"><strong>${esc(e.name)}</strong><small>${esc(e.ver)}</small></a><span>${esc(e.team)}</span></div></div></td>
   <td class="r">${e.rating == null ? '<span class="dim">Pending</span>' : `<span class="big">${e.rating.toFixed(0)}</span>`}</td>
-  <td class="r">${e.votes}</td>
-  <td class="r">${showMetric(e.sisdr, 'sisdr')}</td>
+  <td class="r">${showMetric(ORResults.valueFor(e, 'si_sdr_db'), 'sisdr')}</td>
 </tr>`).join('');
 </script>
 </body>

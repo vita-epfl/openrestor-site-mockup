@@ -2,7 +2,7 @@
 
 window.ORListening = (() => {
   const catalog = window.OR_TEST_LISTENING;
-  const { $, $$, Deck, esc, fmt } = OR;
+  const { $, $$, Deck, PLAYBACK_ICONS, esc, fmt } = OR;
   const MAX_WAV = 16 * 1024 * 1024;
   const demos = {
     'harmonia-v2-1': ['harmonia', 'FFmpeg wavelet denoiser'],
@@ -141,6 +141,7 @@ window.ORListening = (() => {
   }
 
   function mount(el, getCard) {
+    el.classList.add('test-listening');
     const deck = new Deck();
     deck.setMatch(false);
     let renderIndex = 0, selected = 0, objectURL, pendingPlay;
@@ -156,7 +157,14 @@ window.ORListening = (() => {
     function sync() {
       const play = $('[data-player-play]', el);
       if (!play) return;
-      play.textContent = deck.playing ? 'Pause' : 'Play';
+      play.innerHTML = deck.playing ? PLAYBACK_ICONS.pause : PLAYBACK_ICONS.play;
+      play.setAttribute('aria-label', deck.playing ? 'Pause' : 'Play');
+      const source = $('[data-player-source]', el);
+      if (deck.active) {
+        source.querySelector('small').textContent = deck.playing ? 'Listening to' : 'Selected';
+        source.querySelector('b').textContent = deck.active === 'restored' ? 'Restored output' : 'Degraded input';
+        source.dataset.tone = deck.active === 'restored' ? 'you' : 't';
+      }
       $$('[data-listen]', el).forEach(button => button.setAttribute('aria-pressed',
         String(Number(button.dataset.clip) === selected && button.dataset.listen === deck.active)));
     }
@@ -165,8 +173,10 @@ window.ORListening = (() => {
       const seek = $('[data-player-seek]', el);
       if (!seek) return;
       seek.value = time;
-      $('[data-player-time]', el).textContent = `${fmt(time)} / 0:30`;
-    }).on('error', () => { $('[data-player-status]', el).textContent = 'Playback failed. Select this audio again to retry.'; });
+      seek.style.setProperty('--played', `${time / deck.duration * 100}%`);
+      seek.setAttribute('aria-valuetext', fmt(time));
+      $('[data-player-time]', el).textContent = fmt(time);
+    }).on('error', () => { $('[data-player-error]', el).textContent = 'Playback failed. Select this audio again to retry.'; });
 
     async function play() {
       if (deck.playing) return;
@@ -188,7 +198,7 @@ window.ORListening = (() => {
           deck.play();
         }
       } catch {
-        if (!request.signal.aborted) $('[data-player-status]', el).textContent = 'Could not load this listening pair.';
+        if (!request.signal.aborted) $('[data-player-error]', el).textContent = 'Could not load this listening pair.';
       } finally {
         request.abort();
       }
@@ -210,11 +220,16 @@ window.ORListening = (() => {
       const info = demo ? card.hideDemoIdentity ? 'Demo restorations are MP3 previews.' : `Demo restorations use ${demo[1]} (MP3 previews).`
         : 'Restored WAVs are matched by Test ID and kept in this browser.';
       el.innerHTML = `<p class="results-note">Fixed Test excerpts from ${catalog.release}, in the same order on every compatible card. ${info}</p>
-        <div class="pair-transport">
-          <button class="btn solid" type="button" data-player-play>Play</button>
-          <span data-player-status role="status"></span>
-          <input data-player-seek type="range" min="0" max="30" step="0.01" value="0" aria-label="Playback position">
-          <output data-player-time>0:00 / 0:30</output>
+        <div class="player pair-transport" role="group" aria-label="Test clip player">
+          <button class="play" type="button" data-player-play aria-label="Play">${PLAYBACK_ICONS.play}</button>
+          <div class="track"><span class="track-t"><strong data-player-title></strong><small data-player-artist></small></span></div>
+          <div class="nowp" data-player-source aria-live="polite"><small>Selected</small><b></b></div>
+          <div class="bar">
+            <span class="time" data-player-time>0:00</span>
+            <input class="timeline" data-player-seek type="range" min="0" max="30" step="0.1" value="0" aria-label="Playback position">
+            <span class="time">0:30</span>
+          </div>
+          <p class="or-need" data-player-error role="status"></p>
         </div>
         <div class="results-scroll" tabindex="0" role="region" aria-label="Test listening pairs">
           <table class="results-table pair-table"><caption class="vh">Fixed Test listening pairs</caption>
@@ -242,7 +257,9 @@ window.ORListening = (() => {
           }
           deck.load(sources, key, { duration: 30 });
         }
-        $('[data-player-status]', el).textContent = `${index + 1} · ${clip.title} · ${key === 'restored' ? 'Restored' : 'Degraded'}`;
+        $('[data-player-title]', el).textContent = clip.title;
+        $('[data-player-artist]', el).textContent = clip.artist;
+        $('[data-player-error]', el).textContent = '';
       }
       el.onclick = event => {
         const button = event.target.closest('[data-listen], [data-player-play]');
