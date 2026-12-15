@@ -582,7 +582,11 @@
       ['datasets.html', 'Datasets', 'datasets', IC.data],
       ['evaluation.html', 'Evaluation protocol', 'evaluation', IC.tools],
     ]],
-    ['Workspace', 'Private', [['workspace.html', 'My models', 'cards', IC.models], ['studies.html', 'Listening studies', 'studies', IC.studies]]],
+    ['Workspace', 'Private', [
+      ['workspace.html', 'My models', 'cards', IC.models],
+      ['leaderboard.html?view=workspace', 'My leaderboard', 'workspace-leaderboard', IC.board],
+      ['studies.html', 'Listening studies', 'studies', IC.studies],
+    ]],
     ['Account & tools', '', [['tools.html', 'API & tools', 'tools', IC.tools], ['account.html', 'Account', 'account', IC.user]]],
   ];
   const DOWN = '<svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0-3.2-3.2M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';

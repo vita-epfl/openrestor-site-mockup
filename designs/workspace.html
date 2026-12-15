@@ -110,7 +110,10 @@
 <main class="page">
   <div class="page-head hello">
     <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Share result gives someone a read-only model card. Create listening study invites people to vote in a blind A/B comparison and gives you a separate preference score.</p></div>
-    <button type="button" class="btn solid" data-do="create"><span aria-hidden="true">＋</span> New model card</button>
+    <div class="dataset-download-actions">
+      <a class="btn" href="leaderboard.html?view=workspace">My leaderboard</a>
+      <button type="button" class="btn solid" data-do="create"><span aria-hidden="true">＋</span> New model card</button>
+    </div>
   </div>
   <dl class="glance four" id="glance" aria-label="Your numbers"></dl>
 
@@ -131,7 +134,7 @@
 
 </main>
 <footer id="foot"></footer>
-<script src="core.js?v=complete-demo"></script>
+<script src="core.js?v=private-leaderboard"></script>
 <script src="evaluation-metrics.js?v=complete-demo"></script>
 <script src="test-listening-data.js?v=complete-demo"></script>
 <script src="test-listening.js?v=complete-demo"></script>
