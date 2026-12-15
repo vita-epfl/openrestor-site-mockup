@@ -163,12 +163,12 @@ body:has(.source-card) #foot{align-self:end}
 </section>
 <footer id="foot"></footer>
 <script src="data.js"></script>
-<script src="core.js"></script>
+<script src="core.js?v=20261215"></script>
 <script>
 'use strict';
 const { clips, sys, src, Deck, Arena, ws, STAGES, METRICS, metric, fit, drawWave, showMetric, fmt, esc, toast, clamp, $, $$ } = OR;
 const deck = new Deck(), arena = new Arena();
-const SIZE = 5, HEAR = 3;
+const SIZE = 5, HEAR = OR.LISTEN_SECONDS;
 // phase: 'vote' (blind), 'results' (end-of-session reveal), 'review' (replaying one revealed round)
 const S = { mode: 'arena', phase: 'vote', round: null, session: [], challenger: 'sonic', blindMe: false, clip: 0, last: 'a', peekAt: 0, gate: null };
 // Deep links for the private comparison bench and the study participant view.
@@ -207,7 +207,7 @@ const toneOf = side => { const r = S.round, open = revealed(); return open && r[
 // The degraded input can be heard when the setup allows it, and always once names show.
 const inputOn = () => setup.input || revealed();
 const sourcesOf = r => ({ a: src(r.clip, r.a.id), b: src(r.clip, r.b.id), degraded: src(r.clip, 'degraded') });
-// Listening is never a long chore, but a vote needs a few seconds of each side (unless the setup turns that off).
+// The listening gate measures each restoration separately.
 const heard = side => deck.heard[side] || 0;
 const gateOk = () => !setup.listen || (heard('a') >= HEAR && heard('b') >= HEAR);
 const infernoStops = [
@@ -354,14 +354,14 @@ function renderBand() {
     S.gate = null; paintGate();
   }
 }
-// Votes unlock once a few seconds of A and of B have been heard.
+// Votes unlock after the minimum listening time on both sides.
 function paintGate() {
   const el = $('#gate'); if (!el || !voting()) return;
   const ok = gateOk(), pick = deck.active === S.picked ? S.picked : null;
   const gateState = ok ? pick || 'choose' : 'listen';
   if (gateState !== S.gate) {
     S.gate = gateState;
-    el.innerHTML = ok ? '<strong>Select A or B, then confirm</strong>' : '<span class="hear" data-h="a"><b>A</b></span><span class="hear" data-h="b"><b>B</b></span><span>Hear a few seconds of each, then vote</span>';
+    el.innerHTML = ok ? '<strong>Select A or B, then confirm</strong>' : `<span class="hear" data-h="a"><b>A</b></span><span class="hear" data-h="b"><b>B</b></span><span>Listen for ${HEAR} s each, then vote</span>`;
     const confirm = $('[data-confirm]', band);
     confirm.textContent = ok && pick ? `Confirm ${pick.toUpperCase()}` : 'Confirm selection';
     confirm.setAttribute('aria-disabled', String(!ok || !pick));
@@ -456,7 +456,7 @@ function vote(choice) {
   const r = S.round;
   if (!voting()) return;
   if (choice === 'tie' && !setup.tie) return;
-  if (!gateOk()) { toast('Listen to a few seconds of A and of B first.'); return; }
+  if (!gateOk()) { toast(`Listen to at least ${HEAR} s of A and of B first.`); return; }
   if (r.spar) {
     const mine = r.a.you ? 'a' : 'b', outcome = choice === 'tie' ? 'tie' : choice === mine ? 'win' : 'loss';
     if (study) {

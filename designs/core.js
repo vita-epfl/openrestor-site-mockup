@@ -397,10 +397,11 @@
     d.showModal();
     return d;
   }
+  const LISTEN_SECONDS = 1;
   const setupRows = () => `
         <label for="or-opt-input"><span>Degraded input<small>Listeners can play the damaged recording that A and B restored. Off: A and B only.</small></span><input type="checkbox" id="or-opt-input"${ws.setup.input !== false ? ' checked' : ''}></label>
         <label for="or-opt-tie"><span>Allow “It’s a tie”<small>Off: listeners have to pick one.</small></span><input type="checkbox" id="or-opt-tie"${ws.setup.tie ? ' checked' : ''}></label>
-        <label for="or-opt-listen"><span>Short listen before voting<small>At least 3 seconds of A and of B. Off: vote at any time.</small></span><input type="checkbox" id="or-opt-listen"${ws.setup.listen ? ' checked' : ''}></label>`;
+        <label for="or-opt-listen"><span>Short listen before voting<small>At least ${LISTEN_SECONDS} s each for A and B. Off: vote at any time.</small></span><input type="checkbox" id="or-opt-listen"${ws.setup.listen ? ' checked' : ''}></label>`;
   const readSetup = d => ({ input: $('#or-opt-input', d).checked, tie: $('#or-opt-tie', d).checked, listen: $('#or-opt-listen', d).checked });
   // Query string for a link to the A/B player that carries the setup.
   const setupQuery = (o = ws.setup) => ['input', 'tie', 'listen'].filter(k => o[k] === false).map(k => `&${k}=0`).join('');
@@ -875,5 +876,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();
