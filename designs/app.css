@@ -14,6 +14,7 @@
   --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --or-font:var(--body); --or-display:var(--display); --or-surface:var(--paper); --or-ink:var(--ink); --or-muted:var(--muted);
   --or-line:var(--line); --or-accent:var(--ink); --or-accent-ink:var(--paper); --or-tint:#1d1a170d; --or-field:#fff; --or-radius:22px;
+  --page-gutter:clamp(18px,4vw,56px);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -158,7 +159,7 @@ a.tool{text-decoration:none}
 .sub .btn{padding:6px 12px;font-size:12px}
 
 /* reading pages: a heading, then tinted rows and tiles */
-.page{width:100%;max-width:1240px;margin-inline:auto;padding:clamp(18px,4vh,40px) clamp(18px,4vw,56px) 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-content:start}
+.page{width:100%;margin-inline:auto;padding:clamp(18px,4vh,40px) var(--page-gutter) 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-content:start}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
 .page-head .kicker{color:var(--muted)}
 .page-head h1{margin:6px 0;font:800 clamp(28px,5vh,46px)/1.02 var(--display);letter-spacing:-.035em;text-wrap:balance}
@@ -215,21 +216,21 @@ a.tile:hover{background:var(--bg)}
 .has-foot{display:flex;flex-direction:column;min-height:100%;height:auto}
 .has-foot>main{flex:1 0 auto}
 .foot{border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
-.foot-in{width:100%;max-width:1240px;margin-inline:auto;padding:14px clamp(18px,4vw,56px) 18px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:24px}
+.foot-in{width:100%;margin-inline:auto;padding:14px var(--page-gutter) 18px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:24px}
 .foot p{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .foot p b{font-weight:600;color:var(--ink)}
 .foot a{color:var(--ink);font-weight:600;text-decoration:none}
 .foot a:hover{text-decoration:underline}
-.app .foot-in{max-width:none;padding:10px 20px 12px}
+.app .foot-in{padding:10px 20px 12px}
 .tbd{display:inline-block;padding:0 7px;border-radius:7px;border:1.5px dashed var(--a-strong);background:color-mix(in oklab,var(--a) 40%,var(--paper));color:var(--a-ink);font-weight:600;font-size:.94em;line-height:1.5}
 
 /* documents: About, Privacy notice. A heading, then sections with their title on the left. */
-.doc{width:100%;max-width:1240px;margin-inline:auto;padding:clamp(24px,6vh,64px) clamp(18px,4vw,56px) 56px}
+.doc{width:100%;margin-inline:auto;padding:clamp(24px,6vh,64px) var(--page-gutter) 56px}
 .doc-head{padding-bottom:28px}
 .doc-head .kicker{color:var(--muted)}
 .doc-head h1{margin:10px 0 14px;font:800 clamp(38px,6vw,76px)/.96 var(--display);letter-spacing:-.045em;text-wrap:balance}
 .doc-head p{margin:0;font-size:clamp(15px,1.4vw,18px);color:var(--muted);max-width:62ch}
-.doc section{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:10px 40px;padding:26px 0;border-top:1.5px solid var(--line);scroll-margin-top:16px}
+.doc section{display:grid;grid-template-columns:minmax(0,clamp(280px,22%,380px)) minmax(0,1fr);gap:10px 40px;padding:26px 0;border-top:1.5px solid var(--line);scroll-margin-top:16px}
 .doc section h2{margin:0;font:800 22px/1.15 var(--display);letter-spacing:-.02em}
 .doc section>div{display:grid;gap:12px;max-width:72ch;font-size:15.5px;line-height:1.6}
 .doc section p{margin:0}
