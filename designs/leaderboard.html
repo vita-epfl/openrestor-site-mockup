@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Leaderboard: the public ranking, to read. Listening happens in the arena, blind. */
+.row{grid-template-columns:56px minmax(170px,1.5fr) repeat(4,minmax(78px,.55fr)) 110px}
+.row .note{justify-self:end;font-size:12px;font-weight:600;opacity:.8;text-align:right}
+.row .note{display:grid;gap:2px;justify-items:end}
+.row .go{opacity:.55;transition:opacity .2s}
+a.row:hover .go,a.row:focus-visible .go{opacity:1}
+.ears{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 22px;padding:18px 22px;border-radius:28px;background:var(--ink);color:var(--paper)}
+.ears strong{display:block;font:800 clamp(19px,2.2vw,24px)/1.15 var(--display);letter-spacing:-.025em}
+.ears p{margin:3px 0 0;color:#cfc5b6}
+.ears .btn.solid{background:var(--paper);border-color:var(--paper);color:var(--ink);padding:12px 18px;font-size:14px}
+.mine{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0;padding:14px 18px;border-radius:24px;border:2px dashed var(--line);color:var(--muted)}
+.mine b{color:var(--ink)}
+/* the rows fold by the width they get, which the sidebar narrows */
+.rows{container-type:inline-size}
+@container (max-width:800px){
+  .row{grid-template-columns:46px minmax(0,1fr) auto;gap:10px 12px}
+  .rank{width:46px;height:46px;font-size:20px}
+  .row .num:not(.lead){display:none}
+  .row .note{grid-column:2/-1;justify-self:start;justify-items:start;text-align:left;grid-auto-flow:column;gap:10px}
+}
+@media (max-width:860px){.ears{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Public</p><h1>Leaderboard</h1><p>Published model versions, ranked by blind listening: people hear two restorations of the same recording without names and pick one. The metrics are there for reference. Open a model for its public card.</p></div>
+  </div>
+  <section class="ears" aria-label="Where the ranking comes from">
+    <div><strong>The ranking comes from ears.</strong><p>Every blind vote in the arena moves these ratings. Names show only after you vote.</p></div>
+    <a class="btn solid" href="versus.html">Vote blind in the arena →</a>
+  </section>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search models or teams" aria-label="Search models or teams">
+    <select id="track" aria-label="Track"></select>
+    <button type="button" class="tool" id="latest" aria-pressed="true">Latest version only</button>
+  </div>
+  <ol class="rows" id="rows"></ol>
+  <div id="mine"></div>
+  <p class="fineprint">Metrics are computed by OpenRestor on upload, against a clean test set that is never published. A preference score appears only after enough comparisons from distinct listeners; exact thresholds remain to be decided.</p>
+</main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { ws, TRACKS, showMetric, modelHref, esc, $ } = OR;
+OR.top('leaderboard');
+const S = { q: '', track: '', latest: true };
+$('#track').innerHTML = '<option value="">All tracks</option>' + TRACKS.map(t => `<option>${esc(t)}</option>`).join('');
+
+const visible = () => { const q = S.q.toLowerCase(); return OR.standings().filter(e => (!q || `${e.name} ${e.team}`.toLowerCase().includes(q)) && (!S.track || e.track === S.track) && (!S.latest || e.latest)); };
+
+function render() {
+  const list = visible();
+  let n = 0;
+  $('#rows').innerHTML = list.length ? list.map(e => `<li><a class="row" href="${modelHref(e.key)}" data-tone="${e.tone}">
+    <span class="rank">${e.rating == null ? '–' : ++n}</span>
+    <span class="id"><span class="kicker">${esc(e.team)} · ${esc(e.track)}</span><strong>${esc(e.name)}<small>${esc(e.ver)}</small></strong></span>
+    <span class="num lead"><small>Preference</small><b>${e.rating == null ? 'Pending' : e.rating.toFixed(0)}</b></span>
+    <span class="num"><small>Votes</small><b>${e.votes}</b><i>${e.listeners} listeners</i></span>
+    <span class="num"><small>SI-SDR</small><b>${showMetric(e.sisdr, 'sisdr')} dB</b></span>
+    <span class="num"><small>Log-mel</small><b>${showMetric(e.lmd, 'lmd')} dB</b></span>
+    <span class="note">${e.yours ? 'Your model' : e.latest ? (e.rating == null ? 'Needs more votes' : '') : 'Older version'}<span class="go">Card →</span></span>
+  </a></li>`).join('') : '<li><p class="empty">No published model matches.</p></li>';
+  const c = ws.user ? ws.current() : null;
+  $('#mine').innerHTML = !c?.id || c.status === 'published' ? '' : `<p class="mine"><span><b>${esc(c.name)} ${esc(c.ver)}</b> is ${c.status === 'shared' ? 'in review' : 'private'}. It joins this table when you publish it.</span><a class="btn" href="workspace.html">Open my workspace</a></p>`;
+}
+$('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
+$('#track').addEventListener('change', e => { S.track = e.target.value; render(); });
+$('#latest').addEventListener('click', e => { S.latest = !S.latest; e.currentTarget.setAttribute('aria-pressed', String(S.latest)); render(); });
+render();
+</script>
+</body>
+</html>

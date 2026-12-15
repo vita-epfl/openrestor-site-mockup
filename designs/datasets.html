@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Datasets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Datasets: one card per dataset. Each says what the audio is, which tracks use it, how its test inputs are damaged,
+   shows that in a picture, and has its own download. Nothing on one card describes another dataset. */
+.dsets{display:grid;gap:16px;container-type:inline-size}
+.dcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden}
+.dc-main{display:grid;gap:16px;align-content:start;padding:22px 24px}
+.dc-head{display:grid;gap:4px}
+.dc-head .kicker{color:var(--strong);opacity:1}
+.dc-head h2{margin:0;font:800 clamp(24px,2.6vw,32px)/1.05 var(--display);letter-spacing:-.03em}
+.dc-head p:last-child{margin:2px 0 0;color:var(--muted);max-width:56ch}
+.dc-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0;padding:12px 0;border-block:1px solid var(--line)}
+.dc-facts dt{font:600 10px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dc-facts dd{margin:4px 0 0;font-weight:600;font-size:13.5px;line-height:1.3}
+.dc-sub{margin:0 0 8px;font:600 10px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dc-tracks{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.dc-tracks li{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;font-size:13.5px}
+.dc-tracks li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--strong);flex:none;align-self:center}
+.dc-tracks b{font:800 15px/1.2 var(--display);letter-spacing:-.01em}
+.dc-tracks span{color:var(--muted)}
+.dc-deg p:not(.dc-sub){margin:0;font-size:13.5px}
+.dc-deg ul{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}
+.dc-deg li{padding:4px 9px;border-radius:999px;background:color-mix(in oklab,var(--bg) 45%,var(--card));color:var(--tone);font-size:12px;font-weight:600}
+.dc-deg li b{margin-right:5px;font:600 10px/1 var(--mono);opacity:.7}
+.dc-deg li.eg{background:var(--strong);color:#fff}
+.dc-acts{display:flex;gap:8px;flex-wrap:wrap}
+.dc-examples summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.dc-examples ul{display:grid;gap:6px;margin:8px 0 4px;padding-left:20px}
+.dc-examples .link{white-space:normal;overflow-wrap:anywhere}
+.dc-examples p{margin:0;color:var(--muted);font-size:12.5px}
+.dc-pair{display:grid;gap:6px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.dc-pair h3{margin:0;font-size:14px}
+.dc-pair .dc-acts .btn[aria-pressed="true"]{border-color:var(--strong);color:var(--strong);font-weight:700}
+.dc-transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.dc-transport input{width:100%;min-width:0;accent-color:var(--strong)}
+.dc-transport output{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+/* the picture: how one test input is made */
+.dc-fig{margin:0;display:grid;gap:14px;align-content:center;padding:24px;background:color-mix(in oklab,var(--bg) 40%,var(--paper));color:var(--tone)}
+.chain{display:grid;justify-items:center;gap:5px;margin:0;padding:0;list-style:none}
+.chain li{display:grid;gap:2px;padding:9px 13px;border-radius:12px;background:var(--card);color:var(--ink);font-weight:700;font-size:13.5px;line-height:1.2}
+.chain li small{font:600 9.5px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chain li.deg{background:var(--strong);color:#fff}
+.chain li.deg small{color:#ffffffbf}
+.chain li.hid{background:none;border:1.5px dashed var(--strong);color:var(--strong);padding:7.5px 11.5px}
+.chain li.hid small{color:inherit;opacity:.8}
+.chain .to{padding:0;background:none;color:var(--strong);font-weight:800;line-height:1}
+.chain li.grp{display:flex;align-items:center;gap:6px;padding:0;background:none}
+.chain .grp>span{display:grid;gap:2px;justify-items:center;padding:7.5px 11.5px;border-radius:12px;border:1.5px dashed var(--strong);color:var(--strong);font-weight:700}
+.chain .grp>span small{font:600 9.5px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.chain .grp>i{font-style:normal;font-weight:800;color:var(--strong)}
+.chain li{justify-items:center;text-align:center}
+.dc-fig figcaption{font-size:12.5px;line-height:1.5;max-width:60ch;text-wrap:pretty}
+.dc-fig figcaption b{margin-right:6px;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.dc-fig figcaption a{color:inherit}
+.spec{display:grid;gap:6px;padding:12px 12px 8px;border-radius:14px;background:var(--card);color:var(--ink)}
+.spec .label{display:flex;justify-content:space-between;gap:8px;margin:0}
+.plot{position:relative;height:clamp(80px,13vh,120px);border-radius:8px;overflow:hidden;background:var(--ink)}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%}
+.plot .hz{position:absolute;left:0;right:0;height:0;border-top:1px dashed #fffbf440;pointer-events:none}
+.plot .hz span{position:absolute;left:6px;bottom:2px;font:600 9.5px/1 var(--mono);color:#fffbf4b3}
+.axis-t{display:flex;justify-content:space-between;font:600 10px/1 var(--mono);color:var(--muted);padding-top:2px}
+@container (max-width:860px){.dcard{grid-template-columns:1fr}}
+@container (max-width:860px){.dc-facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:600px){.dc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.dc-main,.dc-fig{padding:18px}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="page">
+  <div class="page-head">
+    <div><p class="kicker">Resources</p><h1>Datasets</h1><p>Three datasets with 30-second excerpts. Restore the Test split for listening submissions and compute metrics locally on the separate Evaluation split.</p></div>
+    <a class="link" href="tools.html">Run and score locally: API and tools →</a>
+  </div>
+  <div class="dsets" id="sets"></div>
+</main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="../audio/datasets/examples.js"></script>
+<script>
+'use strict';
+const { CLASSES, esc, fmt, $, $$ } = OR;
+OR.top('datasets');
+
+// The demo audio is a Synthetic Simple clip with the Noise class: it is the real example on that card only.
+const clip = OR.clips[0];
+const EG = clip ? CLASSES.indexOf(clip.degradation) : -1;
+const n2 = i => String(i + 1).padStart(2, '0');
+const tbd = t => `<span class="tbd">${t}</span>`;
+const lic = clip && /by\/4\.0/.test(clip.license) ? 'CC BY 4.0' : 'Creative Commons';
+const node = (label, small = '', cls = '') => `<li${cls ? ` class="${cls}"` : ''}>${small ? `<small>${small}</small>` : ''}${label}</li>`;
+const TO = '<li class="to" aria-hidden="true">↓</li>';
+const HIDDEN = n => `<li class="grp">${Array.from({ length: n }, () => '<span><small>hidden</small>?</span>').join('<i aria-hidden="true">+</i>')}</li>`;
+
+const SETS = [
+  { id: 'simple', n: 1, lead: 'One degradation per clip, chosen from 19 classes. Two tracks share this dataset.',
+    pairs: datasetAudioExamples.simple,
+    facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', '201 h of clean music'], ['Training pairs', 'Included'], ['Clip length', '30 s']],
+    tracks: [['Synthetic Simple Informed', 'the model is told the class'], ['Synthetic Simple Blind', 'the class is hidden']],
+    deg: `<p class="dc-sub">19 degradation classes</p><ul>${CLASSES.map((c, i) => `<li${i === EG ? ' class="eg" title="The class of the example on the right"' : ''}><b>${n2(i)}</b>${esc(c)}</li>`).join('')}</ul>`,
+    chain: node('Clean music', 'FMA') + TO + node(EG >= 0 ? esc(CLASSES[EG]) : 'One class', 'one class', 'deg') + TO + node('Test input', 'what the model gets'),
+    spec: true,
+    cap: `One class is applied to each clip. Here, a real test input from this preview with class ${EG >= 0 ? n2(EG) + ' · ' + esc(CLASSES[EG]) : ''}: mel spectrogram from 40 Hz to 11 kHz, brighter is louder.${clip ? ` Excerpt from “<a href="${esc(clip.source)}">${esc(clip.title)}</a>” by ${esc(clip.artist)}, ${lic}, Free Music Archive.` : ''}` },
+  { id: 'multiple', n: 2, lead: 'Several degradations combined on each clip, with the details hidden from the model.',
+    pairs: datasetAudioExamples['multiple-blind'],
+    facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', tbd('to be confirmed')], ['Training pairs', 'Included'], ['Clip length', '30 s']],
+    tracks: [['Synthetic Multiple Blind', 'what was applied is hidden']],
+    deg: '<p class="dc-sub">Degradations</p><p>Several per clip, combined. Which ones is not given to the model.</p>',
+    chain: node('Clean music', 'FMA') + TO + HIDDEN(3) + TO + node('Test input', 'what the model gets'),
+    cap: 'Degradations are stacked on each clip. The model is not told which were used.' },
+  { id: 'live', n: 3, lead: 'Real-world degraded live recordings, for open experimentation.',
+    facts: [['Audio', 'Internet Archive, live recordings'], ['Size', '5 h of real recordings'], ['Training pairs', 'None'], ['Clip length', '30 s']],
+    tracks: [['Live Real', 'real damage, not labelled']],
+    deg: '<p class="dc-sub">Degradations</p><p>Whatever the recording has. Real, and not labelled.</p>',
+    examples: [
+      ['Tater Famine · Government', 'https://archive.org/details/TaterFamine-LiveAtTheCrowsNest2009/03Government.mp3'],
+      ['TEFKEMET · Call On Di Mosthigh (Live)', 'https://archive.org/details/back_20240522/CALL+ON+DI+MOSTHIGH+%28LIVE%29.wav'],
+    ],
+    chain: node('Live recording', 'Internet Archive') + TO + node('Real damage', 'as recorded', 'hid') + TO + node('Test input', 'what the model gets'),
+    cap: 'Real recordings with real damage, used as they are. There is no paired clean reference.' },
+];
+
+function datasetExamples(set) {
+  const content = set.pairs ? set.pairs.map((pair, index) => `<article class="dc-pair" data-dataset="${set.id}" data-pair="${index}">
+      <h3>${esc(pair.title)}</h3>
+      <p>${esc(pair.artist)} · <a class="link" href="${esc(pair.source)}">Source</a> · <a class="link" href="${esc(pair.license)}">License</a></p>
+      <p>${esc(pair.split)} · ${esc(pair.degradation)} · 30 s</p>
+      <div class="dc-acts" role="group" aria-label="Audio version">
+        <button type="button" class="btn" data-version="clean" aria-pressed="true">Clean</button>
+        <button type="button" class="btn" data-version="degraded" aria-pressed="false">Degraded</button>
+      </div>
+      <div class="dc-transport">
+        <button type="button" class="btn" data-play>Play</button>
+        <input type="range" min="0" max="30" value="0" step="0.01" aria-label="Playback position">
+        <output>0:00 / 0:30</output>
+      </div>
+    </article>`).join('') : `<ul>${set.examples.map(([title, url]) => `<li><a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a></li>`).join('')}</ul>
+    <p>Full recordings open on Internet Archive in a new tab.</p>`;
+  return `<details class="dc-examples"><summary>Listen to examples</summary>${content}</details>`;
+}
+
+$('#sets').innerHTML = SETS.map(s => {
+  const d = OR.DATASETS.find(x => x.id === s.id);
+  return `<article class="dcard" data-tone="${d.tone}" aria-labelledby="ds-${s.id}">
+    <div class="dc-main">
+      <header class="dc-head"><p class="kicker">Dataset ${n2(s.n - 1)} · version 1.0</p><h2 id="ds-${s.id}">${esc(d.name)}</h2><p>${s.lead}</p></header>
+      <dl class="dc-facts">${s.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <div><p class="dc-sub">${s.tracks.length === 1 ? 'Track' : 'Tracks'}</p><ul class="dc-tracks">${s.tracks.map(([t, x]) => `<li><b>${esc(t)}</b><span>${x}</span></li>`).join('')}</ul></div>
+      <div class="dc-deg">${s.deg}</div>
+      ${datasetExamples(s)}
+      <div class="dc-acts"><button type="button" class="btn solid" data-get="${s.id}">↓ Download<span class="vh"> ${esc(d.name)}</span></button></div>
+    </div>
+    <figure class="dc-fig">
+      <ol class="chain" aria-label="How a test input is made">${s.chain}</ol>
+      ${s.spec && clip ? `<div class="spec" id="spec"><p class="label"><span>Example test input</span><span>${EG >= 0 ? n2(EG) + ' · ' + esc(CLASSES[EG]) : ''}</span></p>
+        <div class="plot" data-src="degraded"><canvas role="img" aria-label="Mel spectrogram of the example test input"></canvas></div>
+        <div class="axis-t" aria-hidden="true"><span>0 s</span><span>10 s</span><span>20 s</span><span>30 s</span></div></div>` : ''}
+      <figcaption><b>Fig. ${s.n}</b>${s.cap}</figcaption>
+    </figure>
+  </article>`;
+}).join('');
+
+const previewDeck = new OR.Deck();
+let currentPair;
+for (const panel of $$('.dc-pair')) {
+  const pair = SETS.find(set => set.id === panel.dataset.dataset).pairs[Number(panel.dataset.pair)];
+  const versions = $$('[data-version]', panel);
+  const play = $('[data-play]', panel);
+  const seek = $('input', panel);
+  const position = $('output', panel);
+  let selected = 'clean';
+
+  function loadPair() {
+    if (currentPair === panel) return;
+    previewDeck.pause();
+    currentPair = panel;
+    const sources = Object.fromEntries(Object.entries(pair.files).map(([version, file]) => [
+      version, { url: '../' + file, gain: 1, lag: 0 },
+    ]));
+    const time = Number(seek.value);
+    previewDeck.load(sources, selected);
+    previewDeck.seek(time);
+  }
+
+  for (const button of versions) {
+    button.addEventListener('click', () => {
+      selected = button.dataset.version;
+      for (const version of versions) version.setAttribute('aria-pressed', String(version === button));
+      if (currentPair === panel) previewDeck.setActive(selected);
+    });
+  }
+  play.addEventListener('click', () => {
+    loadPair();
+    previewDeck.toggle();
+  });
+  seek.addEventListener('input', () => {
+    if (currentPair === panel) previewDeck.seek(Number(seek.value));
+    else position.textContent = `${fmt(Number(seek.value))} / 0:30`;
+  });
+  previewDeck.on('state', playing => {
+    if (currentPair === panel) play.textContent = playing ? 'Pause' : 'Play';
+  }).on('time', time => {
+    if (currentPair !== panel) return;
+    seek.value = time;
+    position.textContent = `${fmt(time)} / 0:30`;
+  });
+}
+previewDeck.on('error', () => OR.toast('Audio playback could not start. Please try again.'));
+$$('.dc-examples').forEach(details => {
+  details.addEventListener('toggle', () => {
+    if (!details.open && currentPair && details.contains(currentPair)) previewDeck.pause();
+  });
+});
+
+// The example: the real degraded input of the first excerpt, with frequency marks. The clean reference is not shown.
+const WARM = OR.lut([[0, [29, 26, 23]], [0.42, [86, 38, 22]], [0.7, [222, 84, 23]], [0.9, [255, 217, 176]], [1, [255, 252, 245]]]);
+if (clip && $('#spec')) {
+  const marks = [[100, '100 Hz'], [1000, '1 kHz'], [5000, '5 kHz']];
+  $$('.plot').forEach(p => p.insertAdjacentHTML('beforeend', marks.map(([hz, l]) => `<span class="hz" style="bottom:${(OR.hzToFrac(hz) * 100).toFixed(1)}%" aria-hidden="true"><span>${l}</span></span>`).join('')));
+  const draw = () => $$('.plot').forEach(p => {
+    const { ctx, w, h } = OR.fit($('canvas', p));
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(OR.specImage(clip, p.dataset.src, 'warm', WARM), 0, 0, w, h);
+  });
+  new ResizeObserver(draw).observe($('#spec'));
+}
+$('#sets').addEventListener('click', e => {
+  const g = e.target.closest('[data-get]'); if (g) return OR.openDataset(g.dataset.get);
+});
+</script>
+</body>
+</html>

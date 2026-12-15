@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf7f1">
+<title>OpenRestor · Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+/* Home, short: the question and the way in, the benchmark in numbers, then the standings and the steps side by side. */
+.home{gap:26px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,48px)}
+.hero .kicker{color:var(--muted)}
+.hero h1{margin:8px 0 12px;font:800 clamp(32px,4.2vw,52px)/1 var(--display);letter-spacing:-.04em;text-wrap:balance}
+.hero p.lede{margin:0;font-size:15px;color:var(--muted);max-width:52ch;text-wrap:pretty}
+.cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.cta .next{padding:12px 18px;font-size:14px}
+.cta .btn{padding:11px 16px;font-size:13px}
+.byline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.byline .label{color:var(--you-strong)}
+.duo{display:grid;grid-template-columns:1fr 1fr;height:clamp(190px,30vh,270px);border-radius:16px;overflow:hidden;text-decoration:none;border:1px solid var(--line)}
+.duo .half[data-tone=a] .letter{left:-.05em}.duo .half[data-tone=b] .letter{right:-.05em}
+.duo .listen{height:min(64cqh,64cqw,180px)}
+.duo:hover .half:not(.on){background:color-mix(in oklab,var(--bg) 60%,var(--paper))}
+
+/* standings and steps, side by side */
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px 28px;align-items:start}
+.cols .sec{gap:12px}
+.steps{display:grid;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;padding:13px 16px}
+.steps li+li{border-top:1px solid var(--line)}
+.steps b{grid-row:1/3;font:600 12px/1.6 var(--mono);color:var(--you-strong)}
+.steps strong{font:800 16.5px/1.2 var(--display);letter-spacing:-.02em}
+.steps p{margin:0;font-size:13px;color:var(--muted);text-wrap:pretty}
+.steps a{color:var(--ink);font-weight:600}
+@media (max-width:1100px){.cols{grid-template-columns:1fr}}
+@media (max-width:860px){.hero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="page home">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div>
+      <p class="kicker">An open benchmark for music restoration</p>
+      <h1 id="heroTitle">Which one sounds better?</h1>
+      <p class="lede">OpenRestor ranks music restoration models by blind listening. Listeners hear two restorations of the same damaged recording, without names, and pick one. Objective metrics sit next to the ranking for reference.</p>
+      <div class="cta"><a class="next dark" href="versus.html">Start listening</a><a class="btn" href="datasets.html" data-or-get><svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0-3.2-3.2M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> Download the datasets</a><a class="btn" id="join" href="signin.html#create">Create an account</a></div>
+      <p class="byline"><span class="label">Research project</span>VITA laboratory, EPFL, Lausanne</p>
+    </div>
+    <figure class="fig">
+      <a class="duo" href="versus.html" aria-label="Open the blind arena">
+        <span class="half on" data-tone="a"><span class="letter" aria-hidden="true">A</span><span class="half-in"><span class="listen"><b>A</b></span></span></span>
+        <span class="half" data-tone="b"><span class="letter" aria-hidden="true">B</span><span class="half-in"><span class="listen"><b>B</b></span></span></span>
+      </a>
+      <figcaption><b>Fig. 1</b>The arena. A and B are two restorations of the same 30-second clip, on one player. Names, metrics and other listeners’ picks appear only after the vote.</figcaption>
+    </figure>
+  </section>
+
+  <dl class="glance" id="glance" aria-label="The benchmark in numbers"></dl>
+
+  <div class="cols">
+    <section class="sec" aria-labelledby="s1">
+      <header class="sec-head"><span class="sec-n">01</span><h2 id="s1">Current standings</h2><a class="link end" href="leaderboard.html">Full leaderboard →</a></header>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th class="rk" scope="col">#</th><th scope="col">Model</th><th class="r" scope="col">Preference</th><th class="r" scope="col">Votes</th><th class="r" scope="col">SI-SDR ↑</th></tr></thead>
+          <tbody id="board"></tbody>
+        </table>
+      </div>
+      <p class="tbl-note"><b>Preference</b> is an Elo-style rating from blind pairwise votes. <b>SI-SDR</b> (dB) compares each restoration with the clean reference, computed by OpenRestor; the clean audio is never published. Latest version of each model.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="s2">
+      <header class="sec-head"><span class="sec-n">02</span><h2 id="s2">How to take part</h2><a class="link end" href="tools.html">API and tools →</a></header>
+      <ol class="steps">
+        <li><b>01</b><strong>Download a track</strong><p>Test inputs, the clip manifest and a format checker. <a href="datasets.html" data-or-get>Download data</a></p></li>
+        <li><b>02</b><strong>Run locally</strong><p>Run your model on every test clip. Your model stays on your machine; only the restored audio is uploaded.</p></li>
+        <li><b>03</b><strong>Upload privately</strong><p>Create a model card in your <a href="workspace.html">workspace</a> and upload the results. OpenRestor computes the metrics. Only you can hear them.</p></li>
+        <li><b>04</b><strong>Review or publish</strong><p>Send a blind link to reviewers, or publish to the leaderboard. Publishing needs public code.</p></li>
+      </ol>
+    </section>
+  </div>
+</main>
+<footer id="foot"></footer>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script>
+'use strict';
+const { DATASETS, TRACKS, CLASSES, showMetric, esc, $ } = OR;
+OR.top('home');
+if (OR.ws.user) { const j = $('#join'); j.textContent = 'Open my workspace'; j.href = 'workspace.html'; }
+
+// The benchmark in numbers. Votes count each blind comparison once.
+const board = OR.standings();
+const votes = Math.round(board.reduce((n, e) => n + e.votes, 0) / 2);
+const cell = (label, value, note) => `<div><dt>${label}</dt><dd>${value}<small>${note}</small></dd></div>`;
+$('#glance').innerHTML = [
+  cell('Datasets', DATASETS.length, 'version 1.0'),
+  cell('Tracks', TRACKS.length, 'informed, blind, real'),
+  cell('Degradation classes', CLASSES.length, 'in Synthetic Simple'),
+  cell('Test clips', '100', 'per track, 30 s each'),
+  cell('Published versions', board.length, `${board.filter(e => e.rating != null).length} with a rating`),
+  cell('Blind votes', votes.toLocaleString('en'), 'pairwise comparisons'),
+].join('');
+
+// 01: the top of the leaderboard, latest versions only.
+let rank = 0;
+$('#board').innerHTML = board.filter(e => e.latest).slice(0, 5).map(e => `<tr data-tone="${e.tone}">
+  <td class="rk">${e.rating == null ? '–' : ++rank}</td>
+  <td><div class="nm"><i aria-hidden="true"></i><div><a class="nm-link" href="${OR.modelHref(e.key)}"><strong>${esc(e.name)}</strong><small>${esc(e.ver)}</small></a><span>${esc(e.team)}</span></div></div></td>
+  <td class="r">${e.rating == null ? '<span class="dim">Pending</span>' : `<span class="big">${e.rating.toFixed(0)}</span>`}</td>
+  <td class="r">${e.votes}</td>
+  <td class="r">${showMetric(e.sisdr, 'sisdr')}</td>
+</tr>`).join('');
+</script>
+</body>
+</html>
