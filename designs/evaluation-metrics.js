@@ -44,6 +44,7 @@ window.OREvaluation = (() => {
   const maxColumns = 14;
   // Illustrative ranges for the built-in cards. The model and metric IDs keep the values stable.
   const demoRanges = {
+    rating: [970, 1120],
     zimtohrli: [0.18, 0.69], rmmsnr_db: [8, 20], si_sdr_db: [8, 20], log_mel: [1.9, 6.5],
     clap_cosine: [0.74, 0.96], log_mel_ssim: [0.65, 0.96], mad: [0.13, 0.88], kad: [0.015, 0.16],
     visqol: [2.6, 4.8], audiobox_ce: [4.6, 8.8], audiobox_cu: [4.1, 8.7], audiobox_pc: [4.3, 9],

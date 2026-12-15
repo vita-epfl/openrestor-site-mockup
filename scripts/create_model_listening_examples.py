@@ -4,10 +4,14 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from http.client import IncompleteRead
 import json
 from pathlib import Path
+import re
 import subprocess
 import tarfile
+from time import sleep
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,10 +49,11 @@ def public_manifest(url):
 
 
 def degraded_wav(url, entry, offset):
-    info = tarfile.TarInfo.frombuf(read_range(url, offset, 512), "utf-8", "strict")
+    member = read_range(url, offset, 512 + WAV_BYTES)
+    info = tarfile.TarInfo.frombuf(member[:512], "utf-8", "strict")
     if info.name != entry["audio_path"] or info.size != WAV_BYTES or not info.isfile():
         raise ValueError(f"Unexpected Test TAR member: {info.name}")
-    data = read_range(url, offset + 512, info.size)
+    data = member[512:]
     if hashlib.sha256(data).hexdigest() != entry["sha256"]:
         raise ValueError(f"Invalid Test WAV checksum: {info.name}")
     return data
@@ -58,14 +63,79 @@ def encode(data, path, filters=None):
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", "pipe:0"]
     if filters:
         command += ["-af", filters]
-    subprocess.run([*command, "-map_metadata", "-1", "-threads", "1",
-                    "-c:a", "libmp3lame", "-b:a", "160k", str(path)], input=data, check=True)
+    codec = ["-c:a", "libopus", "-b:a", "80k", "-f", "opus"] if path.suffix == ".opus" else [
+        "-c:a", "libmp3lame", "-b:a", "160k", "-f", "mp3",
+    ]
+    temporary = path.with_suffix(".partial")
+    subprocess.run([*command, "-map_metadata", "-1", "-threads", "1", *codec, str(temporary)],
+                   input=data, check=True)
+    temporary.replace(path)
+
+
+def fetch(operation, *args):
+    for attempt in range(4):
+        try:
+            return operation(*args)
+        except (URLError, TimeoutError, IncompleteRead):
+            if attempt == 3:
+                raise
+            sleep(2 ** attempt)
+
+
+def complete_sonicflow():
+    """Add attributed pairs for the same ten excerpts in every Simple class."""
+    catalog_path = ROOT / "designs" / "test-listening-data.js"
+    prefix = "window.OR_TEST_LISTENING = "
+    catalog = json.loads(catalog_path.read_text().removeprefix(prefix).strip().removesuffix(";"))
+    if catalog["release"] != RELEASE:
+        raise ValueError("The existing listening selection uses a different dataset release.")
+    credits = catalog["sets"]["simple-noise"]
+    if len(credits) != 10 or any("/licenses/by/" not in r["license_url"] or not r["source_url"] for r in credits):
+        raise ValueError("The fixed Test selection needs ten attributed CC BY excerpts.")
+    archives = set(re.findall(r"simple/test/([a-z0-9_]+)/part-0001\.tar", (ROOT / "downloads" / "archives.html").read_text()))
+    if len(archives) != 19 or "noise" not in archives:
+        raise ValueError("Expected the 19 published Synthetic Simple Test archives.")
+    variant = VARIANTS["simple-noise"]["sonic"]
+    stride = 512 + (WAV_BYTES + 511) // 512 * 512
+
+    def render_class(degradation):
+        url = BASE + f"simple/test/{degradation}/part-0001.tar"
+        manifest, first = fetch(public_manifest, url)
+        items = {row["id"]: (row, first + index * stride) for index, row in enumerate(manifest)}
+        dataset = "simple-" + degradation
+        directory = ROOT / "audio" / "model-cards" / dataset
+        directory.mkdir(parents=True, exist_ok=True)
+
+        rows = []
+        for credit in credits:
+            item_id = credit["id"]
+            entry, offset = items[item_id]
+            source = directory / f"{item_id}-degraded.opus"
+            restored = directory / f"{item_id}-sonic.opus"
+            if not (source.is_file() and restored.is_file()):
+                data = fetch(degraded_wav, url, entry, offset)
+                encode(data, source)
+                encode(data, restored, variant)
+            print(f"Ready {dataset}/{item_id}", flush=True)
+            rows.append({**credit, "inputSha256": entry["sha256"]})
+        return dataset, rows
+
+    with ThreadPoolExecutor(max_workers=6) as workers:
+        catalog["sets"].update(workers.map(render_class, sorted(archives - {"noise"})))
+    catalog_path.write_text(prefix + json.dumps(catalog, ensure_ascii=False, indent=2) + ";\n", encoding="utf8")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("attribution", type=Path, help="JSON list of Test IDs and source credits")
+    parser.add_argument("attribution", nargs="?", type=Path, help="JSON list of Test IDs and source credits")
+    parser.add_argument("--complete-sonicflow", action="store_true",
+                        help="Extend the existing CC BY listening selection across all Simple classes")
     args = parser.parse_args()
+    if args.complete_sonicflow:
+        complete_sonicflow()
+        return
+    if not args.attribution:
+        parser.error("Supply the attribution JSON or use --complete-sonicflow.")
     credits = json.loads(args.attribution.read_text())
     candidates = [r for r in sorted(credits, key=lambda r: r["id"])
                   if "/licenses/by/" in (r["license_url"] or "") and r["source_url"]]

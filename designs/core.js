@@ -19,6 +19,11 @@
   const TRACKS = ['Synthetic Simple Informed', 'Synthetic Simple Blind', 'Synthetic Multiple Blind', 'Live Real'];
   const TRACK_CODES = ['SSI', 'SSB', 'SMB', 'LR'];
   const CLASSES = ['Spectral EQ', 'Smartphone capture', 'Low-pass', 'High-pass', 'Compression', 'Saturation / overdrive', 'Small-room reverb', 'Large-room reverb', 'Mixed reverb', 'Real reverb', 'Distant microphone', 'Noise', 'Hum', 'Clicks / crackle', 'Dropouts / glitches', 'Codec', 'Stereo collapse', 'Channel damage', 'Pitch / speed instability'];
+  const CLASS_IDS = [
+    'spectral_eq', 'smartphone_capture', 'lowpass', 'highpass', 'compression', 'saturation_overdrive',
+    'reverb_small', 'reverb_big', 'reverb_mix', 'reverb_real', 'distant_mic_capture', 'noise', 'hum',
+    'clicks_crackle', 'dropouts_glitches', 'codec', 'stereo_collapse', 'channel_damage', 'pitch_speed_instability',
+  ];
   const OVERALL = 'Overall';
   const isSimple = track => track === TRACKS[0] || track === TRACKS[1];
   const trackCode = track => TRACK_CODES[TRACKS.indexOf(track)] || '';
@@ -296,7 +301,7 @@
       `<option${cls === selected ? ' selected' : ''}>${esc(cls)}</option>`).join('');
     const count = `${classes.length} / ${CLASSES.length} classes with results`;
     const note = overallAvailable ? count : `${count} · Overall needs a complete, comparable result for all classes.`;
-    return `<div class="card-result-picker"><label for="card-scope">Results</label>
+    return `<div class="card-result-picker"><label for="card-scope">Degradation</label>
       <select id="card-scope">${options}</select><span class="results-note">${note}</span></div>`;
   }
 
@@ -341,8 +346,10 @@
       if (!isSimple(row.track)) return row;
       const classes = row.key === 'lp' || !row.latest ? [row.cls] : CLASSES;
       const cls = scope || row.cls, overall = classes.length === CLASSES.length;
-      return { ...row, cls, classes, overall, rating: cls === 'Noise' ? row.rating : null,
-        scoreKey: cls === 'Noise' ? row.key : row.key + ':' + cls };
+      const scoreKey = cls === 'Noise' ? row.key : row.key + ':' + cls;
+      const rating = cls === 'Noise' ? row.rating
+        : row.key === 'sonic' ? Math.round(OREvaluation.demoValue(scoreKey, 'rating')) : null;
+      return { ...row, cls, classes, overall, rating, scoreKey };
     });
     return [...demoRows, ...mine].filter(row => {
       if (!isSimple(row.track) || !scope) return true;
@@ -1035,5 +1042,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

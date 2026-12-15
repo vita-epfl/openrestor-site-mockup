@@ -8,16 +8,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=track-results">
+<link rel="stylesheet" href="app.css?v=complete-demo">
 </head>
 <body>
 <header id="top"></header>
 <main class="page">
   <div class="page-head">
-    <div><p class="kicker" id="track"></p><h1 id="name"></h1><p id="status"></p></div>
+    <div><p class="model-track" id="track"></p><h1 id="name"></h1><p id="status"></p></div>
     <div class="dataset-download-actions" id="actions"></div>
   </div>
-  <div id="result-picker" hidden></div>
+  <div class="model-result-controls">
+    <div id="result-picker" hidden></div>
+    <button class="btn" type="button" id="view-metrics">View all metrics</button>
+  </div>
   <section class="sec" aria-labelledby="listening-title">
     <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
     <div id="listening"></div>
@@ -25,14 +28,14 @@
 </main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
-<script src="core.js?v=track-results"></script>
-<script src="evaluation-metrics.js?v=track-results"></script>
-<script src="results-table.js?v=track-results"></script>
-<script src="test-listening-data.js"></script>
-<script src="test-listening.js?v=track-results"></script>
+<script src="core.js?v=complete-demo"></script>
+<script src="evaluation-metrics.js?v=complete-demo"></script>
+<script src="results-table.js?v=complete-demo"></script>
+<script src="test-listening-data.js?v=complete-demo"></script>
+<script src="test-listening.js?v=complete-demo"></script>
 <script src="vendor/sha256.js"></script>
 <script src="submission-release.js"></script>
-<script src="submission-preflight.js?v=track-results"></script>
+<script src="submission-preflight.js?v=complete-demo"></script>
 <script>
 'use strict';
 const { ws, workspaceResult, modelName, isSimple, classResults, cardView, modelReady, modelHasAudio, OVERALL, CLASSES, $ } = OR;
@@ -73,10 +76,11 @@ function render() {
   const picker = $('#result-picker');
   picker.innerHTML = OR.resultPicker(classResults(card).map(result => result.cls), view.cls, workspaceResult(card, OVERALL).overall);
   picker.hidden = !picker.innerHTML;
-  const button = (action, label, primary = false, disabled = false) =>
-    `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}"${disabled ? ' disabled' : ''}>${label}</button>`;
+  $('#view-metrics').disabled = !view.metrics;
+  const button = (action, label, primary = false) =>
+    `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}">${label}</button>`;
   $('#actions').innerHTML = [
-    button('card', 'Card details'), button('metrics', 'View all metrics', false, !view.metrics),
+    button('card', 'Card details'),
     ...(simple || !published ? [button('upload', ready ? simple ? 'Add or update results' : 'Update results' : 'Upload results')] : []),
     ...(published ? [button('version', 'New version')] : []),
     ...(ready ? [button('files', 'Download results'), button('result', 'Share result')] : []),
@@ -87,12 +91,13 @@ function render() {
   audioVersion = revision;
 }
 const actions = {
-  card: OR.openCard, metrics: () => ORResults.openMetrics(workspaceResult(current(), selected().cls)),
+  card: OR.openCard,
   upload: () => OR.openUpload(selectResult), files: () => OR.openCardFiles(selected().cls), result: () => OR.openResultShare(selected().cls),
   study: OR.openStudy, publish: OR.openPublish, unpublish: OR.openUnpublish,
   version: () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }, current()),
 };
 $('#actions').addEventListener('click', event => actions[event.target.closest('[data-do]')?.dataset.do]?.());
+$('#view-metrics').onclick = () => ORResults.openMetrics(workspaceResult(current(), selected().cls));
 $('#result-picker').addEventListener('change', event => {
   if (event.target.id !== 'card-scope') return;
   selectResult(event.target.value);
