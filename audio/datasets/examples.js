@@ -54,29 +54,5 @@ const datasetAudioExamples = {
         "degraded": "audio/datasets/train-multiple.mp3"
       }
     }
-  ],
-  "live-real": [
-    {
-      "title": "09 Sweet Mary",
-      "artist": "Tater Famine",
-      "source": "https://archive.org/details/TaterFamine-LiveAtTheCrowsNest2009",
-      "license": "https://creativecommons.org/licenses/by/3.0/",
-      "split": "Evaluation",
-      "clipId": "blind_real--TaterFamine-LiveAtTheCrowsNest2009--00",
-      "files": {
-        "degraded": "audio/datasets/live-tater-famine.mp3"
-      }
-    },
-    {
-      "title": "Tefkemet Live at Clermont Central Florida Annual Reggae Festival 2021 (1Live)",
-      "artist": "TEFKEMET",
-      "source": "https://archive.org/details/back_20240522",
-      "license": "https://creativecommons.org/licenses/by/4.0/",
-      "split": "Evaluation",
-      "clipId": "blind_real--back_20240522--00",
-      "files": {
-        "degraded": "audio/datasets/live-tefkemet.mp3"
-      }
-    }
   ]
 };

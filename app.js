@@ -35,16 +35,16 @@ const DATASET_DETAILS = {
 };
 
 function datasetPreviews(data, expanded = false) {
-  const isLive = data.key === 'live-real';
-  const lanes = isLive ? [['degraded', 'Degraded recording']] : [['clean', 'Clean'], ['degraded', 'Degraded']];
   const examples = datasetAudioExamples[data.key];
+  if (!examples) return '';
+  const lanes = [['clean', 'Clean'], ['degraded', 'Degraded']];
   return `<details class="dataset-previews"${expanded ? ' open' : ''}>
     <summary>Listen to examples <span>${examples.length} × 30 sec</span></summary>
     <div class="dataset-preview-list">${examples.map(example => `<article class="comparison" data-comparison>
       <div class="dataset-preview-track">
         <h4>${esc(example.title)}</h4>
         <p>${esc(example.artist)} · <a href="${esc(example.source)}">Source</a> · <a href="${esc(example.license)}">License</a></p>
-        <p>${esc(example.split)} · ${esc(example.degradation || 'Degraded recording')}</p>
+        <p>${esc(example.split)} · ${esc(example.degradation)}</p>
       </div>
       ${comparisonPlayer(example, lanes)}
     </article>`).join('')}</div>
@@ -108,7 +108,7 @@ function liveReconstructionInstructions() {
 }
 function modelList(){return `${head('Private workspace','My model cards','Organize model cards, versions and private evaluation results.','<button class="btn primary" data-modal="create">＋ &nbsp; Create model card</button>')}<div class="tabbar"><button class="active">All models <span class="tag">2</span></button><button data-toast="Preview: filter controls are illustrative.">Private</button><button data-toast="Preview: filter controls are illustrative.">Published</button></div><div class="toolbar"><input placeholder="⌕  Search your models" id="modelSearch"><select id="modelFilter" aria-label="Filter by track"><option>All tracks</option>${tracks.map(t=>`<option>${t}</option>`).join('')}</select><select id="classFilter" aria-label="Filter by degradation class"><option>All classes</option>${degradationClasses.map(([,label])=>`<option>${label}</option>`).join('')}</select></div><div class="card" id="modelsTable">${modelTable()}</div><p class="model-sub" style="margin-top:14px">Private cards and uploaded files are visible only to you unless you choose to share them.</p>`}
 function comparisonPlayer(example, lanes) {
-  return `<div class="comparison-lanes"${lanes.length === 1 ? ' hidden' : ''}>${lanes.map(([key, label], index) => `
+  return `<div class="comparison-lanes">${lanes.map(([key, label], index) => `
     <button class="comparison-lane ${index === 0 ? 'selected' : ''}" type="button" data-version="${key}" aria-pressed="${index === 0}">
       <span class="lane-label">${label}</span><span class="lane-selected">${index === 0 ? '●' : '○'}</span>
     </button>

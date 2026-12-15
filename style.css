@@ -32,7 +32,6 @@ dialog{max-height:calc(100vh - 32px);overflow:auto}.modal-box{max-height:calc(10
 .dataset-detail-intro .dataset-downloads{max-width:310px}
 .dataset-split-links{margin-top:10px}
 .comparison-lane{display:flex;justify-content:space-between;align-items:center}
-.comparison-lanes[hidden]{display:none}
 
 .dataset-previews{margin:14px 0;border-top:1px solid var(--line);padding-top:10px}
 .dataset-previews summary{cursor:pointer;color:var(--green-dark);font-weight:700;font-size:13px}
