@@ -624,6 +624,9 @@
       if (c.track !== detected.track || c.cls !== detected.cls) {
         throw new Error('This export belongs to a different track or class. Create a separate model card.');
       }
+      if (c.status === 'published' && evaluation.pilot) {
+        throw new Error('A published card requires the full Evaluation split. Import the pilot into a private card.');
+      }
       const audio = await ORListening.storeSelection(c, files);
       Object.assign(c, { files: audio.total, metrics: true, evaluation, hasLocalAudio: true,
         audioRevision: Date.now(), date: 'Today' });
