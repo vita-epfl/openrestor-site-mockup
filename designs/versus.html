@@ -50,6 +50,17 @@ body:has(.source-card) #foot{align-self:end}
     conic-gradient(from 37deg,#141219 0deg,#333039 32deg,#625e68 49deg,#24222a 69deg,#121016 145deg,#36323e 201deg,#55515b 225deg,#1d1a24 248deg,#141219 360deg);
   animation:vinyl-turn 1.8s linear infinite paused
 }
+.source-card.input .vinyl{
+  background:
+    radial-gradient(circle closest-side,transparent 92%,#514851 98%,#b6a2a5 99%,#544852 100%),
+    linear-gradient(123deg,transparent 47%,#fff4ddad 48% 49.5%,#493c4880 50% 51%,transparent 52%) 8% 23% / 43% 38% no-repeat,
+    linear-gradient(126deg,transparent 49%,#eee0d17d 50% 51.5%,transparent 53%) 13% 15% / 34% 32% no-repeat,
+    linear-gradient(66deg,transparent 46%,#f4dfd3a6 47% 49%,#67515e85 50% 51%,transparent 52%) 92% 79% / 36% 36% no-repeat,
+    radial-gradient(ellipse at 29% 20%,#e8cdbb86,#b99b9b4a 13%,transparent 29%),
+    radial-gradient(ellipse at 70% 77%,#e5cbb76b,transparent 25%),
+    repeating-radial-gradient(circle closest-side,transparent 0 2px,#493b4a76 2px 2.7px,#f8e8e638 2.7px 3.2px,transparent 3.2px 4.6px),
+    conic-gradient(from 37deg,#6d5e69 0deg,#8b737d 34deg,#ad9199 54deg,#776571 86deg,#61545f 145deg,#957b80 203deg,#ad9098 225deg,#73616f 257deg,#6d5e69 360deg)
+}
 .vinyl::before,.vinyl::after{content:"";grid-area:1/1;border-radius:50%;aspect-ratio:1}
 .vinyl::before{
   width:36%;box-shadow:0 0 0 1px #0f0c14,inset 0 0 0 1px #ffffff55;
@@ -61,6 +72,7 @@ body:has(.source-card) #foot{align-self:end}
     conic-gradient(from 45deg,var(--bg) 0 72%,color-mix(in srgb,var(--strong) 30%,var(--bg)) 72% 100%)
 }
 .vinyl::after{width:3%;background:#17131c;box-shadow:0 0 0 1px #ffffff55}
+.source-card.input .vinyl::before{filter:saturate(.55)}
 .source-pad[data-playing] .vinyl{animation-play-state:running}
 @keyframes vinyl-turn{to{transform:rotate(1turn)}}
 .source-caption{display:grid;justify-items:center;gap:4px}
