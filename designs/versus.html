@@ -24,12 +24,11 @@ body:has(.source-card) #foot{align-self:end}
 .player.done{grid-template-areas:"vote vote vote vote"}
 .player.done>:not(.band){display:none}
 .player.done .band{padding:0;margin:0;border:0}
-.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(100%,1030px);margin-inline:auto;padding:clamp(12px,2.5vh,24px) clamp(14px,3vw,30px);min-height:0}
-.stage:has(>.input){grid-template-columns:repeat(3,minmax(0,1fr))}
-.stage:has(.source-card){padding-top:clamp(14px,4vh,36px)}
+.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(100%,1260px);margin-inline:auto;padding:clamp(12px,2.5vh,24px) clamp(14px,3vw,30px);min-height:0}
 .source-card{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--card);transition:background-color .16s,box-shadow .16s,border-color .16s}
+.source-card.input{grid-column:1/-1}
 .source-pad{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;width:100%;min-width:0;min-height:0;padding:10px;border:0;border-radius:inherit;background:none;text-align:left}
-.source-pad .spectral-art{height:clamp(60px,13vh,120px);background:#f4eee8}
+.source-pad .spectral-art{height:clamp(135px,23vh,250px);background:#f4eee8}
 .source-pad .spectral-art img{object-fit:fill}
 .mel-note{grid-column:1/-1;margin:0;color:var(--muted);font-size:12px}
 .source-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -128,12 +127,12 @@ body:has(.source-card) #foot{align-self:end}
   .results{grid-template-columns:1fr}
   .stage:has(.source-card){gap:8px;grid-template-rows:auto}
   .source-pad{padding:8px}
-  .source-pad .spectral-art{height:68px}
+  .source-pad .spectral-art{height:150px}
   .source-action kbd{display:none}
 }
 @media (max-width:630px){
   .stage:has(.source-card){grid-template-columns:minmax(0,1fr)}
-  .source-pad .spectral-art{height:52px}
+  .source-pad .spectral-art{height:125px}
   .source-tag{width:21px;height:21px}
   .source-title{gap:5px}
 }
