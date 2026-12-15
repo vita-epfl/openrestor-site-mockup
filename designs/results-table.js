@@ -15,6 +15,7 @@ window.ORResults = (() => {
     if (row.demo) return OREvaluation.demoValue(row.key, id);
   };
   const numeric = (row, id) => Number.isFinite(valueFor(row, id));
+  const directionLabel = ({ higher }) => `<small class="metric-direction"><span aria-hidden="true">${higher ? '↑' : '↓'}</span> ${higher ? 'Higher' : 'Lower'} is better</small>`;
 
   function bestValues(rows, column) {
     const groups = new Map();
@@ -41,7 +42,8 @@ window.ORResults = (() => {
     const heading = (column, span = '') => {
       const active = sort.key === column.id;
       return `<th scope="col" class="results-number"${span}${active ? ` aria-sort="${sort.descending ? 'descending' : 'ascending'}"` : ''}>
-        <button type="button" data-sort="${column.id}">${esc(unitLabel(column))} <span aria-hidden="true">${active ? sort.descending ? '↓' : '↑' : '↕'}</span></button></th>`;
+        <button type="button" data-sort="${column.id}">${esc(unitLabel(column))}${active ? ` <span aria-hidden="true">${sort.descending ? '▾' : '▴'}</span>` : ''}</button>
+        ${directionLabel(column)}</th>`;
     };
     const cell = (row, column) => {
       if (!numeric(row, column.id)) return '<td class="results-number"><span aria-label="Unavailable">—</span></td>';
@@ -79,7 +81,7 @@ window.ORResults = (() => {
     dialog('or-all-metrics', 'All metrics', esc(note), `<table class="results-table metric-details" aria-label="All model metrics">
       <thead><tr><th scope="col">Metric</th><th scope="col" class="results-number">Value</th></tr></thead>
       <tbody>${[preference, ...OREvaluation.columns].map(column => `<tr>
-        <th scope="row">${esc(unitLabel(column))}</th><td class="results-number">${format(valueFor(row, column.id), column)}</td>
+        <th scope="row">${esc(unitLabel(column))}${directionLabel(column)}</th><td class="results-number">${format(valueFor(row, column.id), column)}</td>
       </tr>`).join('')}</tbody>
     </table>`, '<button class="or-btn primary" value="close">Close</button>');
   }
