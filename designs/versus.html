@@ -12,7 +12,7 @@
 <style>
 /* The source cards select audio. The player confirms the vote. */
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
-body:has(.source-card){grid-template-rows:auto auto auto minmax(0,1fr);overflow:auto}
+body:has(.source-card){grid-template-rows:auto max-content auto minmax(0,1fr);overflow:auto}
 body:has(.source-card) #foot{align-self:end}
 #top{grid-row:1}#stage{grid-row:2}#player{grid-row:3}#foot{grid-row:4}
 /* the vote is the player's first row, right under the pads, light like the rest of the player */
@@ -28,9 +28,12 @@ body:has(.source-card) #foot{align-self:end}
 .source-card{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--card);transition:background-color .16s,box-shadow .16s,border-color .16s}
 .source-card.input{grid-column:1/-1;justify-self:center;width:calc((100% - var(--source-gap)) / 2)}
 .source-pad{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;width:100%;min-width:0;min-height:0;padding:10px;border:0;border-radius:inherit;background:none;text-align:left}
-.source-pad .spectral-art{height:clamp(135px,23vh,250px);background:#f4eee8}
+.source-pad .spectral-art{height:clamp(135px,23vh,250px);background:#000004}
 .source-pad .spectral-art img{object-fit:fill}
-.mel-note{grid-column:1/-1;margin:0;color:var(--muted);font-size:12px}
+.mel-note{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;color:var(--muted);font-size:12px}
+.mel-note p{margin:0}
+.mel-scale{display:flex;align-items:center;gap:7px;font:600 11px/1.2 var(--mono)}
+.mel-ramp{height:8px;width:104px;border-radius:4px}
 .source-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .source-title{display:flex;align-items:center;gap:8px;min-width:0;font:800 clamp(13px,1.4vw,17px)/1.15 var(--display)}
 .source-action{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:12px;font-weight:700}
@@ -207,10 +210,17 @@ const sourcesOf = r => ({ a: src(r.clip, r.a.id), b: src(r.clip, r.b.id), degrad
 // Listening is never a long chore, but a vote needs a few seconds of each side (unless the setup turns that off).
 const heard = side => deck.heard[side] || 0;
 const gateOk = () => !setup.listen || (heard('a') >= HEAR && heard('b') >= HEAR);
-const melColors = OR.lut([
-  [0, [248, 244, 239]], [.3, [239, 229, 231]], [.64, [194, 174, 198]], [1, [97, 76, 117]],
-]);
-const melImage = (clip, source) => OR.specImage(clip, source, 'arena-light', melColors).toDataURL();
+const infernoStops = [
+  [0, [0, 0, 4]], [.13, [35, 12, 76]], [.25, [87, 16, 110]],
+  [.38, [140, 35, 105]], [.5, [188, 55, 84]], [.63, [229, 92, 48]],
+  [.75, [249, 142, 9]], [.88, [248, 205, 55]], [1, [252, 255, 164]],
+];
+const melFloor = -45;
+const floorFraction = 1 - melFloor / OR.data.spec.dbMin;
+const melColors = OR.lut([[0, infernoStops[0][1]], ...infernoStops.map(([position, rgb]) =>
+  [floorFraction + position * (1 - floorFraction), rgb])]);
+const melRamp = infernoStops.map(([position, rgb]) => `rgb(${rgb.join(',')}) ${position * 100}%`).join(', ');
+const melImage = (clip, source) => OR.specImage(clip, source, 'arena-inferno', melColors).toDataURL();
 const blindMel = melImage(clips[0], 'sonic');
 
 function start({ keepTime = false } = {}) {
@@ -306,7 +316,12 @@ function resultsHTML() {
 function renderStage() {
   if (S.phase === 'results') { stage.innerHTML = resultsHTML(); return; }
   const roster = S.mode !== 'spar' ? '' : `<div class="roster" role="group" aria-label="Challenger"><span>vs</span>${['sonic', 'bloom', 'lp'].map(id => `<button type="button" data-challenger="${id}" aria-pressed="${id === S.challenger}">${esc(sys(id).name)}</button>`).join('')}<label for="blindMe"><input type="checkbox" id="blindMe"${S.blindMe ? ' checked' : ''}>Blind me</label></div>`;
-  const note = revealed() ? '' : '<p class="mel-note">A and B share an illustrative plot during blind voting.</p>';
+  const hint = revealed() ? '' : '<p>A and B share an illustrative plot during blind voting.</p>';
+  const note = `<div class="mel-note">
+    <span class="mel-scale" role="img" aria-label="Relative energy: ${melFloor} to 0 decibels">
+      ${melFloor} dB<span class="mel-ramp" style="background:linear-gradient(to right,${melRamp})"></span>0 dB
+    </span>${hint}
+  </div>`;
   stage.innerHTML = roster + (inputOn() ? inputHTML() : '') + restorationHTML('a') + restorationHTML('b') + note;
 }
 

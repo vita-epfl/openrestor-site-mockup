@@ -59,7 +59,7 @@ Regenerate the WebP textures with FFmpeg, NumPy, SciPy and Pillow installed:
 python scripts/create_spectral_art.py degraded.flac ace-step-restored.flac stable-audio-restored.flac
 ```
 
-The Arena uses the 400-frame, 64-band mel data already computed from its demo audio by `scripts/create_design_assets.mjs`. For a production upload service, start with precomputing the official degraded clips once and generating the restored previews after WAV validation. Use a fixed time and frequency grid and power scale within a comparison. Cache results by audio content hash and renderer version.
+The Arena uses the 400-frame, 64-band mel data already computed from its demo audio by `scripts/create_design_assets.mjs`. The Inferno palette shows relative energy on a shared −45 to 0 dB scale. For a production upload service, start with precomputing the official degraded clips once and generating the restored previews after WAV validation. Use a fixed time and frequency grid and power scale within a comparison. Cache results by audio content hash and renderer version.
 
 ## Model-card listening and metrics
 
