@@ -35,8 +35,17 @@ const DATASET_DETAILS = {
 };
 
 function datasetPreviews(data, expanded = false) {
+  if (data.key === 'live-real') {
+    return `<details class="dataset-previews"${expanded ? ' open' : ''}>
+      <summary>Listen to examples <span>Internet Archive</span></summary>
+      <ul class="dataset-source-links">
+        <li><a class="link" href="https://archive.org/details/TaterFamine-LiveAtTheCrowsNest2009/03Government.mp3" target="_blank" rel="noopener noreferrer">Tater Famine · Government ↗</a></li>
+        <li><a class="link" href="https://archive.org/details/back_20240522/CALL+ON+DI+MOSTHIGH+%28LIVE%29.wav" target="_blank" rel="noopener noreferrer">TEFKEMET · Call On Di Mosthigh (Live) ↗</a></li>
+      </ul>
+      <p class="dataset-source-note">Full source recordings open in a new tab.</p>
+    </details>`;
+  }
   const examples = datasetAudioExamples[data.key];
-  if (!examples) return '';
   const lanes = [['clean', 'Clean'], ['degraded', 'Degraded']];
   return `<details class="dataset-previews"${expanded ? ' open' : ''}>
     <summary>Listen to examples <span>${examples.length} × 30 sec</span></summary>
