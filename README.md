@@ -35,7 +35,7 @@ Rules the blind view follows:
 
 - The clean test audio is never published or played. Participants upload only their restored audio; OpenRestor computes SI-SDR and log-mel distance against the clean set it keeps, so metrics are not self-reported. Live Real has no matched clean version, so only listening counts there.
 - Nothing on screen is drawn from the audio, and no names, metrics, ratings or listener splits are shown, until the session is finished.
-- The comparison setup has three independent switches: the degraded input, "It's a tie", and a short listen before voting (3 seconds of A and of B). With the first two off, listeners get A and B and must choose. There is no "Both are bad". The study keeps the setup chosen at creation. The arena and the private comparison bench accept `?input=0&tie=0&listen=0`.
+- The comparison setup has three independent switches: the degraded input, "It's a tie", and a short listen before voting (one second each for A and B). With the first two off, listeners get A and B and must choose. There is no "Both are bad". The study keeps the setup chosen at creation. The arena and the private comparison bench accept `?input=0&tie=0&listen=0`.
 
 The account, model cards, studies, links and your own blind picks are kept for the browser tab only (`sessionStorage`), so creating a card, uploading and publishing carry from page to page and a published card appears on the leaderboard. Share result opens a read-only model card with the audio and metrics. Share listening study opens the blind voting page. Both demo links use the state in the current browser tab.
 
