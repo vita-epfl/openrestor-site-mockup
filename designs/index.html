@@ -71,15 +71,15 @@
           <tbody id="board"></tbody>
         </table>
       </div>
-      <p class="tbl-note"><b>Preference</b> is an Elo-style rating from blind pairwise votes. <b>SI-SDR</b> (dB) compares each restoration with the clean reference, computed by OpenRestor; the clean audio is never published. Latest version of each model.</p>
+      <p class="tbl-note"><b>Preference</b> is an Elo-style rating from blind pairwise votes. <b>SI-SDR</b> (dB) compares each restoration with the clean reference, computed locally on Evaluation. Latest version of each model.</p>
     </section>
 
     <section class="sec" aria-labelledby="s2">
-      <header class="sec-head"><span class="sec-n">02</span><h2 id="s2">How to take part</h2><a class="link end" href="tools.html">API and tools →</a></header>
+      <header class="sec-head"><span class="sec-n">02</span><h2 id="s2">How to take part</h2><a class="link end" href="evaluation.html">Evaluation protocol →</a></header>
       <ol class="steps">
-        <li><b>01</b><strong>Download a track</strong><p>Test inputs, the clip manifest and a format checker. <a href="datasets.html" data-or-get>Download data</a></p></li>
-        <li><b>02</b><strong>Run locally</strong><p>Run your model on every test clip. Your model stays on your machine; only the restored audio is uploaded.</p></li>
-        <li><b>03</b><strong>Upload privately</strong><p>Create a model card in your <a href="workspace.html">workspace</a> and upload the results. OpenRestor computes the metrics. Only you can hear them.</p></li>
+        <li><b>01</b><strong>Download a track</strong><p>Test inputs and the data needed for local Evaluation. <a href="datasets.html" data-or-get>Download data</a></p></li>
+        <li><b>02</b><strong>Run locally</strong><p>Restore Test clips for listening and compute metrics on Evaluation for synthetic tracks.</p></li>
+        <li><b>03</b><strong>Upload privately</strong><p>Create a model card in your <a href="workspace.html">workspace</a> and upload the results. For synthetic tracks, include the locally exported metrics and restored Test audio.</p></li>
         <li><b>04</b><strong>Review or publish</strong><p>Send a blind link to reviewers, or publish to the leaderboard. Publishing needs public code.</p></li>
       </ol>
     </section>

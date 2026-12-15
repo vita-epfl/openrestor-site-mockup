@@ -471,7 +471,10 @@
   const SIDE = [
     ['', '', [['index.html', 'Home', 'home', IC.home]]],
     ['Community', 'Public', [['versus.html', 'Arena', 'arena', IC.arena], ['leaderboard.html', 'Leaderboard', 'leaderboard', IC.board]]],
-    ['Resources', '', [['datasets.html', 'Datasets', 'datasets', IC.data]]],
+    ['Resources', '', [
+      ['datasets.html', 'Datasets', 'datasets', IC.data],
+      ['evaluation.html', 'Evaluation protocol', 'evaluation', IC.tools],
+    ]],
     ['Workspace', 'Private', [['workspace.html', 'My models', 'cards', IC.models], ['studies.html', 'Listening studies', 'studies', IC.studies]]],
     ['Account & tools', '', [['tools.html', 'API & tools', 'tools', IC.tools], ['account.html', 'Account', 'account', IC.user]]],
   ];
@@ -546,7 +549,7 @@
         <label for="or-u-metrics"><span>Evaluation metrics JSON</span><input type="file" id="or-u-metrics" accept=".json,application/json" required></label>
         <div><span>Detected track<small>Derived from the two exported files.</small></span><output id="or-u-track">Select both files</output></div>`;
   const UPLOAD_NOTE = 'Use the two files from a single OpenRestor export. The demo checks the run metadata, clip IDs and ZIP checksum in this browser.';
-  const uploadFooter = () => `<p class="or-note">${UPLOAD_NOTE}</p><p class="or-need" id="or-u-error" role="status"></p>`;
+  const uploadFooter = () => `<p class="or-note">${UPLOAD_NOTE} <a href="evaluation.html#prepare-submission">Prepare a submission</a></p><p class="or-need" id="or-u-error" role="status"></p>`;
   function handleResultSubmission(d, value, commit) {
     const zip = $('#or-u-audio', d), metrics = $('#or-u-metrics', d);
     const track = $('#or-u-track', d), error = $('#or-u-error', d);
