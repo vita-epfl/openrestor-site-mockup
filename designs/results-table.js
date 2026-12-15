@@ -7,7 +7,7 @@ window.ORResults = (() => {
   const columns = [preference, ...OREvaluation.columns];
   const scope = row => [row.track, row.cls || ''].join('\0');
   const audioScope = row => JSON.stringify([scope(row), row.evaluation
-    ? [row.evaluation.release, row.evaluation.pack, row.evaluation.count] : 'demo']);
+    ? [row.evaluation.release, row.evaluation.pack, row.evaluation.count, !!row.evaluation.pilot] : 'demo']);
   const groupFor = (row, column) => column.id === 'rating' ? scope(row) : audioScope(row);
   const valueFor = (row, id) => {
     if (id === 'rating') return row.rating;
@@ -34,7 +34,7 @@ window.ORResults = (() => {
     return (valueFor(a, key) - valueFor(b, key)) * (descending ? -1 : 1);
   }
 
-  function render(rows, { caption, sort, selected } = {}) {
+  function render(rows, { caption, sort, selected, emptyMessage = 'No model versions match.' } = {}) {
     const chosen = columns.filter(column => selected.has(column.id));
     const ranked = chosen.filter(column => column.group);
     const best = new Map(chosen.map(column => [column.id, bestValues(rows, column)]));
@@ -67,7 +67,7 @@ window.ORResults = (() => {
           <th scope="row"><a href="${esc(row.href)}">${esc(OR.modelName(row))}</a>${row.team ? `<small>${esc(row.team)}</small>` : ''}</th>
           <td>${esc(row.track)}${row.cls ? `<small>${esc(row.cls)}</small>` : ''}</td>
           ${chosen.map(column => cell(row, column)).join('')}
-        </tr>`).join('') : `<tr><td colspan="${chosen.length + 2}">No model versions match.</td></tr>`}</tbody>
+        </tr>`).join('') : `<tr><td colspan="${chosen.length + 2}">${esc(emptyMessage)}</td></tr>`}</tbody>
       </table>
     </div>`;
   }

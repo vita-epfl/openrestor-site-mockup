@@ -34,7 +34,7 @@
 </head>
 <body>
 <header id="top"></header>
-<main class="page leaderboard-page">
+<main class="page leaderboard-page" hidden>
   <div class="page-head">
     <div><p class="kicker">Public</p><h1>Leaderboard</h1><p>Compare published model versions and choose which metrics to display.</p></div>
   </div>
@@ -62,17 +62,18 @@
 </main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
-<script src="core.js?v=complete-demo"></script>
+<script src="core.js?v=private-leaderboard"></script>
 <script src="evaluation-metrics.js?v=complete-demo"></script>
-<script src="results-table.js?v=complete-demo"></script>
+<script src="results-table.js?v=private-leaderboard"></script>
 <script>
 'use strict';
 const { ws, TRACKS, CLASSES, OVERALL, isSimple, modelHref, modelName, esc, $, $$ } = OR;
-OR.top('leaderboard');
 const { columns, render: renderResults } = ORResults;
 const { defaults, maxColumns, groups, unitLabel } = OREvaluation;
 const results = $('#results');
 const query = new URLSearchParams(location.search);
+const privateView = query.get('view') === 'workspace';
+const canView = !privateView || OR.requireUser();
 const S = {
   q: '', track: TRACKS.includes(query.get('track')) ? query.get('track') : '',
   degradation: CLASSES.includes(query.get('degradation')) ? query.get('degradation') : OVERALL,
@@ -84,7 +85,37 @@ $('#track').value = S.track;
 $('#degradation').innerHTML = [OVERALL, ...CLASSES].map(cls => `<option>${esc(cls)}</option>`).join('');
 $('#degradation').value = S.degradation;
 const scope = () => isSimple(S.track) ? S.degradation : '';
-const modelsInScope = () => OR.standings(scope()).filter(row => !S.track || row.track === S.track);
+const hasMetrics = row => !!row.evaluation || row.demo;
+function privateResults() {
+  if (!ws.user) return [];
+  const selected = scope();
+  const cards = ws.cards.filter(card => !S.track || card.track === S.track);
+  const rows = cards.map(card => {
+    const result = OR.workspaceResult(card, selected);
+    const status = card.status === 'published' ? 'Published' : 'Private';
+    const type = result.evaluation?.pilot ? 'Pilot' : result.demo ? 'Demo' : '';
+    const href = 'bench.html?card=' + encodeURIComponent(card.id)
+      + (result.cls ? '&degradation=' + encodeURIComponent(result.cls) : '');
+    return { ...result, team: [status, type].filter(Boolean).join(' · '), href };
+  }).filter(row => hasMetrics(row) && (!selected || row.cls === selected));
+  return rows.map(row => ({ ...row, latest: !rows.some(other => other.track === row.track
+    && other.name.toLowerCase() === row.name.toLowerCase()
+    && other.ver.localeCompare(row.ver, 'en', { numeric: true }) > 0) }));
+}
+const modelsInScope = () => privateView ? privateResults()
+  : OR.standings(scope()).filter(row => !S.track || row.track === S.track);
+
+function choosePrivateDegradation() {
+  if (!privateView || !isSimple(S.track)) return;
+  const counts = new Map();
+  for (const card of ws.cards.filter(c => c.track === S.track)) {
+    for (const { cls } of OR.classResults(card).filter(result => result.metrics)) {
+      counts.set(cls, (counts.get(cls) || 0) + 1);
+    }
+  }
+  S.degradation = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || OVERALL;
+  $('#degradation').value = S.degradation;
+}
 
 const metricOption = column => `<label><input type="checkbox" value="${column.id}"> ${esc(unitLabel(column))}</label>`;
 $('#metric-options').innerHTML = metricOption(columns[0]) + Object.entries(groups).map(([key, label]) =>
@@ -93,10 +124,11 @@ $('#metric-options').innerHTML = metricOption(columns[0]) + Object.entries(group
 
 function render() {
   const q = S.q.toLowerCase();
-  const rows = modelsInScope().filter(row =>
+  const models = modelsInScope();
+  const rows = models.filter(row =>
     (!q || `${modelName(row)} ${row.team}`.toLowerCase().includes(q)) && (!S.latest || row.latest)
     && (!S.models.size || S.models.has(row.key)),
-  ).map(row => ({ ...row, href: modelHref(row.key, row.cls) }));
+  ).map(row => privateView ? row : { ...row, href: modelHref(row.key, row.cls) });
   $('#degradation-filter').hidden = !isSimple(S.track);
   $('#overall-note').hidden = scope() !== OVERALL;
   if (!S.metrics.has(S.sort.key)) {
@@ -104,7 +136,13 @@ function render() {
     S.sort = { key: column.id, descending: column.higher };
   }
   const scrollLeft = $('.results-scroll', results)?.scrollLeft ?? 0;
-  results.innerHTML = renderResults(rows, { caption: 'Published model results', sort: S.sort, selected: S.metrics });
+  const emptyMessage = !privateView || models.length ? 'No model versions match.'
+    : scope() === OVERALL ? 'No model version has a comparable Overall result yet.'
+    : 'Results for this selection will appear after you upload metrics in My models.';
+  results.innerHTML = renderResults(rows, {
+    caption: privateView ? 'My model results' : 'Published model results',
+    sort: S.sort, selected: S.metrics, emptyMessage,
+  });
   $('.results-scroll', results).scrollLeft = scrollLeft;
   $('#model-count').textContent = S.models.size ? `· ${S.models.size} selected` : '· All';
   $('#metric-count').textContent = `· ${S.metrics.size} / ${maxColumns}`;
@@ -143,7 +181,7 @@ function changeScope() {
   if (S.metrics.has(key)) S.sort = { key, descending: true };
   updateModels();
 }
-$('#track').addEventListener('change', e => { S.track = e.target.value; changeScope(); });
+$('#track').addEventListener('change', e => { S.track = e.target.value; choosePrivateDegradation(); changeScope(); });
 $('#degradation').addEventListener('change', e => { S.degradation = e.target.value; changeScope(); });
 $('#latest').addEventListener('change', e => { S.latest = e.target.checked; render(); });
 results.addEventListener('click', e => {
@@ -154,8 +192,21 @@ results.addEventListener('click', e => {
   render();
   $(`[data-sort="${key}"]`).focus({ preventScroll: true });
 });
-ws.on(updateModels);
-changeScope();
+if (canView) {
+  OR.top(privateView ? 'workspace-leaderboard' : 'leaderboard', { downloadData: !privateView });
+  if (privateView) {
+    document.title = 'OpenRestor · My leaderboard';
+    $('.page-head .kicker').textContent = 'Your workspace · private';
+    $('.page-head h1').textContent = 'My leaderboard';
+    $('.page-head p:last-child').textContent = 'Compare the results of your model versions in this workspace.';
+    $('#q').placeholder = 'Search your models';
+    $('#q').setAttribute('aria-label', 'Search your models');
+    if (!query.has('degradation')) choosePrivateDegradation();
+  }
+  ws.on(updateModels);
+  changeScope();
+  $('.leaderboard-page').hidden = false;
+}
 </script>
 </body>
 </html>
