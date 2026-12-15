@@ -36,8 +36,12 @@ window.OREvaluation = (() => {
     metric('drr_db', 'DRR', 'diagnostics', true, 'dB', 2),
     metric('late_tail_db', 'Late tail', 'diagnostics', false, 'dB', 2),
   ];
-  const defaults = ['rating', 'zimtohrli', 'rmmsnr_db', 'mad', 'kad', 'visqol'];
-  const maxColumns = 8;
+  const defaults = [
+    'rating',
+    'zimtohrli', 'rmmsnr_db', 'si_sdr_db', 'log_mel',
+    'mad', 'kad', 'visqol', 'audiobox_pq', 'fadtk_clean',
+  ];
+  const maxColumns = 14;
   // Illustrative ranges for the built-in cards. The model and metric IDs keep the values stable.
   const demoRanges = {
     zimtohrli: [0.18, 0.69], rmmsnr_db: [8, 20], si_sdr_db: [8, 20], log_mel: [1.9, 6.5],
