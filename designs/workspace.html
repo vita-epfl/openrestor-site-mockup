@@ -132,6 +132,8 @@
 </main>
 <footer id="foot"></footer>
 <script src="core.js"></script>
+<script src="test-listening-data.js"></script>
+<script src="test-listening.js"></script>
 <script>
 'use strict';
 const { ws, esc, $, $$ } = OR;
@@ -168,7 +170,7 @@ const studyVotes = c => ws.studies.filter(s => s.card === c.id).reduce((n, s) =>
 // Who can hear a version, in one plain sentence.
 function seen(c) {
   if (!ready(c)) return 'No results yet. Only you can see this card.';
-  if (!c.metrics && c.status === 'private') return 'Metrics are being computed. Only you can hear it.';
+  if (!c.metrics && c.status === 'private' && !ws.links.some(link => link.card === c.id)) return 'Restored audio available. Metrics pending.';
   return {
     private: ws.links.some(link => link.card === c.id) ? 'Anyone with the result link can open its card.' : 'Only you can see these results.',
     published: 'On the public leaderboard. Anyone can hear it and vote.',
@@ -181,7 +183,7 @@ function actions(c) {
   const quiet = (act, label) => `<button type="button" data-do="${act}">${label}${who(c)}</button>`;
   const finalStep = (act, icon, label, kind) => `<button type="button" class="${kind}" data-do="${act}">${icon}${label}<span aria-hidden="true">…</span>${who(c)}</button>`;
   const pub = c.status === 'published', done = complete(c);
-  const second = !done ? btn('upload', `${ico('↑')} Upload results`, c)
+  const second = !ready(c) ? btn('upload', `${ico('↑')} Upload results`, c)
     : btn('result', 'Share result', c) + btn('study', 'Create listening study', c);
   const extras = !done ? [quiet('dataset', `${ico('↓')} Get the dataset`), ready(c) ? quiet('files', `${ico('↓')} Download files`) : '', quiet('card', 'Card details')]
     : pub ? [quiet('version', `${ico('＋')} New version`), quiet('files', `${ico('↓')} Download files`), quiet('card', 'Card details'), `<a href="leaderboard.html">See the leaderboard ${ico('→')}</a>`]

@@ -234,9 +234,17 @@
   };
   // Every leaderboard entry has a public card.
   const modelHref = key => 'model.html?id=' + encodeURIComponent(key);
+  function workspaceResult(c) {
+    const demos = { 'harmonia-v2-1': 'you', 'harmonia-v2-0': 'sonic' };
+    const demo = c.hasLocalAudio ? null : demos[c.id];
+    return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track,
+      rating: c.votes ? c.rating : null, votes: c.votes || 0, listeners: c.listeners || 0,
+      sisdr: demo ? mean(demo, 'sisdr') : null, lmd: demo ? mean(demo, 'lmd') : null,
+      yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper };
+  }
   function standings() {
     const pub = ws.cards.filter(c => c.status === 'published');
-    const mine = pub.map(c => ({ key: c.id, tone: 'you', name: c.name, ver: c.ver, team: ws.user ? 'Your workspace' : 'Independent team', track: c.track, rating: c.votes ? c.rating : null, votes: c.votes || 0, listeners: c.listeners || 0, latest: pub.find(x => x.name === c.name) === c, sisdr: mean('you', 'sisdr'), lmd: mean('you', 'lmd'), yours: !!ws.user, audio: 'you', cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper }));
+    const mine = pub.map(c => ({ ...workspaceResult(c), latest: pub.find(x => x.name === c.name) === c }));
     const others = Object.entries(BOARD).map(([id, b]) => { const s = sys(id); return { key: id, tone: b.tone, name: s.name, ver: s.ver, team: s.team, track: 'Synthetic Simple Blind', rating: s.rating, votes: s.votes, listeners: b.listeners, latest: true, sisdr: mean(id, 'sisdr'), lmd: mean(id, 'lmd'), audio: id, cls: 'Noise', date: b.date, code: b.code, weights: b.weights, paper: b.paper }; });
     const older = [
       { key: 'sonic-v1-3', tone: 'b', name: 'SonicFlow', ver: 'v1.3', team: 'Acoustic Lab', track: 'Synthetic Simple Blind', rating: 1012, votes: 301, listeners: 71, latest: false, sisdr: 14.4, lmd: 4.92, cls: 'Noise', date: 'Oct 20, 2026', code: 'https://github.com/example/sonicflow' },
@@ -400,13 +408,23 @@
   }
   function openResultShare() {
     const c = ws.current();
-    if (c.files < 100) return toast('Upload results before sharing this card.');
-    if (!ws.links.some(link => link.card === c.id)) {
-      ws.links.push({ card: c.id, label: `${c.name} ${c.ver}` });
-      ws.emit();
-    }
-    openLink('Share result', 'Open a read-only model card with its name, restored audio and metrics.',
-      'model.html?result=' + encodeURIComponent(c.id));
+    if (!c.files) return toast('Upload results before sharing this card.');
+    const d = dialog('or-result-share', 'Share result', 'Create a read-only preview of the model card.', `
+      <div class="or-rows"><label for="or-result-anonymous"><span>Anonymize model card<small>Hide its name, version, team and provenance links in the shared view.</small></span><input id="or-result-anonymous" type="checkbox"></label></div>`,
+      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create">Create preview link</button>');
+    d.addEventListener('close', () => {
+      if (d.returnValue !== 'create') return;
+      const anonymous = $('#or-result-anonymous', d).checked;
+      let link = ws.links.find(link => link.card === c.id && !!link.token === anonymous);
+      if (!link) {
+        link = { card: c.id, label: `${c.name} ${c.ver}${anonymous ? ' · anonymous' : ''}` };
+        if (anonymous) link.token = crypto.randomUUID();
+        ws.links.push(link);
+        ws.emit();
+      }
+      const target = link.token ? 'shared=' + encodeURIComponent(link.token) : 'result=' + encodeURIComponent(c.id);
+      openLink('Share result', 'Open the audio and metrics in the read-only model card.', 'model.html?' + target);
+    });
   }
 
   function openPublish() {
@@ -469,7 +487,7 @@
     b.classList.toggle('side-open', open); $('#menu')?.setAttribute('aria-expanded', String(open));
   };
   const isHome = () => { const f = location.pathname.split('/').pop(); return f === '' || f === 'index.html'; };
-  function top(current) {
+  function top(current, { downloadData = true, showAccount = true } = {}) {
     const key = current === 'workspace' ? 'cards' : current || (isHome() ? 'home' : '');
     let side = $('#side');
     if (!side) {
@@ -488,7 +506,7 @@
     el.innerHTML = `<button type="button" class="menu" id="menu" aria-controls="side" aria-expanded="false" aria-label="Menu">${IC.menu}</button>
       <a class="brand mini" href="index.html" aria-label="OpenRestor home">${MARK}</a>
       <p class="crumb" id="crumb"></p>
-      <div class="top-end"><div class="top-right" id="topRight"></div><div class="top-acts"><a class="btn get-data" href="datasets.html" data-or-get aria-label="Download data">${DOWN}<span>Download data</span></a>${ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div></div>`;
+      <div class="top-end"><div class="top-right" id="topRight"></div><div class="top-acts">${downloadData ? `<a class="btn get-data" href="datasets.html" data-or-get aria-label="Download data">${DOWN}<span>Download data</span></a>` : ''}${!showAccount ? '' : ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div></div>`;
     $('#menu').onclick = () => setMenu(!document.body.classList.contains('side-open'));
     mark(key);
     foot();
@@ -522,12 +540,28 @@
   const NO_FILES = 'Every restored file, or one ZIP of them. No files selected.';
   const uploadRows = () => `
         <label for="or-u-audio"><span>Restored test set · all files<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept="audio/*,.zip"></label>`;
-  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs and the audio format, then compute the metrics against the clean test set, which stays private. Outputs identical to the clean audio could be flagged for review. This preview does not upload, read or validate your files.';
+  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs and the audio format, then compute the metrics against the clean test set, which stays private. Outputs identical to the clean audio could be flagged for review. The demo keeps matching Test WAVs in this browser and leaves scoring pending.';
+  function handleAudioSubmission(d, value, commit) {
+    d.querySelector('form').addEventListener('submit', async event => {
+      const button = event.submitter;
+      if (button?.value !== value) return;
+      event.preventDefault();
+      const files = $('#or-u-audio', d).files;
+      button.disabled = true;
+      try {
+        await commit(files);
+        d.close(value);
+      } catch (error) {
+        $('#or-u-sel', d).textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  }
   function watchFiles(d) {
     const audio = $('#or-u-audio', d);
     audio.onchange = () => {
       const n = audio.files.length, zip = [...audio.files].some(f => /\.zip$/i.test(f.name));
-      $('#or-u-sel', d).textContent = !n ? NO_FILES : `${n} file${n === 1 ? '' : 's'} selected${zip ? ' · ZIP contents are not inspected in this preview' : ''} · nothing uploaded`;
+      $('#or-u-sel', d).textContent = !n ? NO_FILES : `${n} file${n === 1 ? '' : 's'} selected${zip ? ' · matching WAVs are read locally when saved' : ''} · nothing uploaded`;
     };
   }
   const bump = v => /\d+$/.test(v) ? v.replace(/\d+$/, n => String(+n + 1)) : v + '.1';
@@ -552,11 +586,12 @@ ${uploadRows()}
       go.disabled = !f('name').value.trim() || !f('ver').value.trim() || (simple && !f('class').value);
     };
     d.addEventListener('input', check); check(); watchFiles(d);
-    d.addEventListener('close', () => {
-      if (d.returnValue !== 'create') return;
+    handleAudioSubmission(d, 'create', async files => {
       const name = f('name').value.trim(), ver = f('ver').value.trim(), simple = f('track').value.startsWith('Synthetic Simple');
-      const n = $('#or-u-audio', d).files.length;
-      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + ws.cards.length, name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today', files: n ? 100 : 0, metrics: n > 0 };
+      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomUUID(),
+        name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today',
+        files: 0, metrics: false, hasLocalAudio: files.length > 0 };
+      if (files.length && window.ORListening) card.files = (await window.ORListening.storeSelection(card, files)).total;
       ws.cards.unshift(card); ws.emit();
       done?.(card);
     });
@@ -568,10 +603,13 @@ ${uploadRows()}
       <p class="or-note">Include the complete test set for this card’s track${c.cls ? ' and its degradation class' : ''}. ${UPLOAD_NOTE}</p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
     watchFiles(d);
-    d.addEventListener('close', () => {
-      if (d.returnValue !== 'upload') return;
-      Object.assign(c, { files: 100, metrics: true, date: 'Today' });
-      ws.emit(); toast('Results marked as uploaded, validated and scored. Preview only: no file left your machine.');
+    handleAudioSubmission(d, 'upload', async files => {
+      if (!files.length) throw new Error('Select restored WAV files or a ZIP archive.');
+      const { matched, total } = await ORListening.storeSelection(c, files);
+      Object.assign(c, { files: total, metrics: false, hasLocalAudio: true, audioRevision: Date.now(), date: 'Today' });
+      ws.emit();
+      toast(matched ? `${matched} Test restoration${matched === 1 ? '' : 's'} available in this browser. Metrics are pending.`
+        : 'This demo has no fixed listening selection for this card.');
     });
   }
   function openCard() {
@@ -799,5 +837,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, standings, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

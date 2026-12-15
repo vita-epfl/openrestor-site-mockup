@@ -9,47 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
-<style>
-/* The public card of one published model version: what it scored, what it sounds like, where its code is.
-   Listening here is named, not blind: the blind vote happens in the arena. */
-.crumb a{color:inherit;text-decoration:none}.crumb a:hover{color:var(--ink)}
-.mh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.mh small{font:600 15px var(--body);letter-spacing:0;color:var(--muted)}
-.mh i{align-self:center;width:14px;height:14px;border-radius:50%;background:var(--strong)}
-.head-acts{display:flex;gap:8px;flex-wrap:wrap}
-.head-acts .btn{padding:11px 16px;font-size:13.5px}
-.btn.solid{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-/* listening: the degraded input and this model, one player */
-.lbox{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--card)}
-.lbox .stage{height:clamp(230px,32vh,300px)}
-.half .wave{width:34%;height:auto;color:var(--strong)}
-.lbox .listen b{font-size:clamp(24px,min(15cqh,19cqw),70px)}
-.lbox .listen>small{font:600 11px/1.2 var(--body);opacity:.78;margin-bottom:5px}
-.lbox .name{font-size:clamp(18px,min(5.6cqh,11cqw),32px)}
-/* phones: the two pads stack, each one wide and short, so it lays out sideways */
-@media (max-width:560px){.lbox .stage{grid-template-columns:1fr;height:auto;grid-auto-rows:170px}}
-@container (max-height:200px){
-  .lbox .half-in{grid-template-rows:none;grid-template-columns:auto minmax(0,1fr);justify-items:start;padding:10px 16px;gap:4px 14px}
-  .lbox .listen{height:min(100cqh - 20px,42cqw)}
-  .lbox .who{justify-items:start;text-align:left}.lbox .stats{justify-content:flex-start}
-}
-/* this version */
-.mgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px 40px;align-items:start}
-.facts{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);margin:0;border-top:1px solid var(--line)}
-.facts dt,.facts dd{margin:0;padding:11px 0;border-bottom:1px solid var(--line)}
-.facts dt{font:600 10.5px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.facts dd{font-weight:600;min-width:0;overflow-wrap:anywhere}
-.facts dd a{color:var(--ink)}
-.facts .none{font-weight:400;color:var(--muted)}
-.versions{display:grid;gap:8px}
-.versions ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
-.versions a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:color-mix(in oklab,var(--bg) 34%,var(--paper));color:var(--tone);text-decoration:none}
-.versions a:hover,.versions a[aria-current]{background:var(--bg)}
-.versions a strong{font:800 15px/1.2 var(--display);letter-spacing:-.02em}
-.versions a small{display:block;font-size:11.5px;opacity:.8}
-.versions a b{font:800 16px var(--display);font-variant-numeric:tabular-nums}
-@media (max-width:860px){.mgrid{grid-template-columns:1fr}.facts{grid-template-columns:minmax(0,130px) minmax(0,1fr)}}
-</style>
 </head>
 <body>
 <header id="top"></header>
@@ -57,179 +16,48 @@
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="results-table.js"></script>
+<script src="test-listening-data.js"></script>
+<script src="test-listening.js"></script>
 <script>
 'use strict';
-const { standings, modelHref, clips, sys, Deck, sourcesFor, metric, showMetric, METRICS, drawWave, fmt, esc, clamp, toast, $, $$ } = OR;
-OR.top('leaderboard');
-const all = standings();
-const params = new URLSearchParams(location.search);
-const resultId = params.get('result');
-const shared = resultId && OR.ws.links.some(link => link.card === resultId)
-  ? OR.ws.cards.find(card => card.id === resultId) : null;
-const e = resultId ? shared && {
-  ...shared, key: shared.id, tone: 'you', team: 'Shared result', audio: 'you',
-  sisdr: OR.mean('you', 'sisdr'), lmd: OR.mean('you', 'lmd'),
-} : all.find(x => x.key === params.get('id'));
-const page = $('#page');
-const crumb = last => { $('#crumb').innerHTML = `<span>Community</span><span aria-hidden="true">/</span><a href="leaderboard.html">Leaderboard</a><span aria-hidden="true">/</span><strong>${last}</strong>`; };
-
-if (!e) {
-  crumb('Not found');
-  page.innerHTML = `<div class="page-head"><div><p class="kicker">${resultId ? 'Shared result' : 'Public'}</p><h1>Model not found</h1><p>${resultId ? 'Open the result link from the browser tab where you shared it.' : 'It may have been unpublished. <a href="leaderboard.html">Back to the leaderboard</a>'}</p></div></div>`;
-} else render();
-
-function render() {
-  const full = `${e.name} ${e.ver}`;
-  document.title = `OpenRestor · ${full}`;
-  if (shared) $('#crumb').textContent = 'Shared result';
-  else crumb(esc(full));
-  const rated = all.filter(x => x.latest && x.track === e.track && x.rating != null).sort((a, b) => b.rating - a.rating);
-  const rank = rated.indexOf(e) + 1, latest = all.find(x => x.name === e.name && x.latest);
-  const status = shared ? 'Read-only preview of this model version.' : !e.latest ? `Older version, published ${esc(e.date)}. The latest is <a href="${modelHref(latest.key)}">${esc(latest.name)} ${esc(latest.ver)}</a>.`
-    : e.rating == null ? `Published ${esc(e.date)}. It needs more blind votes before it gets a preference score.`
-    : `Published ${esc(e.date)}. Ranked ${rank} of ${rated.length} on ${esc(e.track)} by blind listening.`;
-  const cell = (label, value, note) => `<div><dt>${label}</dt><dd>${value}<small>${note}</small></dd></div>`;
-  const link = (u, req) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ''))}<span aria-hidden="true"> ↗</span></a>` : `<span class="none">${req ? 'Missing' : 'Not provided'}</span>`;
-  const versions = all.filter(x => x.name === e.name);
-  const a = e.audio && sys(e.audio);
-  page.innerHTML = `
-  <div class="page-head" data-tone="${e.tone}">
-    <div><p class="kicker">${esc(e.team)} · ${esc(e.track)}${e.cls ? ' · ' + esc(e.cls) : ''}</p>
-      <h1 class="mh"><i aria-hidden="true"></i>${esc(e.name)}<small>${esc(e.ver)}</small></h1>
-      <p>${status}</p></div>
-    ${shared ? '' : `<div class="head-acts">${e.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(e.key)}">Open in my workspace</a>` : ''}<a class="btn solid" href="versus.html">Vote blind in the arena →</a></div>`}
-  </div>
-  <dl class="glance ${shared ? 'two' : 'four'}">
-    ${shared ? '' : `${cell('Preference', e.rating == null ? 'Pending' : e.rating.toFixed(0), e.rating == null ? 'after more votes' : `rank ${rank} of ${rated.length}`)}
-    ${cell('Blind votes', e.votes, `from ${e.listeners} listeners`)}`}
-    ${cell('SI-SDR · mean', `${showMetric(e.sisdr, 'sisdr')} dB`, METRICS.sisdr.hint)}
-    ${cell('Log-mel distance · mean', `${showMetric(e.lmd, 'lmd')} dB`, METRICS.lmd.hint)}
-  </dl>
-  <section class="sec" aria-labelledby="s1">
-    <header class="sec-head"><h2 id="s1">Listen</h2><p>Switch between the degraded input and ${esc(e.name)}. The player keeps your place in the music. Metrics on the pad are for the clip playing.</p></header>
-    ${a ? `<figure class="fig">
-      <div class="lbox">
-        <div class="stage" id="stage"></div>
-        <section class="player" id="player" aria-label="Player">
-          <button type="button" class="play" id="play" aria-label="Play" title="Play or pause (Space)"></button>
-          <div class="track" id="track"></div>
-          <div class="ptools"><button type="button" class="tool" id="loop" hidden>Clear loop <kbd>L</kbd></button><button type="button" class="tool" id="match" aria-pressed="true" title="Both play at the same integrated loudness (LUFS)">Loudness matched</button></div>
-          <div class="nowp" id="nowp" aria-live="polite"></div>
-          <div class="bar"><span class="time" id="now">0:00</span><div class="timeline" id="timeline" role="slider" tabindex="0" title="Click to jump, drag to loop a passage" aria-label="Playback position. Drag to loop a passage." aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><canvas></canvas><div class="head" id="head"></div></div><span class="time" id="dur">0:30</span></div>
-        </section>
-      </div>
-      <figcaption><b>Fig. 1</b> ${clips.length} test clips from ${esc(e.track)}, 30 seconds each. In this preview the ${esc(e.name)} audio is a stand-in: ${esc(a.standin)}.</figcaption>
-    </figure>` : '<p class="empty">Audio for this version is not part of the preview.</p>'}
-  </section>
-  <section class="sec" aria-labelledby="s2">
-    <header class="sec-head"><h2 id="s2">This version</h2></header>
-    <div class="mgrid">
-      <dl class="facts">
-        <dt>Team</dt><dd>${esc(e.team)}</dd>
-        <dt>Track</dt><dd>${esc(e.track)}</dd>
-        ${e.cls ? `<dt>Degradation class</dt><dd>${esc(e.cls)}</dd>` : ''}
-        ${shared ? '' : `<dt>Published</dt><dd>${esc(e.date)}</dd>`}
-        <dt>Source code</dt><dd>${link(e.code, true)}</dd>
-        <dt>Model weights</dt><dd>${link(e.weights)}</dd>
-        <dt>Paper</dt><dd>${link(e.paper)}</dd>
-      </dl>
-      ${shared ? '' : `<div class="versions"><p class="label">Published versions of ${esc(e.name)}</p>
-        <ol>${versions.map(x => `<li><a href="${modelHref(x.key)}" data-tone="${x.tone}"${x === e ? ' aria-current="page"' : ''}><span><strong>${esc(x.ver)}</strong><small>${esc(x.track)}${x.latest ? '' : ' · older'}${x === e ? ' · this page' : ''}</small></span><b>${x.rating == null ? '–' : x.rating.toFixed(0)}</b></a></li>`).join('')}</ol>
-      </div>`}
+const { ws, modelHref, workspaceResult, esc, $ } = OR;
+const params = new URLSearchParams(location.search), token = params.get('shared'), resultId = params.get('result');
+const sharedView = !!(token || resultId);
+const link = token ? ws.links.find(link => link.token === token)
+  : resultId && ws.links.find(link => !link.token && link.card === resultId);
+const shared = link && ws.cards.find(card => card.id === link.card);
+const all = OR.standings();
+const entry = sharedView ? shared && workspaceResult(shared) : all.find(row => row.key === params.get('id'));
+OR.top('leaderboard', { downloadData: false, showAccount: !token });
+if (!entry) {
+  $('#page').innerHTML = '<div class="page-head"><div><h1>Model not found</h1><p>Open an active result link or choose a model on the <a href="leaderboard.html">leaderboard</a>.</p></div></div>';
+} else {
+  const title = token ? 'Anonymous model' : `${entry.name} ${entry.ver}`;
+  document.title = `OpenRestor · ${title}`;
+  if (sharedView) $('#crumb').textContent = 'Shared result';
+  const row = token ? { ...entry, name: 'Anonymous model', ver: '', team: '' } : entry;
+  const peers = sharedView ? [] : all.filter(peer => peer.key !== row.key && ORResults.scope(peer) === ORResults.scope(row))
+    .map(peer => ({ ...peer, href: modelHref(peer.key) }));
+  const provenance = [['Source code', entry.code], ['Model weights', entry.weights], ['Paper', entry.paper]]
+    .filter(([, url]) => /^https?:\/\//i.test(url || ''));
+  $('#page').innerHTML = `
+    <div class="page-head"><div><p class="kicker">${esc([entry.track, entry.cls].filter(Boolean).join(' · '))}</p>
+      <h1>${esc(title)}</h1><p>${sharedView ? 'Read-only preview of this model version.' : esc(entry.team)}</p></div>
+      ${!sharedView && entry.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(entry.key)}">Open in my workspace</a>` : ''}
     </div>
-  </section>`;
-  if (a) player(e.audio);
-}
-
-// One player for two sources: the degraded input and this model. Picking a pad swaps what plays, at the same moment.
-function player(A) {
-  const deck = new Deck(), tl = $('#timeline'), stage = $('#stage');
-  const S = { clip: 0 };
-  const COLOR = { you: '#1d745f', b: '#3857d6', a: '#de5417', n: '#7a6a55', t: '#a3348f' }, TONE = { degraded: 't', [A]: e.tone };
-  const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
-  const WAVE = '<svg class="wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2l1.5-5 2.5 10 2.5-13 2.5 15 2-9 1.5 4H21"/></svg>';
-  const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
-  const label = k => k === 'degraded' ? 'Degraded input' : e.name;
-  const clip = () => clips[S.clip];
-
-  function show() {
-    deck.load(sourcesFor(clip(), ['degraded', A]), deck.active || A, { duration: clip().duration });
-    const c = clip();
-    stage.innerHTML = `<section class="half" data-key="degraded" data-tone="t"><div class="half-in">
-        <button type="button" class="listen" aria-pressed="false" aria-label="Listen to the degraded input">${WAVE}<span data-state></span></button>
-        <div class="who"><p class="kicker">What it was given</p><h2 class="name">Degraded input</h2></div></div></section>
-      <section class="half" data-key="${A}" data-tone="${e.tone}"><div class="half-in">
-        <button type="button" class="listen" aria-pressed="false" aria-label="Listen to ${esc(e.name)}"><b>${showMetric(metric(c, A, 'sisdr'), 'sisdr')}</b><small>dB SI-SDR</small><span data-state></span></button>
-        <div class="who"><p class="kicker">${esc(e.team)}</p><h2 class="name">${esc(e.name)}<small>${esc(e.ver)}</small></h2>
-          <div class="stats"><span class="stat"><small>${METRICS.lmd.label}</small><span><b>${showMetric(metric(c, A, 'lmd'), 'lmd')}</b> dB</span></span></div></div></div></section>`;
-    const lic = /by\/4\.0/.test(c.license) ? 'CC BY 4.0' : 'Creative Commons';
-    $('#track').innerHTML = `<button type="button" class="step" data-step="-1" aria-label="Previous clip">‹</button><span class="cover">${NOTE}</span>
-      <span class="track-t"><strong><a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(c.title)}</a><span>${esc(c.artist)}</span></strong>
-        <small>${c.duration} s excerpt · <a href="${esc(c.license)}" target="_blank" rel="noopener">${lic}</a> · Free Music Archive · clip ${S.clip + 1} of ${clips.length}</small></span>
-      <button type="button" class="step" data-step="1" aria-label="Next clip">›</button>`;
-    $('#dur').textContent = fmt(c.duration);
-    sync(); tick(deck.time);
-  }
-  function sync() {
-    document.body.classList.toggle('playing', deck.playing);
-    const key = deck.active, live = `<span class="eq"><i></i><i></i><i></i></span>${deck.playing ? 'Listening' : 'Selected'}`;
-    $$('.half', stage).forEach(h => {
-      const on = h.dataset.key === key;
-      h.classList.toggle('on', on);
-      $('.listen', h).setAttribute('aria-pressed', String(on));
-      $('[data-state]', h).innerHTML = on ? live : `Listen<kbd>${h.dataset.key === 'degraded' ? 'D' : '1'}</kbd>`;
-    });
-    const play = $('#play');
-    play.innerHTML = deck.playing ? ICON.pause : ICON.play;
-    play.setAttribute('aria-label', deck.playing ? 'Pause' : 'Play');
-    const np = $('#nowp');
-    np.dataset.tone = TONE[key] || '';
-    np.innerHTML = `<small>${deck.playing ? 'Listening to' : 'Selected'}</small><b>${esc(label(key))}</b>`;
-  }
-  function tick(t) {
-    const key = deck.active, p = t / deck.duration, cv = $('canvas', tl);
-    const loop = deck.loop && { a: deck.loop.a / deck.duration, b: deck.loop.b / deck.duration };
-    if (deck.meta[key]) drawWave(cv, deck.meta[key].peaks, { color: '#1d1a1733', played: COLOR[TONE[key]] || '#1d1a17', progress: p, bar: 2, gap: 1.5, loop, loopColor: '#1d1a1714' });
-    $('#head').style.left = `calc(${p * 100}% - 1px)`;
-    $('#now').textContent = fmt(t);
-    tl.setAttribute('aria-valuenow', Math.round(t));
-  }
-  const listen = k => { deck.setActive(k); if (!deck.playing) deck.play(); };
-  const step = d => { S.clip = (S.clip + d + clips.length) % clips.length; show(); };
-
-  deck.on('time', tick).on('state', sync).on('active', () => { sync(); tick(deck.time); })
-    .on('loop', loop => { $('#loop').hidden = !loop; tick(deck.time); })
-    .on('error', () => toast('The browser blocked playback. Press play again.'));
-  stage.addEventListener('click', ev => { const h = ev.target.closest('.half'); if (h) listen(h.dataset.key); });
-  $('#play').addEventListener('click', () => deck.toggle());
-  $('#player').addEventListener('click', ev => {
-    const t = ev.target;
-    if (t.closest('[data-step]')) return step(Number(t.closest('[data-step]').dataset.step));
-    if (t.closest('#loop')) return deck.setLoop(0, 0);
-    if (t.closest('#match')) { const b = t.closest('#match'), on = !deck.match; deck.setMatch(on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Loudness matched' : 'Original loudness'; }
-  });
-  // Timeline: click to seek, drag to loop a passage.
-  let drag = null;
-  const frac = ev => { const r = tl.getBoundingClientRect(); return clamp((ev.clientX - r.left) / r.width, 0, 1); };
-  tl.addEventListener('pointerdown', ev => { tl.setPointerCapture(ev.pointerId); drag = { f: frac(ev), moved: false }; });
-  tl.addEventListener('pointermove', ev => {
-    if (!drag) return;
-    const f = frac(ev);
-    if (Math.abs(f - drag.f) * tl.clientWidth > 5) { drag.moved = true; deck.setLoop(Math.min(f, drag.f) * deck.duration, Math.max(f, drag.f) * deck.duration); }
-  });
-  tl.addEventListener('pointerup', ev => {
-    if (!drag) return;
-    if (!drag.moved) deck.seek(frac(ev) * deck.duration); else if (deck.loop) deck.seek(deck.loop.a);
-    drag = null;
-  });
-  const rep = fn => Object.assign(fn, { repeat: true });
-  OR.keys({
-    ' ': () => deck.toggle(), 1: () => listen(A), d: () => listen('degraded'), l: () => deck.setLoop(0, 0),
-    ArrowLeft: rep(() => deck.nudge(-2)), ArrowRight: rep(() => deck.nudge(2)), ArrowUp: () => step(-1), ArrowDown: () => step(1),
-  });
-  addEventListener('resize', () => tick(deck.time));
-  document.fonts?.ready.then(() => tick(deck.time));
-  show();
+    <section class="sec" aria-labelledby="metrics-title">
+      <header class="sec-head"><h2 id="metrics-title">Metrics</h2></header>
+      ${ORResults.render([row, ...peers], { caption: 'Model metrics', current: row.key })}
+      <p class="results-note">The displayed scores are illustrative.${peers.length ? ' Bold values are best on the same track and degradation class.' : ''}</p>
+    </section>
+    <section class="sec" aria-labelledby="listening-title">
+      <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
+      <div id="listening"></div>
+    </section>
+    ${!token && provenance.length ? `<section class="sec"><header class="sec-head"><h2>Model resources</h2></header><ul>
+      ${provenance.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul></section>` : ''}`;
+  ORListening.mount($('#listening'), () => shared ? { ...shared, hideDemoIdentity: !!token } : { ...entry, id: entry.key });
 }
 </script>
 </body>
