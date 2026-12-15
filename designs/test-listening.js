@@ -140,7 +140,7 @@ window.ORListening = (() => {
     return { matched: entries.length, total };
   }
 
-  function mount(el, getCard) {
+  function mount(el, getCard, { restoredFiles } = {}) {
     const deck = new Deck();
     deck.setMatch(false);
     let renderIndex = 0, selected = 0, objectURL, pendingPlay;
@@ -202,12 +202,13 @@ window.ORListening = (() => {
         el.innerHTML = '<p class="results-note">A fixed Test listening selection is unavailable for this track and degradation class.</p>';
         return;
       }
-      const audio = await storedAudio(card.id).catch(() => ({}));
+      const audio = restoredFiles ?? await storedAudio(card.id).catch(() => ({}));
       if (revision !== renderIndex) return;
       const demo = card.hasLocalAudio ? null : demos[card.id];
       const restored = clip => audio[clip.id] || (demo && `../audio/model-cards/${dataset}/${clip.id}-${demo[0]}.mp3`);
       const media = clip => `../audio/model-cards/${dataset}/${clip.id}-degraded.mp3`;
-      const info = demo ? card.hideDemoIdentity ? 'Demo restorations are MP3 previews.' : `Demo restorations use ${demo[1]} (MP3 previews).`
+      const info = restoredFiles ? 'Restored WAVs are from the validated Test bundle.'
+        : demo ? card.hideDemoIdentity ? 'Demo restorations are MP3 previews.' : `Demo restorations use ${demo[1]} (MP3 previews).`
         : 'Restored WAVs are matched by Test ID and kept in this browser.';
       el.innerHTML = `<p class="results-note">Fixed Test excerpts from ${catalog.release}, in the same order on every compatible card. ${info}</p>
         <div class="pair-transport">

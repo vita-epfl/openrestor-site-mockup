@@ -47,7 +47,11 @@ function render() {
   const revision = [card.id, card.date, card.hasLocalAudio, card.audioRevision].join(':');
   $('#track').textContent = [card.track, card.cls].filter(Boolean).join(' · ');
   $('#name').textContent = `${card.name} ${card.ver}`;
-  $('#status').textContent = `${published ? 'Published' : 'Private'} · ${card.files || 0} / 100 Test outputs · ${card.metrics ? 'Metrics available' : 'Metrics pending'}`;
+  const evaluation = card.evaluation;
+  const metrics = evaluation?.pilot && evaluation.count !== null && evaluation.expected !== null
+    ? `Evaluation pilot · ${evaluation.count} / ${evaluation.expected} clips scored`
+    : card.metrics ? 'Metrics available' : 'Metrics pending';
+  $('#status').textContent = `${published ? 'Published' : 'Private'} · ${card.files || 0} / 100 Test outputs · ${metrics}`;
   const button = (action, label, primary = false) => `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}">${label}</button>`;
   $('#actions').innerHTML = [
     button('card', 'Card details'), button('metrics', 'View all metrics'),

@@ -430,6 +430,9 @@
   }
 
   function openPublish() {
+    if (ws.current().evaluation?.pilot) {
+      return toast('Pilot reports can stay private. Publishing requires the full Evaluation split.');
+    }
     const you = sys('you');
     const d = dialog('or-publish', `Publish ${esc(you.name)} ${esc(you.ver)}`, 'It joins the public leaderboard and starts receiving blind comparisons.', `
       <div class="or-rows">
@@ -596,11 +599,13 @@ ${uploadRows()}
         name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today',
         files: 0, metrics: false, hasLocalAudio: files.length > 0 };
       if (metricsFile) {
-        card.evaluation = await OREvaluation.read(metricsFile, card.track);
+        card.evaluation = await OREvaluation.read(metricsFile, card.track, card.cls);
         card.metrics = true;
       }
       if (files.length) card.files = (await ORListening.storeSelection(card, files)).total;
-      ws.cards.unshift(card); ws.emit();
+      ws.cards.unshift(card);
+      useCard(card.id);
+      ws.emit();
       done?.(card);
     });
   }
@@ -613,7 +618,7 @@ ${uploadRows()}
     watchFiles(d);
     handleResultSubmission(d, 'upload', async (files, metricsFile) => {
       if (!files.length && !metricsFile) throw new Error('Select restored audio or an Evaluation metrics JSON.');
-      const evaluation = metricsFile ? await OREvaluation.read(metricsFile, c.track) : null;
+      const evaluation = metricsFile ? await OREvaluation.read(metricsFile, c.track, c.cls) : null;
       const audio = files.length ? await ORListening.storeSelection(c, files) : null;
       if (audio) {
         Object.assign(c, { files: audio.total, hasLocalAudio: true, audioRevision: Date.now(), metrics: false });
@@ -634,7 +639,7 @@ ${uploadRows()}
         ${row('Evaluation track', esc(c.track))}${c.cls ? row('Degradation class', esc(c.cls)) : ''}
         ${row('Dataset', c.track.startsWith('Synthetic Simple') ? 'Synthetic Simple v1.0' : esc(c.track) + ' v1.0')}
         ${row('Restored test set', c.files >= 100 ? '<span class="or-ok">100 / 100</span>' : `<span class="or-need">${c.files || 0} / 100</span>`)}
-        ${row('Metrics', c.evaluation ? '<span class="or-ok">Evaluation JSON imported</span>' : c.metrics ? 'Demo values' : '<span class="or-need">After upload</span>')}
+        ${row('Metrics', c.evaluation ? c.evaluation.pilot ? 'Pilot Evaluation JSON' : '<span class="or-ok">Evaluation JSON imported</span>' : c.metrics ? 'Demo values' : '<span class="or-need">After upload</span>')}
         ${row('Preference score', c.votes ? `${c.rating} · ${c.votes} votes · ${c.listeners} listeners` : 'Pending')}
         ${url('code', 'Source code', 'Required for publication', c.code, 'https://github.com/…')}
         ${url('weights', 'Model weights', 'Optional', c.weights, 'https://huggingface.co/…')}
