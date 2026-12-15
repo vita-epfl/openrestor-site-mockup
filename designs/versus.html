@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=fluid-pages">
 <style>
 /* The source cards select audio. The player confirms the vote. */
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
@@ -24,9 +24,9 @@ body:has(.source-card) #foot{align-self:end}
 .player.done{grid-template-areas:"vote vote vote vote"}
 .player.done>:not(.band){display:none}
 .player.done .band{padding:0;margin:0;border:0}
-.stage{--source-gap:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--source-gap);width:min(100%,1260px);margin-inline:auto;padding:clamp(12px,2.5vh,24px) clamp(14px,3vw,30px);min-height:0}
+.stage{--source-gap:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--source-gap);width:100%;padding:clamp(12px,2.5vh,24px) clamp(14px,3vw,30px);min-height:0}
 .source-card{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--card);transition:background-color .16s,box-shadow .16s,border-color .16s}
-.source-card.input{grid-column:1/-1;justify-self:center;width:calc((100% - var(--source-gap)) / 2)}
+.source-card.input{grid-column:1/-1;justify-self:center;width:min(594px,calc((100% - var(--source-gap)) / 2))}
 .source-pad{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;width:100%;min-width:0;min-height:0;padding:10px;border:0;border-radius:inherit;background:none;text-align:left}
 .source-pad .spectral-art{height:clamp(135px,23vh,250px);background:#000004}
 .source-pad .spectral-art img{object-fit:fill}

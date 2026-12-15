@@ -8,15 +8,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=fluid-pages">
 <style>
 /* Listening studies: blind links you send to people. Each one opens the arena on your model. */
+#rows{container-type:inline-size}
 .row{grid-template-columns:minmax(180px,1.5fr) minmax(110px,.7fr) minmax(120px,.8fr) minmax(120px,.8fr) 92px auto;padding-left:20px}
 .row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .row .btn{background:var(--paper);border-color:transparent;padding:7px 12px;font-size:12px}
 .row .btn:hover{border-color:var(--strong)}
 .row.closed{opacity:.72}
-@media (max-width:860px){.row{grid-template-columns:1fr}.row .acts{justify-content:flex-start}}
+@container (max-width:900px){
+  .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row .id,.row .acts{grid-column:1/-1}
+  .row .acts{justify-content:flex-start}
+}
+@container (max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
