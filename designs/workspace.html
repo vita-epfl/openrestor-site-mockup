@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=track-results">
 <style>
 /* The user's own models. Your numbers, then one card per model version. The top of a card says what it is
    and who can hear it, in the tint of its status. The line under it holds its buttons: Open, one
@@ -131,16 +131,16 @@
 
 </main>
 <footer id="foot"></footer>
-<script src="core.js"></script>
-<script src="evaluation-metrics.js"></script>
+<script src="core.js?v=track-results"></script>
+<script src="evaluation-metrics.js?v=track-results"></script>
 <script src="test-listening-data.js"></script>
-<script src="test-listening.js"></script>
+<script src="test-listening.js?v=track-results"></script>
 <script src="vendor/sha256.js"></script>
 <script src="submission-release.js"></script>
-<script src="submission-preflight.js"></script>
+<script src="submission-preflight.js?v=track-results"></script>
 <script>
 'use strict';
-const { ws, esc, $, $$ } = OR;
+const { ws, esc, isSimple, classResults, CLASSES, modelReady, modelHasAudio, modelName, $, $$ } = OR;
 OR.requireUser();
 OR.top('workspace');
 // The filter lives in the address, so a reload or a shared link keeps it.
@@ -155,10 +155,10 @@ function keepFilter() {
 const TONE = { private: 'n', published: 'you' };
 const LABEL = { private: 'Private', published: 'Published' };
 // ready: there is audio to hear. complete: the audio is in and OpenRestor has computed its metrics.
-const ready = c => c.files >= 100;
-const complete = c => ready(c) && !!c.metrics;
+const ready = modelHasAudio;
+const complete = modelReady;
 const open = c => 'bench.html?card=' + encodeURIComponent(c.id);
-const full = c => `${c.name}\u00a0${c.ver}`; // the name and version never split across lines
+const full = modelName;
 const ico = s => `<span aria-hidden="true">${s}</span>`;
 const svg = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>';
@@ -174,7 +174,7 @@ const studyVotes = c => ws.studies.filter(s => s.card === c.id).reduce((n, s) =>
 // Who can hear a version, in one plain sentence.
 function seen(c) {
   if (!ready(c)) return 'No results yet. Only you can see this card.';
-  if (!c.metrics && c.status === 'private' && !ws.links.some(link => link.card === c.id)) return 'Restored audio available. Metrics pending.';
+  if (!OR.cardView(c).metrics && c.status === 'private' && !ws.links.some(link => link.card === c.id)) return 'Restored audio available. Metrics pending.';
   return {
     private: ws.links.some(link => link.card === c.id) ? 'Anyone with the result link can open its card.' : 'Only you can see these results.',
     published: 'On the public leaderboard. Anyone can hear it and vote.',
@@ -190,8 +190,9 @@ function actions(c) {
   const second = !ready(c) ? btn('upload', `${ico('↑')} Upload results`, c)
     : btn('result', 'Share result', c) + btn('study', 'Create listening study', c);
   const extras = !done ? [quiet('dataset', `${ico('↓')} Get the dataset`), ready(c) ? quiet('files', `${ico('↓')} Download files`) : '', quiet('card', 'Card details')]
-    : pub ? [quiet('version', `${ico('＋')} New version`), quiet('files', `${ico('↓')} Download files`), quiet('card', 'Card details'), `<a href="leaderboard.html">See the leaderboard ${ico('→')}</a>`]
-    : [quiet('upload', `${ico('↑')} Update results`), quiet('files', `${ico('↓')} Download files`), quiet('version', `${ico('＋')} New version`), quiet('card', 'Card details')];
+    : pub ? [quiet('version', `${ico('＋')} New version`), isSimple(c.track) ? quiet('upload', 'Add or update results') : '', quiet('files', `${ico('↓')} Download files`), quiet('card', 'Card details'), `<a href="leaderboard.html">See the leaderboard ${ico('→')}</a>`]
+    : [quiet('upload', isSimple(c.track) ? 'Add or update results' : 'Update results'), quiet('files', `${ico('↓')} Download files`), quiet('version', `${ico('＋')} New version`), quiet('card', 'Card details')];
+  if (!done && ready(c)) extras.unshift(quiet('upload', 'Add or update results'));
   const last = [pub ? finalStep('unpublish', UNGLOBE, 'Unpublish', 'pub') : done ? finalStep('publish', GLOBE, 'Publish', 'pub') : '', finalStep('delete', BIN, 'Delete', 'del')];
   return `<div class="vr-acts">
       <div class="go"><a class="btn solid" href="${open(c)}">Open${who(c)} ${ico('→')}</a>${second}</div>
@@ -201,18 +202,21 @@ function actions(c) {
 }
 function row(c) {
   const pub = c.status === 'published', n = studyVotes(c);
+  const simple = isSimple(c.track);
+  const count = simple ? classResults(c, true).length : c.files || 0;
+  const available = OR.cardView(c).metrics;
   const third = pub ? ['Rating', c.votes ? `${c.rating}<small>${c.votes} votes</small>` : 'No votes yet']
     : ['Study votes', n ? String(n) : 'None yet'];
   const disc = ready(c) ? `<span class="disc" aria-hidden="true">${PLAY}</span>` : '<span class="disc none" aria-hidden="true">No<br>audio</span>';
   return `<li class="vr" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}">
     <div class="vr-top">
       ${disc}
-      <div class="vr-id"><span class="label">${esc(c.track)}${c.cls ? ' · ' + esc(c.cls) : ''} · updated ${c.date === 'Today' ? 'today' : esc(c.date)}</span>
-        <h3><b>${esc(c.name)}<small>${esc(c.ver)}</small></b><span class="tag">${LABEL[c.status]}</span></h3>
+      <div class="vr-id"><span class="label">${esc(c.track)} · updated ${c.date === 'Today' ? 'today' : esc(c.date)}</span>
+        <h3><b>${esc(full(c))}</b><span class="tag">${LABEL[c.status]}</span></h3>
         <p class="seen">${seen(c)}</p></div>
       <dl class="facts">
-        <div><dt>Clips</dt><dd class="${ready(c) ? '' : 'need'}">${c.files || 0} / 100</dd></div>
-        <div><dt>Metrics</dt><dd class="${c.metrics ? '' : 'need'}">${c.metrics ? 'Computed' : 'Pending'}</dd></div>
+        <div><dt>${simple ? 'Complete classes' : 'Clips'}</dt><dd class="${ready(c) ? '' : 'need'}">${count} / ${simple ? CLASSES.length : 100}</dd></div>
+        <div><dt>Metrics</dt><dd class="${available ? '' : 'need'}">${available ? 'Computed' : 'Pending'}</dd></div>
         <div><dt>${third[0]}</dt><dd>${third[1]}</dd></div>
       </dl>
     </div>
@@ -228,7 +232,7 @@ function glance() {
   const cell = (label, value, note) => `<div><dt>${label}</dt><dd>${value}<small>${note}</small></dd></div>`;
   return [
     cell('Model versions', ws.cards.length, `${pub.length} published · ${by('private').length} private`),
-    cell('Results complete', `${ws.cards.filter(complete).length} of ${ws.cards.length}`, 'all clips in, metrics computed'),
+    cell('Models with complete results', `${ws.cards.filter(complete).length} of ${ws.cards.length}`, 'at least one complete result'),
     cell('Listener votes', board + study, `${board} on the leaderboard · ${study} in studies`),
     cell('Best preference', best ? best.rating : '–', best ? `${esc(full(best))}, ${best.votes} votes` : 'Publish a version to get one'),
   ].join('');
@@ -240,7 +244,7 @@ function render() {
   if (ws.user) $('#hi').textContent = `Hello, ${ws.user.name.split(/\s+/)[0]}`;
   $('#glance').innerHTML = glance();
   const q = F.q.toLowerCase();
-  const list = ws.cards.filter(c => (!F.status || c.status === F.status) && (!q || `${c.name} ${c.ver} ${c.track} ${c.cls}`.toLowerCase().includes(q)));
+  const list = ws.cards.filter(c => (!F.status || c.status === F.status) && (!q || `${full(c)} ${c.track} ${classResults(c).map(r => r.cls).join(' ')}`.toLowerCase().includes(q)));
   $('#count').innerHTML = ws.cards.length ? (list.length === ws.cards.length ? String(ws.cards.length) : `${list.length} of ${ws.cards.length}`) + '<span class="vh"> shown</span>' : '';
   $('#models').innerHTML = !ws.cards.length ? EMPTY
     : list.map(row).join('') + (F.status || q ? (list.length ? '' : '<li><p class="no-match">No model versions match.</p></li>') : ADD);
@@ -254,7 +258,6 @@ function confirmStep(id, title, intro, body, label, kind, fn) {
 }
 // Publish first says what it changes for good, then opens the publish form (checks and the public code link).
 function askPublish(c) {
-  if (c.evaluation?.pilot) return OR.openPublish();
   confirmStep('ws-publish', `Publish ${esc(full(c))}?`,
     'It goes on the public leaderboard under its name: anyone can hear it and vote. You can unpublish it later, but you cannot take back what people heard or the votes they cast.',
     `<div class="or-rows shift">

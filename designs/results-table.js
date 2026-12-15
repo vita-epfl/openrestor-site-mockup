@@ -12,7 +12,7 @@ window.ORResults = (() => {
   const valueFor = (row, id) => {
     if (id === 'rating') return row.rating;
     if (row.evaluation) return row.evaluation.values[id];
-    if (row.demo) return OREvaluation.demoValue(row.key, id);
+    if (row.demo) return OREvaluation.demoValue(row.scoreKey || row.key, id);
   };
   const numeric = (row, id) => Number.isFinite(valueFor(row, id));
   const directionLabel = ({ higher }) => `<small class="metric-direction"><span aria-hidden="true">${higher ? '↑' : '↓'}</span> ${higher ? 'Higher' : 'Lower'} is better</small>`;
@@ -64,7 +64,7 @@ window.ORResults = (() => {
           ${ranked.length ? `<tr>${ranked.map(column => heading(column)).join('')}</tr>` : ''}
         </thead>
         <tbody>${display.length ? display.map(row => `<tr>
-          <th scope="row"><a href="${esc(row.href)}">${esc(row.name)} ${esc(row.ver || '')}</a>${row.team ? `<small>${esc(row.team)}</small>` : ''}</th>
+          <th scope="row"><a href="${esc(row.href)}">${esc(OR.modelName(row))}</a>${row.team ? `<small>${esc(row.team)}</small>` : ''}</th>
           <td>${esc(row.track)}${row.cls ? `<small>${esc(row.cls)}</small>` : ''}</td>
           ${chosen.map(column => cell(row, column)).join('')}
         </tr>`).join('') : `<tr><td colspan="${chosen.length + 2}">No model versions match.</td></tr>`}</tbody>
@@ -75,7 +75,8 @@ window.ORResults = (() => {
   function openMetrics(row) {
     const summary = row.evaluation;
     const note = summary ? [
-      summary.pilot ? 'Pilot Evaluation metrics' : 'Imported Evaluation metrics', summary.release, summary.pack,
+      summary.classCount ? 'Overall · equally weighted class means' : summary.pilot ? 'Pilot Evaluation metrics' : 'Imported Evaluation metrics',
+      summary.release, summary.pack,
       summary.count === null ? '' : `${summary.count}${summary.expected ? ' / ' + summary.expected : ''} clips scored`,
     ].filter(Boolean).join(' · ') : row.demo ? 'Fictional demo values.' : 'Upload an Evaluation report to add metrics.';
     dialog('or-all-metrics', 'All metrics', esc(note), `<table class="results-table metric-details" aria-label="All model metrics">

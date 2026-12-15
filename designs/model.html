@@ -8,44 +8,55 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=track-results">
 </head>
 <body>
 <header id="top"></header>
 <main class="page" id="page"></main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
-<script src="core.js"></script>
-<script src="evaluation-metrics.js"></script>
-<script src="results-table.js"></script>
+<script src="core.js?v=track-results"></script>
+<script src="evaluation-metrics.js?v=track-results"></script>
+<script src="results-table.js?v=track-results"></script>
 <script src="test-listening-data.js"></script>
-<script src="test-listening.js"></script>
+<script src="test-listening.js?v=track-results"></script>
 <script>
 'use strict';
-const { ws, workspaceResult, esc, $ } = OR;
+const { ws, workspaceResult, OVERALL, modelName, esc, $ } = OR;
 const params = new URLSearchParams(location.search), token = params.get('shared'), resultId = params.get('result');
 const sharedView = !!(token || resultId);
 const link = token ? ws.links.find(link => link.token === token)
   : resultId && ws.links.find(link => !link.token && link.card === resultId);
 const shared = link && ws.cards.find(card => card.id === link.card);
 const all = OR.standings();
-const entry = sharedView ? shared && workspaceResult(shared) : all.find(row => row.key === params.get('id'));
+const base = sharedView ? shared && workspaceResult(shared) : all.find(row => row.key === params.get('id'));
+const requested = params.get('degradation');
+const scope = base && (base.classes?.includes(requested) || (base.classes?.length && requested === OVERALL)
+  ? requested : base.cls);
+const entry = !base ? null : shared
+  ? workspaceResult(shared, scope)
+  : (scope && scope !== base.cls ? OR.standings(scope).find(row => row.key === base.key)
+    || { ...base, cls: OVERALL, evaluation: null, demo: false, rating: null, hasLocalAudio: false } : base);
 OR.top('leaderboard', { downloadData: false, showAccount: !token });
 if (!entry) {
   $('#page').innerHTML = '<div class="page-head"><div><h1>Model not found</h1><p>Open an active result link or choose a model on the <a href="leaderboard.html">leaderboard</a>.</p></div></div>';
 } else {
-  const title = token ? 'Anonymous model' : `${entry.name} ${entry.ver}`;
+  const title = token ? 'Anonymous model' : modelName(entry);
   document.title = `OpenRestor · ${title}`;
   if (sharedView) $('#crumb').textContent = 'Shared result';
   const row = token ? { ...entry, name: 'Anonymous model', ver: '', team: '' } : entry;
   const provenance = [['Source code', entry.code], ['Model weights', entry.weights], ['Paper', entry.paper]]
     .filter(([, url]) => /^https?:\/\//i.test(url || ''));
+  const benchHref = 'bench.html?card=' + encodeURIComponent(entry.key)
+    + (scope ? '&degradation=' + encodeURIComponent(scope) : '');
+  const pending = entry.cls === OVERALL && !entry.overall;
   $('#page').innerHTML = `
-    <div class="page-head"><div><p class="kicker">${esc([entry.track, entry.cls].filter(Boolean).join(' · '))}</p>
+    <div class="page-head"><div><p class="kicker">${esc(entry.track)}</p>
       <h1>${esc(title)}</h1><p>${sharedView ? 'Read-only preview of this model version.' : esc(entry.team)}</p></div>
-      <div class="dataset-download-actions"><button class="btn" type="button" id="view-metrics">View all metrics</button>
-      ${!sharedView && entry.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(entry.key)}">Open in my workspace</a>` : ''}</div>
+      <div class="dataset-download-actions"><button class="btn" type="button" id="view-metrics"${pending ? ' disabled' : ''}>View all metrics</button>
+      ${!sharedView && entry.yours ? `<a class="btn" href="${esc(benchHref)}">Open in my workspace</a>` : ''}</div>
     </div>
+    ${OR.resultPicker(entry.classes || [], scope, entry.overall)}
     <section class="sec" aria-labelledby="listening-title">
       <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
       <div id="listening"></div>
@@ -53,7 +64,11 @@ if (!entry) {
     ${!token && provenance.length ? `<section class="sec"><header class="sec-head"><h2>Model resources</h2></header><ul>
       ${provenance.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul></section>` : ''}`;
   $('#view-metrics').onclick = () => ORResults.openMetrics(row);
-  ORListening.mount($('#listening'), () => shared ? { ...shared, hideDemoIdentity: !!token } : { ...entry, id: entry.key });
+  $('#card-scope')?.addEventListener('change', event => {
+    params.set('degradation', event.target.value);
+    location.search = params.toString();
+  });
+  ORListening.mount($('#listening'), () => ({ ...entry, id: entry.key, hideDemoIdentity: !!token }));
 }
 </script>
 </body>

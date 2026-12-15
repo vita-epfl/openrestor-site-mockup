@@ -418,6 +418,10 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 }
 
 .comparison-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card-result-picker{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.card-result-picker label{font-weight:650}
+.card-result-picker select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.card-result-picker .results-note{margin:0}
 .comparison-options{align-self:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .comparison-options summary{cursor:pointer;font-weight:650}
 .comparison-options summary span,.comparison-options small{color:var(--muted);font-size:12px}

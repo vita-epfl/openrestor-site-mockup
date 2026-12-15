@@ -146,8 +146,8 @@ window.ORListening = (() => {
         const tx = db.transaction('restored-test', 'readwrite');
         tx.oncomplete = resolve;
         tx.onabort = () => reject(tx.error);
-        const store = tx.objectStore('restored-test'), request = store.get(card.id);
-        request.onsuccess = () => store.put({ ...request.result, ...audio }, card.id);
+        const store = tx.objectStore('restored-test');
+        store.put(audio, card.audioKey || card.id);
       });
     } finally { db.close(); }
     return { matched: entries.length, total };
@@ -222,12 +222,14 @@ window.ORListening = (() => {
       cleanup();
       const card = getCard(), dataset = datasetFor(card), clips = entriesFor(card);
       if (!clips.length) {
-        el.innerHTML = '<p class="results-note">A fixed Test listening selection is unavailable for this track and degradation class.</p>';
+        el.innerHTML = card.cls === OR.OVERALL
+          ? '<p class="results-note">Select a degradation to listen to its Test clips.</p>'
+          : '<p class="results-note">A fixed Test listening selection is unavailable for this track and degradation class.</p>';
         return;
       }
-      const audio = restoredFiles ?? await storedAudio(card.id).catch(() => ({}));
+      const audio = restoredFiles ?? await storedAudio(card.audioKey || card.id).catch(() => ({}));
       if (revision !== renderIndex) return;
-      const demo = card.hasLocalAudio ? null : demos[card.id];
+      const demo = card.hasLocalAudio ? null : demos[card.audio || card.id];
       const restored = clip => audio[clip.id] || (demo && `../audio/model-cards/${dataset}/${clip.id}-${demo[0]}.mp3`);
       const media = clip => `../audio/model-cards/${dataset}/${clip.id}-degraded.mp3`;
       const info = restoredFiles ? 'Restored WAVs are from the validated Test bundle.'

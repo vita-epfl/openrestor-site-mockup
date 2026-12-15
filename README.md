@@ -63,6 +63,12 @@ The Arena uses the 400-frame, 64-band mel data already computed from its demo au
 
 ## Model-card listening and metrics
 
+Each model name and version has one workspace card per track. Its title includes SSI, SSB, SMB or LR. Simple tracks collect results by degradation on that card. Create a card with an export, then add or update results from the same card. Select one ZIP and JSON per class, several pairs, or the folder containing the exports. The uploader matches batches by run ID. SSB exports with recorded fingerprints must agree on the model adapter and declared checkpoint. SSI can report a different expert for each class.
+
+The leaderboard adds a degradation filter after selecting SSI or SSB. A class result can be listed once its Test outputs and full Evaluation report are available. Overall requires 19 complete classes with the same release and metric pack. It reports equal-weight means for metrics present in every class, with distributional metrics and preference left blank unless globally evaluated. Demo rows illustrate the supported scopes with fictional values. Restored listening excerpts are stored in this browser for the existing fixed previews for Noise and SMB.
+
+Legacy class cards keep their state, links and audio. Additional results can be added to an existing card. Cards created under the older class-level grouping stay separate when their provenance cannot establish that they belong to the same model system.
+
 All metric values on the built-in model cards and leaderboard rows are fictional. The preference score illustrates the arena's rating based on blind A/B choices. Listening studies show the number of responses and their own preference score. The model-card player shares the arena's transport styles and keeps the playback position when switching between versions of the same clip.
 
 New workspace cards use a structured `v0.0` to `v9.9` version list. A model may reuse the same version across tracks or classes, with one card per model, version, track and class.
