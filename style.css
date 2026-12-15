@@ -32,6 +32,17 @@ dialog{max-height:calc(100vh - 32px);overflow:auto}.modal-box{max-height:calc(10
 .dataset-detail-intro .dataset-downloads{max-width:310px}
 .dataset-split-links{margin-top:10px}
 .comparison-lane{display:flex;justify-content:space-between;align-items:center}
+.comparison-lanes[hidden]{display:none}
+
+.dataset-previews{margin:14px 0;border-top:1px solid var(--line);padding-top:10px}
+.dataset-previews summary{cursor:pointer;color:var(--green-dark);font-weight:700;font-size:13px}
+.dataset-previews summary span{float:right;margin-left:8px;color:#576b60;font-weight:500;font-size:11px}
+.dataset-preview-list{display:grid;gap:8px;margin-top:10px}
+.dataset-preview-track h4{margin:0;font-size:13px;overflow-wrap:anywhere}
+.dataset-preview-track p{margin:4px 0 0;font-size:11px;color:#516359}
+.dataset-preview-track a{text-decoration:underline;text-underline-offset:2px}
+.dataset-previews .comparison-transport input{min-width:0}
+@media(min-width:650px){.model-detail .dataset-preview-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .reconstruction-guide{margin-top:24px;border-top:1px solid #e7eee6;padding-top:18px;color:#3d5145;font-size:13px;line-height:1.6}
 .reconstruction-guide h2{margin:0 0 10px;font-size:17px}
