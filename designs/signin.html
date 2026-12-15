@@ -68,6 +68,8 @@
 </main>
 <footer id="foot"></footer>
 <script src="core.js"></script>
+<script src="vendor/sha256.js"></script>
+<script src="listener.js"></script>
 <script>
 'use strict';
 const { ws, toast, $, $$ } = OR;
@@ -76,6 +78,11 @@ const wanted = new URLSearchParams(location.search).get('next') || '';
 const next = /^[a-z]+\.html(\?[\w=&%.-]*)?$/.test(wanted) ? wanted : 'workspace.html';
 if (ws.user) location.replace(next);
 OR.top('');
+function enter(user) {
+  Listener.updateUser(user);
+  OR.signIn(user);
+  location.href = next;
+}
 let mode = 'in';
 function setMode(m) {
   mode = m;
@@ -94,11 +101,10 @@ $('#form').addEventListener('submit', e => {
   const email = $('#email').value.trim();
   // The password field is validated by the browser and never read here.
   const name = mode === 'up' ? $('#name').value.trim() : email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  OR.signIn({ name: name || 'Researcher', email, org: $('#org').value.trim() });
-  location.href = next;
+  enter({ name: name || 'Researcher', email, org: $('#org').value.trim() });
 });
 // A ready-made account, so the preview can be explored without typing anything.
-$('#demo').addEventListener('click', () => { OR.signIn({ name: 'Demo researcher', email: 'demo@example.org', org: 'Preview' }); location.href = next; });
+$('#demo').addEventListener('click', () => enter({ name: 'Demo researcher', email: 'demo@example.org', org: 'Preview' }));
 if (location.hash === '#create') setMode('up');
 </script>
 </body>

@@ -30,14 +30,17 @@
   const modelName = card => [card.name, trackCode(card.track), card.ver].filter(Boolean).join(' ');
 
   // ---- data ----------------------------------------------------------------
-  const clips = D.clips.map((c, index) => {
+  function prepareClip(c, index, track, degradation) {
     const quietest = Math.min(...Object.values(c.sources).map(s => s.lufs));
     const sources = {};
     for (const [key, s] of Object.entries(c.sources)) {
-      sources[key] = { ...s, key, url: '../' + s.file, gain: 10 ** ((quietest - s.lufs) / 20), peaks: bytes(s.peaks), spec: bytes(s.spec) };
+      sources[key] = { ...s, key, url: '../' + s.file, gain: 10 ** ((quietest - s.lufs) / 20), peaks: bytes(s.peaks), spec: s.spec && bytes(s.spec) };
     }
-    return { ...c, index, sources, degradation: 'Noise', track: 'Synthetic Simple Blind' };
-  });
+    return { ...c, index, sources, degradation, track };
+  }
+  const clips = D.clips.map((c, i) => prepareClip(c, i, TRACKS[1], 'Noise'));
+  // Keep the private comparisons and studies on their original clip list.
+  const multiple = (window.OR_ARENA_MULTIPLE || []).map((c, i) => prepareClip(c, clips.length + i, TRACKS[2], ''));
   const FIXED = {
     reference: { id: 'reference', key: 'reference', name: 'Clean reference', short: 'Reference', fixed: true },
     degraded: { id: 'degraded', key: 'degraded', name: 'Degraded input', short: 'Input', fixed: true },
@@ -48,7 +51,12 @@
     { id: 'bloom', key: 'afftdn40', name: 'AudioBloom', ver: 'v1.0', team: 'Sound Research', rating: 1041, votes: 388, standin: 'FFmpeg afftdn, 40 dB reduction' },
     { id: 'lp', key: 'lowpass', name: 'LP-4k', ver: 'baseline', team: 'OpenRestor baseline', rating: 912, votes: 455, standin: 'FFmpeg 4 kHz low-pass filter' },
   ];
-  const sys = id => FIXED[id] || systems.find(s => s.id === id);
+  // Fixed demonstration files, independent of any private workspace uploads.
+  const multipleSystems = [
+    { id: 'bloom-multi', key: 'bloom-multi', name: 'AudioBloom', ver: 'v0.9', team: 'Sound Research', rating: 1030, votes: 8, standin: 'FFmpeg afftdn, 18 dB reduction' },
+    { id: 'wavelet', key: 'wavecraft-demo', name: 'Wavelet', ver: 'baseline', team: 'OpenRestor baseline', rating: 1000, votes: 0, standin: 'FFmpeg afwtdn wavelet denoiser' },
+  ];
+  const sys = id => FIXED[id] || systems.find(s => s.id === id) || multipleSystems.find(s => s.id === id);
   const src = (clip, id) => clip.sources[sys(id).key];
   const METRICS = {
     sisdr: { id: 'sisdr', label: 'SI-SDR', unit: 'dB', higher: true, digits: 1, hint: 'higher is better' },
@@ -152,7 +160,16 @@
   // ---- Arena: blind pairings ------------------------------------------------
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   class Arena {
-    constructor(pool = ['sonic', 'bloom', 'lp']) { this.pool = [...pool]; this.n = 0; this.votes = 0; this.agreed = 0; this.judged = 0; this.history = []; this._rand = rng(11); this._queue = []; }
+    constructor(pool = ['sonic', 'bloom', 'lp'], { simple = 0, multiple = 0 } = {}) {
+      this.pool = [...pool];
+      this.n = 0; this.votes = 0; this.agreed = 0; this.judged = 0; this.history = [];
+      // Continue rotating clips on short return visits without saving individual picks.
+      this._simpleIndex = simple;
+      this._multipleIndex = multiple;
+      this._multipleFirst = simple > multiple;
+      this._rand = rng(11 + simple + multiple);
+      this._queue = [];
+    }
     addSystem(id) { if (!this.pool.includes(id)) { this.pool.push(id); this._queue = []; } }
     _fill() {
       const perClip = clips.map(clip => {
@@ -160,7 +177,15 @@
         for (let i = 0; i < this.pool.length; i++) for (let j = i + 1; j < this.pool.length; j++) pairs.push({ clip, pair: [this.pool[i], this.pool[j]] });
         return pairs.sort(() => this._rand() - 0.5);
       });
-      for (let i = 0; perClip.some(p => p.length); i++) { const p = perClip[i % perClip.length]; if (p.length) this._queue.push(p.shift()); }
+      for (let i = 0; perClip.some(p => p.length); i++) {
+        const p = perClip[(i + this._simpleIndex) % perClip.length];
+        if (!p.length) continue;
+        const item = p.shift();
+        if (!multiple.length) { this._queue.push(item); continue; }
+        const other = { clip: multiple[this._multipleIndex++ % multiple.length], pair: multipleSystems.map(s => s.id) };
+        if (this._multipleFirst) this._queue.push(other, item);
+        else this._queue.push(item, other);
+      }
     }
     peek(count) { while (this._queue.length < count) this._fill(); return this._queue.slice(0, count); }
     next() {
@@ -184,7 +209,10 @@
       this.history.push(round);
       return round.result;
     }
-    board() { return systems.filter(s => s.rating != null).sort((x, y) => y.rating - x.rating); }
+    board(track) {
+      const pool = track === TRACKS[2] ? multipleSystems : systems;
+      return pool.filter(s => s.rating != null).sort((x, y) => y.rating - x.rating);
+    }
   }
 
   // ---- Workspace: model cards, result links and listening studies ----------------------------
@@ -497,16 +525,20 @@
   }
   const LISTEN_SECONDS = 1;
   const setupRows = () => `
-        <label for="or-opt-input"><span>Degraded input<small>Listeners can play the damaged recording that A and B restored. Off: A and B only.</small></span><input type="checkbox" id="or-opt-input"${ws.setup.input !== false ? ' checked' : ''}></label>
+        <label for="or-opt-input"><span>Input<small>Listeners can play the damaged recording that A and B restored. Off: A and B only.</small></span><input type="checkbox" id="or-opt-input"${ws.setup.input !== false ? ' checked' : ''}></label>
         <label for="or-opt-tie"><span>Allow “It’s a tie”<small>Off: listeners have to pick one.</small></span><input type="checkbox" id="or-opt-tie"${ws.setup.tie ? ' checked' : ''}></label>
         <label for="or-opt-listen"><span>Short listen before voting<small>At least ${LISTEN_SECONDS} s each for A and B. Off: vote at any time.</small></span><input type="checkbox" id="or-opt-listen"${ws.setup.listen ? ' checked' : ''}></label>`;
   const readSetup = d => ({ input: $('#or-opt-input', d).checked, tie: $('#or-opt-tie', d).checked, listen: $('#or-opt-listen', d).checked });
   // Query string for a link to the A/B player that carries the setup.
   const setupQuery = (o = ws.setup) => ['input', 'tie', 'listen'].filter(k => o[k] === false).map(k => `&${k}=0`).join('');
-  function openSetup() {
+  function openSetup({ requireBoth = false } = {}) {
     const d = dialog('or-setup', 'Comparison setup', 'What listeners can hear, and how they can answer.', `<div class="or-rows">${setupRows()}</div>
       <p class="or-note">With the first two off, listeners hear A and B and must choose one.</p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="apply">Apply</button>');
+    if (requireBoth) {
+      $('#or-opt-listen', d).closest('label').hidden = true;
+      $('.or-note', d).textContent = `Play A and B for at least ${LISTEN_SECONDS} second each before voting. Playing the input is optional.`;
+    }
     d.addEventListener('close', () => { if (d.returnValue !== 'apply') return; Object.assign(ws.setup, readSetup(d)); ws.emit(); });
   }
   function openResultShare(scope) {

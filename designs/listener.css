@@ -1,0 +1,51 @@
+/* The same insignia appears in the Arena, the progress dialog and Account. */
+.seal{display:block;flex:none;width:54px;height:54px;--medal:var(--you);color:var(--you-ink)}
+.seal[data-color=Regular]{--medal:#c5dcfa;color:#213b71}
+.seal[data-color=Specialist]{--medal:#e4ccf5;color:#5c2b79}
+.seal[data-color=Gold],.seal[data-color=Expert]{--medal:#ffd465;color:#6c4607}
+.seal[data-color=Bronze]{--medal:#ffbc8b;color:#7b3716}
+.seal[data-color=Silver]{--medal:#d9e1ea;color:#3d4a5e}
+.seal[data-color=locked]{--medal:#eee9df;color:#958c7f}
+.listener-meter{display:block;background:#dfd9d0;border-radius:3px;height:5px;overflow:hidden}
+.listener-meter i{display:block;height:100%;border-radius:inherit;background:var(--you-strong)}
+#listener{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0;font:600 13px/1.2 var(--body);letter-spacing:0;text-transform:none}
+#listener .seal{width:30px;height:30px}
+#listener b{color:var(--you-strong);font-variant-numeric:tabular-nums}
+#listener .listener-meter{width:66px}
+#listener .expand{width:11px;color:var(--muted)}
+#listener:hover strong{text-decoration:underline}
+#listener-dialog .or-actions a{text-decoration:none}
+#listener-dialog header p:empty{display:none}
+.listener-profile{display:grid;gap:16px;font-size:13px}
+.listener-profile p,.listener-profile small{color:var(--muted);margin:0}
+.listener-profile small{font-size:12px}
+.listener-profile h3{font:800 17px/1.15 var(--display);letter-spacing:-.02em;margin:2px 0 -5px}
+.listener-profile ul,.listener-profile ol{display:grid;padding:0;list-style:none;margin:0}
+.listener-level{display:flex;gap:12px;align-items:center}
+.listener-level div{display:grid;gap:3px;min-width:0}
+.listener-level div:last-child{margin-left:auto;text-align:right}
+.listener-level strong{font:800 26px/1 var(--display);letter-spacing:-.04em}
+.listener-level span,.listener-path span{color:var(--muted);font-size:12px}
+.listener-profile .listener-path{grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);padding:13px 0}
+.listener-path li{display:grid;gap:1px;justify-items:center;color:var(--muted);position:relative}
+.listener-path li:before{content:"";width:9px;height:9px;border-radius:50%;background:#dcd4c8;margin:3px 0 6px}
+.listener-path li+li:after{content:"";position:absolute;height:2px;top:6px;right:calc(50% + 10px);width:calc(100% - 20px);background:var(--line)}
+.listener-path li.earned{color:var(--you-strong)}
+.listener-path li.earned:before,.listener-path li.earned:after{background:currentColor}
+.listener-path [aria-current]:before{box-shadow:0 0 0 4px var(--you)}
+.listener-badges{grid-template-columns:repeat(auto-fit,minmax(min(100%,206px),1fr));gap:15px}
+.listener-badges li{display:flex;align-items:center;gap:10px}
+.listener-badges div{display:grid;flex:1}
+.listener-badges span{color:var(--muted);font-size:12px}
+.listener-badges .listener-meter{margin:7px 0 5px}
+.listener-badges .seal{width:45px;height:45px}
+@media(max-width:560px){
+  #listener{gap:6px;font-size:12px}
+  #listener .listener-meter{display:none}
+  #listener .seal{width:26px;height:26px}
+  #listener-dialog form{padding:18px;gap:14px}
+  .listener-level{gap:8px}
+  .listener-level .seal{width:38px;height:38px}
+  .listener-level strong{font-size:20px}
+  .listener-path li,.listener-level span,.listener-path span{font-size:11px}
+}

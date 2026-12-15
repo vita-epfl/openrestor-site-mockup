@@ -9,11 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=fluid-pages">
+<link rel="stylesheet" href="listener.css">
 <style>
 /* Account: your profile, the links you have handed out, and the ways to take things back. */
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .profile{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .profile .wide{grid-column:1/-1}
+.listening-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.listening-head h2{margin:0}
 .shared{margin:0;padding:0;list-style:none;display:grid}
 .shared li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
 .shared li:first-child{border-top:0}
@@ -40,6 +43,10 @@
         <div class="acts wide"><button type="submit" class="next dark">Save profile</button><button type="button" class="btn" id="pw">Change password</button><a class="btn" href="tools.html">Manage API keys</a></div>
       </form>
     </section>
+    <section class="panel" aria-labelledby="listener-title">
+      <div class="listening-head"><h2 id="listener-title">Listening profile</h2><a class="btn" href="versus.html">Open Arena →</a></div>
+      <div id="listening"></div>
+    </section>
     <section class="panel" aria-labelledby="sTitle">
       <h2 id="sTitle">Shared links</h2>
       <p>Links that grant access to private results and studies. Revoking one stops it working.</p>
@@ -54,6 +61,8 @@
 </main>
 <footer id="foot"></footer>
 <script src="core.js"></script>
+<script src="vendor/sha256.js"></script>
+<script src="listener.js"></script>
 <script>
 'use strict';
 const { ws, esc, toast, $ } = OR;
@@ -63,6 +72,7 @@ const u = ws.user || { name: '', email: '', org: '' };
 $('#name').value = u.name; $('#email').value = u.email; $('#org').value = u.org || '';
 
 function render() {
+  $('#listening').innerHTML = Listener.profile();
   const items = [...ws.studies.filter(s => s.status === 'active').map(s => ({ kind: 'study', id: s.id, label: s.name, what: 'Blind study link' })), ...ws.links.map((l, i) => ({ kind: 'link', id: i, label: l.label, what: 'Result link: audio and metrics' }))];
   $('#shared').innerHTML = items.length ? items.map(x => `<li><span><b>${esc(x.label)}</b><br>${x.what}</span><button type="button" class="btn" data-kind="${x.kind}" data-id="${x.id}">Revoke</button></li>`).join('') : '<li>No active links.</li>';
 }
@@ -73,7 +83,9 @@ $('#shared').addEventListener('click', e => {
 });
 $('#profile').addEventListener('submit', e => {
   e.preventDefault();
-  OR.signIn({ name: $('#name').value.trim(), email: $('#email').value.trim(), org: $('#org').value.trim() });
+  const user = { name: $('#name').value.trim(), email: $('#email').value.trim(), org: $('#org').value.trim() };
+  Listener.updateUser(user);
+  OR.signIn(user);
   OR.top('workspace'); toast('Profile saved for this tab.');
 });
 $('#mine').addEventListener('click', () => OR.openDownload('Download my data', 'Everything OpenRestor keeps about you, as described in the <a href="privacy.html" style="color:inherit">privacy notice</a>.', [
@@ -96,7 +108,9 @@ $('#unpub').addEventListener('click', () => {
   });
 });
 $('#wipe').addEventListener('click', () => OR.confirmBox('Delete experiment data?', 'Private cards, their uploaded audio and metrics would be removed. Published results stay until you unpublish them.', 'Delete data', () => { ws.cards = ws.cards.filter(c => c.status === 'published'); OR.useCard(); ws.emit(); toast('Private experiment data removed for this tab. Preview only.'); }));
-$('#del').addEventListener('click', () => OR.confirmBox('Delete your account?', 'Your profile, cards, studies and links would be removed. This cannot be undone.', 'Delete account', () => { sessionStorage.removeItem('or-ws2'); location.href = 'index.html'; }));
+$('#del').addEventListener('click', () => OR.confirmBox('Delete your account?', 'Your profile, listening progress, cards, studies and links would be removed. This cannot be undone.', 'Delete account', () => { Listener.clear(); sessionStorage.removeItem('or-ws2'); location.href = 'index.html'; }));
+addEventListener('pageshow', render);
+addEventListener('storage', render);
 ws.on(render);
 render();
 </script>
