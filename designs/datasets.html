@@ -38,6 +38,12 @@
 .dc-examples ul{display:grid;gap:6px;margin:8px 0 4px;padding-left:20px}
 .dc-examples .link{white-space:normal;overflow-wrap:anywhere}
 .dc-examples p{margin:0;color:var(--muted);font-size:12.5px}
+.dc-pair{display:grid;gap:6px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.dc-pair h3{margin:0;font-size:14px}
+.dc-pair .dc-acts .btn[aria-pressed="true"]{border-color:var(--strong);color:var(--strong);font-weight:700}
+.dc-transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.dc-transport input{width:100%;min-width:0;accent-color:var(--strong)}
+.dc-transport output{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
 /* the picture: how one test input is made */
 .dc-fig{margin:0;display:grid;gap:14px;align-content:center;padding:24px;background:color-mix(in oklab,var(--bg) 40%,var(--paper));color:var(--tone)}
 .chain{display:grid;justify-items:center;gap:5px;margin:0;padding:0;list-style:none}
@@ -80,9 +86,10 @@
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="../audio/datasets/examples.js"></script>
 <script>
 'use strict';
-const { CLASSES, esc, $, $$ } = OR;
+const { CLASSES, esc, fmt, $, $$ } = OR;
 OR.top('datasets');
 
 // The demo audio is a Synthetic Simple clip with the Noise class: it is the real example on that card only.
@@ -97,6 +104,7 @@ const HIDDEN = n => `<li class="grp">${Array.from({ length: n }, () => '<span><s
 
 const SETS = [
   { id: 'simple', n: 1, lead: 'One degradation per clip, chosen from 19 classes. Two tracks share this dataset.',
+    pairs: datasetAudioExamples.simple,
     facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', '201 h of clean music'], ['Training pairs', 'Included'], ['Clip length', '30 s']],
     tracks: [['Synthetic Simple Informed', 'the model is told the class'], ['Synthetic Simple Blind', 'the class is hidden']],
     deg: `<p class="dc-sub">19 degradation classes</p><ul>${CLASSES.map((c, i) => `<li${i === EG ? ' class="eg" title="The class of the example on the right"' : ''}><b>${n2(i)}</b>${esc(c)}</li>`).join('')}</ul>`,
@@ -104,6 +112,7 @@ const SETS = [
     spec: true,
     cap: `One class is applied to each clip. Here, a real test input from this preview with class ${EG >= 0 ? n2(EG) + ' · ' + esc(CLASSES[EG]) : ''}: mel spectrogram from 40 Hz to 11 kHz, brighter is louder.${clip ? ` Excerpt from “<a href="${esc(clip.source)}">${esc(clip.title)}</a>” by ${esc(clip.artist)}, ${lic}, Free Music Archive.` : ''}` },
   { id: 'multiple', n: 2, lead: 'Several degradations combined on each clip, with the details hidden from the model.',
+    pairs: datasetAudioExamples['multiple-blind'],
     facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', tbd('to be confirmed')], ['Training pairs', 'Included'], ['Clip length', '30 s']],
     tracks: [['Synthetic Multiple Blind', 'what was applied is hidden']],
     deg: '<p class="dc-sub">Degradations</p><p>Several per clip, combined. Which ones is not given to the model.</p>',
@@ -121,6 +130,25 @@ const SETS = [
     cap: 'Real recordings with real damage, used as they are. There is no paired clean reference.' },
 ];
 
+function datasetExamples(set) {
+  const content = set.pairs ? set.pairs.map((pair, index) => `<article class="dc-pair" data-dataset="${set.id}" data-pair="${index}">
+      <h3>${esc(pair.title)}</h3>
+      <p>${esc(pair.artist)} · <a class="link" href="${esc(pair.source)}">Source</a> · <a class="link" href="${esc(pair.license)}">License</a></p>
+      <p>${esc(pair.split)} · ${esc(pair.degradation)} · 30 s</p>
+      <div class="dc-acts" role="group" aria-label="Audio version">
+        <button type="button" class="btn" data-version="clean" aria-pressed="true">Clean</button>
+        <button type="button" class="btn" data-version="degraded" aria-pressed="false">Degraded</button>
+      </div>
+      <div class="dc-transport">
+        <button type="button" class="btn" data-play>Play</button>
+        <input type="range" min="0" max="30" value="0" step="0.01" aria-label="Playback position">
+        <output>0:00 / 0:30</output>
+      </div>
+    </article>`).join('') : `<ul>${set.examples.map(([title, url]) => `<li><a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a></li>`).join('')}</ul>
+    <p>Full recordings open on Internet Archive in a new tab.</p>`;
+  return `<details class="dc-examples"><summary>Listen to examples</summary>${content}</details>`;
+}
+
 $('#sets').innerHTML = SETS.map(s => {
   const d = OR.DATASETS.find(x => x.id === s.id);
   return `<article class="dcard" data-tone="${d.tone}" aria-labelledby="ds-${s.id}">
@@ -129,11 +157,7 @@ $('#sets').innerHTML = SETS.map(s => {
       <dl class="dc-facts">${s.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <div><p class="dc-sub">${s.tracks.length === 1 ? 'Track' : 'Tracks'}</p><ul class="dc-tracks">${s.tracks.map(([t, x]) => `<li><b>${esc(t)}</b><span>${x}</span></li>`).join('')}</ul></div>
       <div class="dc-deg">${s.deg}</div>
-      ${s.examples ? `<details class="dc-examples">
-        <summary>Listen to examples</summary>
-        <ul>${s.examples.map(([title, url]) => `<li><a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a></li>`).join('')}</ul>
-        <p>Full recordings open on Internet Archive in a new tab.</p>
-      </details>` : ''}
+      ${datasetExamples(s)}
       <div class="dc-acts"><button type="button" class="btn solid" data-get="${s.id}">↓ Download<span class="vh"> ${esc(d.name)}</span></button></div>
     </div>
     <figure class="dc-fig">
@@ -145,6 +169,58 @@ $('#sets').innerHTML = SETS.map(s => {
     </figure>
   </article>`;
 }).join('');
+
+const previewDeck = new OR.Deck();
+let currentPair;
+for (const panel of $$('.dc-pair')) {
+  const pair = SETS.find(set => set.id === panel.dataset.dataset).pairs[Number(panel.dataset.pair)];
+  const versions = $$('[data-version]', panel);
+  const play = $('[data-play]', panel);
+  const seek = $('input', panel);
+  const position = $('output', panel);
+  let selected = 'clean';
+
+  function loadPair() {
+    if (currentPair === panel) return;
+    previewDeck.pause();
+    currentPair = panel;
+    const sources = Object.fromEntries(Object.entries(pair.files).map(([version, file]) => [
+      version, { url: '../' + file, gain: 1, lag: 0 },
+    ]));
+    const time = Number(seek.value);
+    previewDeck.load(sources, selected);
+    previewDeck.seek(time);
+  }
+
+  for (const button of versions) {
+    button.addEventListener('click', () => {
+      selected = button.dataset.version;
+      for (const version of versions) version.setAttribute('aria-pressed', String(version === button));
+      if (currentPair === panel) previewDeck.setActive(selected);
+    });
+  }
+  play.addEventListener('click', () => {
+    loadPair();
+    previewDeck.toggle();
+  });
+  seek.addEventListener('input', () => {
+    if (currentPair === panel) previewDeck.seek(Number(seek.value));
+    else position.textContent = `${fmt(Number(seek.value))} / 0:30`;
+  });
+  previewDeck.on('state', playing => {
+    if (currentPair === panel) play.textContent = playing ? 'Pause' : 'Play';
+  }).on('time', time => {
+    if (currentPair !== panel) return;
+    seek.value = time;
+    position.textContent = `${fmt(time)} / 0:30`;
+  });
+}
+previewDeck.on('error', () => OR.toast('Audio playback could not start. Please try again.'));
+$$('.dc-examples').forEach(details => {
+  details.addEventListener('toggle', () => {
+    if (!details.open && currentPair && details.contains(currentPair)) previewDeck.pause();
+  });
+});
 
 // The example: the real degraded input of the first excerpt, with frequency marks. The clean reference is not shown.
 const WARM = OR.lut([[0, [29, 26, 23]], [0.42, [86, 38, 22]], [0.7, [222, 84, 23]], [0.9, [255, 217, 176]], [1, [255, 252, 245]]]);
