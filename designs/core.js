@@ -637,8 +637,8 @@ ${setupRows()}
   }
   // Published dataset links and simulated model-card downloads.
   const DATASETS = [
-    { id: 'simple', name: 'Synthetic Simple', tone: 'a', slug: 'synthetic-simple', tracks: ['Synthetic Simple Informed', 'Synthetic Simple Blind'], what: 'One degradation at a time, 19 classes. FMA music.', size: '201 h of clean music', train: true },
-    { id: 'multiple', name: 'Synthetic Multiple Blind', tone: 'b', slug: 'synthetic-multiple', tracks: ['Synthetic Multiple Blind'], what: 'Combinations of degradations, details hidden. FMA music.', size: 'Paired audio', train: true },
+    { id: 'simple', name: 'Synthetic Simple', tone: 'a', slug: 'synthetic-simple', bundle: 'synthetic-simple', downloadSize: '2.56 TB', tracks: ['Synthetic Simple Informed', 'Synthetic Simple Blind'], what: 'One degradation at a time, 19 classes. FMA music.', size: '201 h of clean music', train: true },
+    { id: 'multiple', name: 'Synthetic Multiple Blind', tone: 'b', slug: 'synthetic-multiple', bundle: 'synthetic-multiple-blind', downloadSize: '255 GB', tracks: ['Synthetic Multiple Blind'], what: 'Combinations of degradations, details hidden. FMA music.', size: 'Paired audio', train: true },
     { id: 'live', name: 'Live Real', tone: 'n', slug: 'live-real', tracks: ['Live Real'], what: 'Real degraded live recordings from the Internet Archive.', size: '5 h of real recordings', train: false },
   ];
   const datasetFor = track => DATASETS.find(x => x.tracks.includes(track)) || DATASETS[0];
@@ -668,8 +668,10 @@ ${setupRows()}
     e.preventDefault();
     g.dataset.orGet ? openDataset(g.dataset.orGet) : openDatasets();
   });
-  const DATASET_CATALOG = 'https://datasets.epfl.ch/openrestor/index.html';
-  const LIVE_RECONSTRUCTION = 'https://datasets.epfl.ch/openrestor/releases/live-real/reconstruction-2026-12-14-v2/';
+  const DOWNLOADS = '../downloads/';
+  const DATASET_CATALOG = DOWNLOADS + 'archives.html';
+  const LIVE_FILES = DOWNLOADS + 'live-real/';
+  const LIVE_GUIDE = 'https://datasets.epfl.ch/openrestor/releases/live-real/reconstruction-2026-12-14-v2/index.html';
   const SPLIT_DEFINITIONS = [
     { id: 'train', label: 'Train', count: '19,279', purpose: 'Train your restoration model.' },
     { id: 'validation', label: 'Validation', count: '2,403', purpose: 'Tune settings and select your model.' },
@@ -684,12 +686,13 @@ ${setupRows()}
         { id: 'evaluation', label: 'Evaluation', count: '500', purpose: 'Use this separate split for local evaluation without a paired clean reference. The metrics protocol is still being validated.' },
       ];
       return {
-        guide: LIVE_RECONSTRUCTION + 'index.html',
-        guideLabel: 'Reconstruction instructions and licenses',
+        guide: LIVE_GUIDE,
+        guideLabel: 'Reconstruction instructions',
         note: 'Use the manifests and reconstruction script to build the clips locally from Internet Archive.',
         splits: splits.map(split => ({
           ...split,
-          url: LIVE_RECONSTRUCTION + split.id + '.jsonl',
+          url: LIVE_FILES + split.id + '.jsonl',
+          download: true,
           action: 'Download ' + split.label.toLowerCase() + ' manifest',
         })),
       };
@@ -709,13 +712,25 @@ ${setupRows()}
     };
   }
 
+  function datasetDownloadButtons(dataset) {
+    if (!dataset.bundle) return '';
+    const base = DOWNLOADS + dataset.bundle;
+    return `<div class="dataset-downloads">
+      <div class="dataset-download-actions">
+        <a class="btn solid" href="${base}-sample.zip" download>Download sample ZIP</a>
+        <a class="btn" href="${base}-downloader.zip" download>Get full dataset downloader</a>
+      </div>
+      <small>Sample ZIP · one clean/degraded Validation pair, about 10 MB. Full download · ${dataset.downloadSize}, requires Python.</small>
+    </div>`;
+  }
+
   function datasetSplitRows(access) {
     return `<div class="or-rows dataset-split-rows">${access.splits.map(split => `
       <div class="dataset-split-row">
         <b>${split.label} · ${split.count}</b>
         <small>${split.purpose}</small>
         <div class="dataset-split-actions">
-          <a href="${split.url}">${split.action}</a>
+          <a href="${split.url}"${split.download ? ' download' : ''}>${split.action}</a>
           ${split.cleanUrl ? `<a href="${split.cleanUrl}">Clean references</a>` : ''}
         </div>
       </div>`).join('')}</div>`;
@@ -724,8 +739,13 @@ ${setupRows()}
   function openDataset(id) {
     const dataset = DATASETS.find(item => item.id === id) || DATASETS[0];
     const access = datasetAccess(dataset);
+    const liveFiles = dataset.id === 'live'
+      ? `<a href="${LIVE_FILES}download_ia_30s.py" download>Download reconstruction script</a>
+         <a href="${LIVE_FILES}licenses.csv" download>Download credits and licenses</a>`
+      : '';
     dialog('or-download', esc(dataset.name), access.note,
-      `${datasetSplitRows(access)}<p class="or-note"><a href="${access.guide}">${access.guideLabel}</a></p>`,
+      `${datasetDownloadButtons(dataset)}${datasetSplitRows(access)}
+       <div class="or-note dataset-download-actions"><a href="${access.guide}">${access.guideLabel}</a>${liveFiles}</div>`,
       '<button class="or-btn" value="cancel">Close</button>');
   }
   function openCardFiles() {
@@ -770,5 +790,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, standings, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, DATASETS, datasetFor, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, standings, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openLink, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

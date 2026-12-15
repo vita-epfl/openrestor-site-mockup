@@ -158,7 +158,8 @@ $('#sets').innerHTML = SETS.map(s => {
       <div><p class="dc-sub">${s.tracks.length === 1 ? 'Track' : 'Tracks'}</p><ul class="dc-tracks">${s.tracks.map(([t, x]) => `<li><b>${esc(t)}</b><span>${x}</span></li>`).join('')}</ul></div>
       <div class="dc-deg">${s.deg}</div>
       ${datasetExamples(s)}
-      <div class="dc-acts"><button type="button" class="btn solid" data-get="${s.id}">↓ Download<span class="vh"> ${esc(d.name)}</span></button></div>
+      ${OR.datasetDownloadButtons(d)}
+      <div class="dc-acts"><button type="button" class="btn" data-get="${s.id}">${d.bundle ? 'Browse splits' : 'Download manifests and script'}<span class="vh"> · ${esc(d.name)}</span></button></div>
     </div>
     <figure class="dc-fig">
       <ol class="chain" aria-label="How a test input is made">${s.chain}</ol>

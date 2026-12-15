@@ -382,6 +382,19 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
   justify-content: stretch;
   gap: 4px;
 }
+.dataset-downloads {
+  display: grid;
+  gap: 6px;
+}
+.dataset-downloads small {
+  color: var(--muted);
+}
+.dataset-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
 .dataset-split-actions {
   display: flex;
   flex-wrap: wrap;
