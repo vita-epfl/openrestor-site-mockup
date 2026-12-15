@@ -109,7 +109,7 @@
 <header id="top"></header>
 <main class="page">
   <div class="page-head hello">
-    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Each model version has its own card. It stays private until you share it for review, with a blind link that keeps it off the leaderboard, or publish it to the public leaderboard.</p></div>
+    <div><p class="kicker">Your workspace · private</p><h1 id="hi">Your models</h1><p>Share result gives someone a read-only model card. Create listening study invites people to vote in a blind A/B comparison and gives you a separate preference score.</p></div>
     <button type="button" class="btn solid" data-do="create"><span aria-hidden="true">＋</span> New model card</button>
   </div>
   <dl class="glance four" id="glance" aria-label="Your numbers"></dl>
@@ -121,7 +121,6 @@
         <div class="seg" id="status" role="group" aria-label="Show">
           <button type="button" data-status="" aria-pressed="true">All</button>
           <button type="button" data-status="private" aria-pressed="false">Private</button>
-          <button type="button" data-status="shared" aria-pressed="false">In review</button>
           <button type="button" data-status="published" aria-pressed="false">Published</button>
         </div>
         <input type="search" id="q" name="q" placeholder="Search your models…" aria-label="Search your models" autocomplete="off">
@@ -133,6 +132,12 @@
 </main>
 <footer id="foot"></footer>
 <script src="core.js"></script>
+<script src="evaluation-metrics.js"></script>
+<script src="test-listening-data.js"></script>
+<script src="test-listening.js"></script>
+<script src="vendor/sha256.js"></script>
+<script src="submission-release.js"></script>
+<script src="submission-preflight.js"></script>
 <script>
 'use strict';
 const { ws, esc, $, $$ } = OR;
@@ -140,15 +145,15 @@ OR.requireUser();
 OR.top('workspace');
 // The filter lives in the address, so a reload or a shared link keeps it.
 const Q = new URLSearchParams(location.search);
-const F = { status: ['private', 'shared', 'published'].includes(Q.get('show')) ? Q.get('show') : '', q: Q.get('q') || '' };
+const F = { status: ['private', 'published'].includes(Q.get('show')) ? Q.get('show') : '', q: Q.get('q') || '' };
 function keepFilter() {
   const p = new URLSearchParams();
   if (F.status) p.set('show', F.status);
   if (F.q) p.set('q', F.q);
   history.replaceState(null, '', location.pathname + (p.size ? '?' + p : ''));
 }
-const TONE = { private: 'n', shared: 'b', published: 'you' };
-const LABEL = { private: 'Private', shared: 'In review', published: 'Published' };
+const TONE = { private: 'n', published: 'you' };
+const LABEL = { private: 'Private', published: 'Published' };
 // ready: there is audio to hear. complete: the audio is in and OpenRestor has computed its metrics.
 const ready = c => c.files >= 100;
 const complete = c => ready(c) && !!c.metrics;
@@ -169,23 +174,21 @@ const studyVotes = c => ws.studies.filter(s => s.card === c.id).reduce((n, s) =>
 // Who can hear a version, in one plain sentence.
 function seen(c) {
   if (!ready(c)) return 'No results yet. Only you can see this card.';
-  if (!c.metrics && c.status === 'private') return 'Metrics are being computed. Only you can hear it.';
+  if (!c.metrics && c.status === 'private' && !ws.links.some(link => link.card === c.id)) return 'Restored audio available. Metrics pending.';
   return {
-    private: 'Only you can hear it. It is not on the leaderboard.',
-    shared: 'People with your review link can hear it, without its name. Not on the leaderboard.',
+    private: ws.links.some(link => link.card === c.id) ? 'Anyone with the result link can open its card.' : 'Only you can see these results.',
     published: 'On the public leaderboard. Anyone can hear it and vote.',
   }[c.status];
 }
 
 // ---- one card per model version ----------------------------------------------
-// Open is the main button. Next to it, one alternative: share for review, or upload results while they are
-// missing. Then the quiet extras. Publish (or unpublish) and delete sit at the far end, apart, and ask first.
+// Keep result sharing and study creation beside Open. Publication remains a separate action.
 function actions(c) {
   const quiet = (act, label) => `<button type="button" data-do="${act}">${label}${who(c)}</button>`;
   const finalStep = (act, icon, label, kind) => `<button type="button" class="${kind}" data-do="${act}">${icon}${label}<span aria-hidden="true">…</span>${who(c)}</button>`;
   const pub = c.status === 'published', done = complete(c);
-  const second = !done ? btn('upload', `${ico('↑')} Upload results`, c)
-    : btn('share', c.status === 'shared' ? 'Manage review link' : 'Share for review', c);
+  const second = !ready(c) ? btn('upload', `${ico('↑')} Upload results`, c)
+    : btn('result', 'Share result', c) + btn('study', 'Create listening study', c);
   const extras = !done ? [quiet('dataset', `${ico('↓')} Get the dataset`), ready(c) ? quiet('files', `${ico('↓')} Download files`) : '', quiet('card', 'Card details')]
     : pub ? [quiet('version', `${ico('＋')} New version`), quiet('files', `${ico('↓')} Download files`), quiet('card', 'Card details'), `<a href="leaderboard.html">See the leaderboard ${ico('→')}</a>`]
     : [quiet('upload', `${ico('↑')} Update results`), quiet('files', `${ico('↓')} Download files`), quiet('version', `${ico('＋')} New version`), quiet('card', 'Card details')];
@@ -199,7 +202,7 @@ function actions(c) {
 function row(c) {
   const pub = c.status === 'published', n = studyVotes(c);
   const third = pub ? ['Rating', c.votes ? `${c.rating}<small>${c.votes} votes</small>` : 'No votes yet']
-    : ['Listener votes', n ? String(n) : c.status === 'shared' ? 'None yet' : 'Not shared'];
+    : ['Study votes', n ? String(n) : 'None yet'];
   const disc = ready(c) ? `<span class="disc" aria-hidden="true">${PLAY}</span>` : '<span class="disc none" aria-hidden="true">No<br>audio</span>';
   return `<li class="vr" data-tone="${TONE[c.status]}" data-card="${esc(c.id)}">
     <div class="vr-top">
@@ -224,7 +227,7 @@ function glance() {
   const best = pub.filter(c => c.votes).sort((x, y) => y.rating - x.rating)[0];
   const cell = (label, value, note) => `<div><dt>${label}</dt><dd>${value}<small>${note}</small></dd></div>`;
   return [
-    cell('Model versions', ws.cards.length, `${pub.length} published · ${by('shared').length} in review · ${by('private').length} private`),
+    cell('Model versions', ws.cards.length, `${pub.length} published · ${by('private').length} private`),
     cell('Results complete', `${ws.cards.filter(complete).length} of ${ws.cards.length}`, 'all clips in, metrics computed'),
     cell('Listener votes', board + study, `${board} on the leaderboard · ${study} in studies`),
     cell('Best preference', best ? best.rating : '–', best ? `${esc(full(best))}, ${best.votes} votes` : 'Publish a version to get one'),
@@ -251,10 +254,11 @@ function confirmStep(id, title, intro, body, label, kind, fn) {
 }
 // Publish first says what it changes for good, then opens the publish form (checks and the public code link).
 function askPublish(c) {
+  if (c.evaluation?.pilot) return OR.openPublish();
   confirmStep('ws-publish', `Publish ${esc(full(c))}?`,
     'It goes on the public leaderboard under its name: anyone can hear it and vote. You can unpublish it later, but you cannot take back what people heard or the votes they cast.',
     `<div class="or-rows shift">
-        <div><span>Who can hear it</span><span>${c.status === 'shared' ? 'People with your link' : 'Only you'}<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Anyone</b></span></div>
+        <div><span>Who can hear it</span><span>${ws.links.some(link => link.card === c.id) ? 'People with your result link' : 'Only you'}<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Anyone</b></span></div>
         <div><span>Leaderboard</span><span>Not listed<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Listed, rating provisional</b></span></div>
       </div>
       <p class="or-note">Next, you add the link to its public code. Preview only: nothing is published.</p>`,
@@ -265,7 +269,7 @@ function askDelete(c) {
   const lost = [
     'The model card, its uploaded results and its details.',
     c.status === 'published' ? 'Its place on the public leaderboard.' : '',
-    c.status === 'shared' ? 'Its review link, which stops working.' : '',
+    ws.links.some(link => link.card === c.id) ? 'Its result link.' : '',
     studies.length ? `${studies.length === 1 ? 'Its listening study closes' : `Its ${studies.length} listening studies close`}; the votes so far stay in Listening studies.` : '',
   ].filter(Boolean);
   confirmStep('ws-delete', `Delete ${esc(full(c))}?`, 'This cannot be undone. Deleting removes:',
@@ -275,6 +279,7 @@ function askDelete(c) {
 function remove(c) {
   const i = ws.cards.indexOf(c); if (i < 0) return;
   ws.cards.splice(i, 1);
+  ws.links = ws.links.filter(link => link.card !== c.id);
   for (const s of ws.studies) if (s.card === c.id && s.status === 'active') s.status = 'closed';
   OR.useCard(); // keeps the selected card, or moves to the first one left
   ws.emit();
@@ -287,7 +292,7 @@ function remove(c) {
 // Every action works on the version it belongs to.
 const ACT = {
   create: () => OR.openCreate(card => { location.href = open(card); }),
-  upload: () => OR.openUpload(), share: () => OR.openShare(), publish: askPublish, unpublish: () => OR.openUnpublish(),
+  upload: () => OR.openUpload(), result: () => OR.openResultShare(), study: () => OR.openStudy(), publish: askPublish, unpublish: () => OR.openUnpublish(),
   files: () => OR.openCardFiles(), card: () => OR.openCard(),
   version: c => OR.openCreate(card => { location.href = open(card); }, c),
   dataset: c => OR.openDataset(dataOf(c).id),

@@ -286,6 +286,7 @@ a.tile:hover{background:var(--bg)}
 
 /* key numbers: one row of figures under hairlines */
 .glance{--cols:6;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:1px;margin:0;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.glance.two{--cols:2}
 .glance.four{--cols:4}
 .glance>div{display:grid;gap:4px;align-content:start;padding:14px 16px 15px;background:var(--card);min-width:0}
 .glance dt{font:600 10.5px/1.25 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -373,7 +374,7 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 /* a card's visibility steps (bench, private A/B) are wide: as room runs out, the breadcrumb goes first
    (the sidebar marks the page), then the Download label */
 @media (max-width:1100px){.crumbbar:has(.life) .crumb{display:none}}
-@media (max-width:860px){.crumbbar:has(#share) .get-data span{display:none}.crumbbar:has(#share) .top-acts .get-data{padding:8px 10px}}
+@media (max-width:860px){.crumbbar:has(#publish) .get-data span{display:none}.crumbbar:has(#publish) .top-acts .get-data{padding:8px 10px}}
 @media (max-width:760px){.top-right:not(:empty){order:5;flex-basis:100%;justify-content:flex-start;margin-left:0}.top-right:not(:empty)+.top-acts{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){.side{transition:none}}
 
@@ -406,3 +407,39 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
   font-weight: 600;
   text-underline-offset: 3px;
 }
+
+.results-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.results-scroll:focus-visible{outline:2px solid var(--strong);outline-offset:2px}
+.results-table{width:100%;border-collapse:collapse;text-align:left}
+.results-table th,.results-table td{padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--line)}
+.results-table thead th{background:var(--paper);font-weight:650;font-size:12px;white-space:nowrap}
+.results-table th button{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+.results-table th button span{color:var(--muted);margin-left:3px}
+.results-table tbody th{font-weight:500;min-width:11rem}
+.results-table tbody th a{font-weight:650;text-underline-offset:3px}
+.results-table tr:last-child>*{border-bottom:0}
+.results-table small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.results-table .results-number{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.results-table .results-current{background:var(--n)}
+.results-note{font-size:13px;color:var(--muted);margin:9px 0 0}
+.pair-transport{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0}
+.pair-transport [data-player-status]{min-width:min(15rem,100%);font-size:13px}
+.pair-transport input{flex:1;min-width:8rem;accent-color:var(--strong)}
+.pair-transport output{font-variant-numeric:tabular-nums;font-size:13px}
+.pair-table tbody th{min-width:17rem}
+.pair-table .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+.comparison-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.comparison-options{align-self:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.comparison-options summary{cursor:pointer;font-weight:650}
+.comparison-options summary span,.comparison-options small{color:var(--muted);font-size:12px}
+.comparison-options .btn{margin:10px 0 6px}
+.comparison-options fieldset{border:0;border-top:1px solid var(--line);padding:8px 0;margin:8px 0 0;min-width:0}
+.comparison-options legend{padding:0 6px 0 0;color:var(--muted);font-size:12px}
+.comparison-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:6px 12px}
+.comparison-options label{display:flex;align-items:flex-start;gap:6px;font-size:13px}
+.comparison-options label small{display:block}
+.comparison-options input{accent-color:var(--strong)}
+.results-table th[scope="colgroup"]{text-align:center}
+.metric-details tbody th{min-width:0}
+@media (max-width:680px){.comparison-controls{grid-template-columns:1fr}}
