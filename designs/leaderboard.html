@@ -15,35 +15,93 @@
 <header id="top"></header>
 <main class="page">
   <div class="page-head">
-    <div><p class="kicker">Public</p><h1>Leaderboard</h1><p>Browse all published model versions. Select a metric column to sort, or open a model to compare its restored audio with the degraded inputs.</p></div>
+    <div><p class="kicker">Public</p><h1>Leaderboard</h1><p>Compare published model versions and choose which metrics to display.</p></div>
   </div>
   <div class="filters">
     <input type="search" id="q" placeholder="Search models or teams" aria-label="Search models or teams">
     <select id="track" aria-label="Track"></select>
     <label><input type="checkbox" id="latest"> Latest version only</label>
   </div>
+  <div class="comparison-controls">
+    <details class="comparison-options">
+      <summary>Compare models <span id="model-count"></span></summary>
+      <button type="button" id="clear-models" class="btn">Show all models</button>
+      <div class="comparison-choices" id="model-options"></div>
+    </details>
+    <details class="comparison-options">
+      <summary>Choose metrics <span id="metric-count"></span></summary>
+      <button type="button" id="reset-metrics" class="btn">Reset metrics</button>
+      <div id="metric-options"></div>
+    </details>
+  </div>
   <div id="results"></div>
-  <p class="results-note">Bold values are the best among the displayed models on the same track and degradation class. Scores are illustrative in this preview.</p>
+  <p class="results-note">Bold marks the best comparable values. — means unavailable. Imported values are self-reported in this demo.</p>
 </main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="evaluation-metrics.js"></script>
 <script src="results-table.js"></script>
 <script>
 'use strict';
-const { ws, TRACKS, modelHref, esc, $ } = OR;
+const { ws, TRACKS, modelHref, esc, $, $$ } = OR;
 OR.top('leaderboard');
-const S = { q: '', track: '', latest: false, sort: { key: 'rating', descending: true } };
+const { columns, render: renderResults } = ORResults;
+const { defaults, maxColumns, groups, unitLabel } = OREvaluation;
+const S = {
+  q: '', track: '', latest: false, models: new Set(), metrics: new Set(defaults),
+  sort: { key: 'rating', descending: true },
+};
 $('#track').innerHTML = '<option value="">All tracks</option>' + TRACKS.map(t => `<option>${esc(t)}</option>`).join('');
+
+const metricOption = column => `<label><input type="checkbox" value="${column.id}"> ${esc(unitLabel(column))}</label>`;
+$('#metric-options').innerHTML = metricOption(columns[0]) + Object.entries(groups).map(([key, label]) =>
+  `<fieldset><legend>${label}</legend><div class="comparison-choices">${columns.filter(column => column.group === key).map(metricOption).join('')}</div></fieldset>`,
+).join('');
 
 function render() {
   const q = S.q.toLowerCase();
   const rows = OR.standings().filter(row =>
     (!q || `${row.name} ${row.ver} ${row.team}`.toLowerCase().includes(q))
-    && (!S.track || row.track === S.track) && (!S.latest || row.latest),
+    && (!S.track || row.track === S.track) && (!S.latest || row.latest)
+    && (!S.models.size || S.models.has(row.key)),
   ).map(row => ({ ...row, href: modelHref(row.key) }));
-  $('#results').innerHTML = ORResults.render(rows, { caption: 'Published model results', sort: S.sort, includeTrack: true });
+  if (!S.metrics.has(S.sort.key)) {
+    const column = columns.find(column => S.metrics.has(column.id));
+    S.sort = { key: column.id, descending: column.higher };
+  }
+  $('#results').innerHTML = renderResults(rows, { caption: 'Published model results', sort: S.sort, selected: S.metrics });
+  $('#model-count').textContent = S.models.size ? `· ${S.models.size} selected` : '· All';
+  $('#metric-count').textContent = `· ${S.metrics.size} / ${maxColumns}`;
+  $$('#model-options input').forEach(input => { input.checked = S.models.has(input.value); });
+  $$('#metric-options input').forEach(input => {
+    input.checked = S.metrics.has(input.value);
+    input.disabled = input.checked ? S.metrics.size === 1 : S.metrics.size >= maxColumns;
+  });
+  $('#clear-models').disabled = !S.models.size;
 }
+
+function updateModels() {
+  const models = OR.standings();
+  const keys = new Set(models.map(model => model.key));
+  S.models = new Set([...S.models].filter(key => keys.has(key)));
+  $('#model-options').innerHTML = models.map(row => `<label><input type="checkbox" value="${esc(row.key)}">
+    <span>${esc(row.name)} ${esc(row.ver)} <small>${esc(row.track)}${row.cls ? ' · ' + esc(row.cls) : ''}</small></span>
+  </label>`).join('');
+  render();
+}
+
+function changeSelection(event, selected) {
+  const input = event.target.closest('input[type=checkbox]');
+  if (!input) return;
+  if (input.checked) selected.add(input.value);
+  else selected.delete(input.value);
+  render();
+}
+$('#model-options').addEventListener('change', e => changeSelection(e, S.models));
+$('#metric-options').addEventListener('change', e => changeSelection(e, S.metrics));
+$('#clear-models').addEventListener('click', () => { S.models.clear(); render(); });
+$('#reset-metrics').addEventListener('click', () => { S.metrics = new Set(defaults); render(); });
 $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
 $('#track').addEventListener('change', e => { S.track = e.target.value; render(); });
 $('#latest').addEventListener('change', e => { S.latest = e.target.checked; render(); });
@@ -51,12 +109,12 @@ $('#results').addEventListener('click', e => {
   const button = e.target.closest('[data-sort]');
   if (!button) return;
   const key = button.dataset.sort;
-  S.sort = { key, descending: key === S.sort.key ? !S.sort.descending : ORResults.columns.find(column => column.id === key).higher };
+  S.sort = { key, descending: key === S.sort.key ? !S.sort.descending : columns.find(column => column.id === key).higher };
   render();
   $(`[data-sort="${key}"]`).focus();
 });
-ws.on(render);
-render();
+ws.on(updateModels);
+updateModels();
 </script>
 </body>
 </html>

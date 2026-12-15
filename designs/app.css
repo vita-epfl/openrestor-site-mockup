@@ -428,3 +428,18 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 .pair-transport output{font-variant-numeric:tabular-nums;font-size:13px}
 .pair-table tbody th{min-width:17rem}
 .pair-table .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+.comparison-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.comparison-options{align-self:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.comparison-options summary{cursor:pointer;font-weight:650}
+.comparison-options summary span,.comparison-options small{color:var(--muted);font-size:12px}
+.comparison-options .btn{margin:10px 0 6px}
+.comparison-options fieldset{border:0;border-top:1px solid var(--line);padding:8px 0;margin:8px 0 0;min-width:0}
+.comparison-options legend{padding:0 6px 0 0;color:var(--muted);font-size:12px}
+.comparison-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:6px 12px}
+.comparison-options label{display:flex;align-items:flex-start;gap:6px;font-size:13px}
+.comparison-options label small{display:block}
+.comparison-options input{accent-color:var(--strong)}
+.results-table th[scope="colgroup"]{text-align:center}
+.metric-details tbody th{min-width:0}
+@media (max-width:680px){.comparison-controls{grid-template-columns:1fr}}

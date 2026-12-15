@@ -16,12 +16,13 @@
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="evaluation-metrics.js"></script>
 <script src="results-table.js"></script>
 <script src="test-listening-data.js"></script>
 <script src="test-listening.js"></script>
 <script>
 'use strict';
-const { ws, modelHref, workspaceResult, esc, $ } = OR;
+const { ws, workspaceResult, esc, $ } = OR;
 const params = new URLSearchParams(location.search), token = params.get('shared'), resultId = params.get('result');
 const sharedView = !!(token || resultId);
 const link = token ? ws.links.find(link => link.token === token)
@@ -37,26 +38,21 @@ if (!entry) {
   document.title = `OpenRestor · ${title}`;
   if (sharedView) $('#crumb').textContent = 'Shared result';
   const row = token ? { ...entry, name: 'Anonymous model', ver: '', team: '' } : entry;
-  const peers = sharedView ? [] : all.filter(peer => peer.key !== row.key && ORResults.scope(peer) === ORResults.scope(row))
-    .map(peer => ({ ...peer, href: modelHref(peer.key) }));
   const provenance = [['Source code', entry.code], ['Model weights', entry.weights], ['Paper', entry.paper]]
     .filter(([, url]) => /^https?:\/\//i.test(url || ''));
   $('#page').innerHTML = `
     <div class="page-head"><div><p class="kicker">${esc([entry.track, entry.cls].filter(Boolean).join(' · '))}</p>
       <h1>${esc(title)}</h1><p>${sharedView ? 'Read-only preview of this model version.' : esc(entry.team)}</p></div>
-      ${!sharedView && entry.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(entry.key)}">Open in my workspace</a>` : ''}
+      <div class="dataset-download-actions"><button class="btn" type="button" id="view-metrics">View all metrics</button>
+      ${!sharedView && entry.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(entry.key)}">Open in my workspace</a>` : ''}</div>
     </div>
-    <section class="sec" aria-labelledby="metrics-title">
-      <header class="sec-head"><h2 id="metrics-title">Metrics</h2></header>
-      ${ORResults.render([row, ...peers], { caption: 'Model metrics', current: row.key })}
-      <p class="results-note">The displayed scores are illustrative.${peers.length ? ' Bold values are best on the same track and degradation class.' : ''}</p>
-    </section>
     <section class="sec" aria-labelledby="listening-title">
       <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
       <div id="listening"></div>
     </section>
     ${!token && provenance.length ? `<section class="sec"><header class="sec-head"><h2>Model resources</h2></header><ul>
       ${provenance.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul></section>` : ''}`;
+  $('#view-metrics').onclick = () => ORResults.openMetrics(row);
   ORListening.mount($('#listening'), () => shared ? { ...shared, hideDemoIdentity: !!token } : { ...entry, id: entry.key });
 }
 </script>

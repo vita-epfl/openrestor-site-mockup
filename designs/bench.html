@@ -17,11 +17,6 @@
     <div><p class="kicker" id="track"></p><h1 id="name"></h1><p id="status"></p></div>
     <div class="dataset-download-actions" id="actions"></div>
   </div>
-  <section class="sec" aria-labelledby="metrics-title">
-    <header class="sec-head"><h2 id="metrics-title">Metrics</h2></header>
-    <div id="results"></div>
-    <p class="results-note">Bold values are best on the same track and degradation class. The displayed scores are illustrative and come from the original demo.</p>
-  </section>
   <section class="sec" aria-labelledby="listening-title">
     <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
     <div id="listening"></div>
@@ -30,12 +25,13 @@
 <footer id="foot"></footer>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="evaluation-metrics.js"></script>
 <script src="results-table.js"></script>
 <script src="test-listening-data.js"></script>
 <script src="test-listening.js"></script>
 <script>
 'use strict';
-const { ws, modelHref, workspaceResult, $ } = OR;
+const { ws, workspaceResult, $ } = OR;
 OR.requireUser();
 if (!ws.cards.length) location.replace('workspace.html');
 OR.useCard(new URLSearchParams(location.search).get('card') || ws.card);
@@ -45,7 +41,7 @@ const current = () => ws.current();
 let audioVersion;
 const updateListening = ORListening.mount($('#listening'), current);
 function render() {
-  const card = current(), row = workspaceResult(card);
+  const card = current();
   const ready = card.files >= 100 || card.hasLocalAudio;
   const published = card.status === 'published';
   const revision = [card.id, card.date, card.hasLocalAudio, card.audioRevision].join(':');
@@ -54,19 +50,16 @@ function render() {
   $('#status').textContent = `${published ? 'Published' : 'Private'} · ${card.files || 0} / 100 Test outputs · ${card.metrics ? 'Metrics available' : 'Metrics pending'}`;
   const button = (action, label, primary = false) => `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}">${label}</button>`;
   $('#actions').innerHTML = [
-    button('card', 'Card details'),
+    button('card', 'Card details'), button('metrics', 'View all metrics'),
     published ? button('version', 'New version') : button('upload', ready ? 'Update results' : 'Upload results'),
     ...(ready ? [button('files', 'Download results'), button('result', 'Share result')] : []),
     ...(card.files >= 100 ? [button('study', 'Create listening study'), published ? button('unpublish', 'Unpublish') : button('publish', 'Publish', true)] : []),
   ].join('');
-  const peers = OR.standings().filter(peer => peer.key !== row.key && ORResults.scope(peer) === ORResults.scope(row))
-    .map(peer => ({ ...peer, href: modelHref(peer.key) }));
-  $('#results').innerHTML = ORResults.render([row, ...peers], { caption: 'Metrics for this version and comparable models', current: row.key });
   if (audioVersion !== undefined && audioVersion !== revision) updateListening();
   audioVersion = revision;
 }
 const actions = {
-  card: OR.openCard, upload: OR.openUpload, files: OR.openCardFiles, result: OR.openResultShare,
+  card: OR.openCard, metrics: () => ORResults.openMetrics(workspaceResult(current())), upload: OR.openUpload, files: OR.openCardFiles, result: OR.openResultShare,
   study: OR.openStudy, publish: OR.openPublish, unpublish: OR.openUnpublish,
   version: () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }, current()),
 };

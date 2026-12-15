@@ -236,11 +236,13 @@
   const modelHref = key => 'model.html?id=' + encodeURIComponent(key);
   function workspaceResult(c) {
     const demos = { 'harmonia-v2-1': 'you', 'harmonia-v2-0': 'sonic' };
-    const demo = c.hasLocalAudio ? null : demos[c.id];
+    const demo = c.hasLocalAudio || c.evaluation ? null : demos[c.id];
     return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track,
       rating: c.votes ? c.rating : null, votes: c.votes || 0, listeners: c.listeners || 0,
-      sisdr: demo ? mean(demo, 'sisdr') : null, lmd: demo ? mean(demo, 'lmd') : null,
-      yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper };
+      sisdr: demo ? mean(demo, 'sisdr') : c.evaluation?.values.si_sdr_db ?? null,
+      lmd: demo ? mean(demo, 'lmd') : c.evaluation?.values.log_mel ?? null,
+      yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper,
+      evaluation: c.evaluation };
   }
   function standings() {
     const pub = ws.cards.filter(c => c.status === 'published');
@@ -432,7 +434,7 @@
     const d = dialog('or-publish', `Publish ${esc(you.name)} ${esc(you.ver)}`, 'It joins the public leaderboard and starts receiving blind comparisons.', `
       <div class="or-rows">
         <div><span>Restored test set<small>Every clip in the track manifest has one output.</small></span><span class="or-ok">Complete</span></div>
-        <div><span>Metrics<small>Computed by OpenRestor against the clean test set, which is never published.</small></span><span class="or-ok">Computed</span></div>
+        <div><span>Metrics<small>Computed on the Evaluation split and supplied with this result.</small></span><span>${ws.current().evaluation ? 'Imported' : ws.current().metrics ? 'Demo values' : 'Pending'}</span></div>
         <label for="or-repo"><span>Public code <span class="or-need">required</span></span><input type="url" id="or-repo" placeholder="https://github.com/your-lab/harmonia" autocomplete="off"></label>
         <label for="or-weights"><span>Model weights<small>Optional</small></span><input type="url" id="or-weights" placeholder="https://huggingface.co/…" autocomplete="off"></label>
         <label for="or-paper"><span>Paper<small>Optional</small></span><input type="url" id="or-paper" placeholder="https://arxiv.org/abs/…" autocomplete="off"></label>
@@ -539,20 +541,22 @@
   const opts = (list, sel) => list.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const NO_FILES = 'Every restored file, or one ZIP of them. No files selected.';
   const uploadRows = () => `
-        <label for="or-u-audio"><span>Restored test set · all files<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept="audio/*,.zip"></label>`;
-  const UPLOAD_NOTE = 'Upload exactly one restored output for every item in the track’s test manifest, with its clip ID in the filename. The platform would check for missing, extra or duplicate IDs and the audio format, then compute the metrics against the clean test set, which stays private. Outputs identical to the clean audio could be flagged for review. The demo keeps matching Test WAVs in this browser and leaves scoring pending.';
-  function handleAudioSubmission(d, value, commit) {
+        <label for="or-u-audio"><span>Restored test set<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept=".wav,.zip,audio/wav"></label>
+        <label for="or-u-metrics"><span>Evaluation metrics<small>Upload evaluation_metrics.json</small></span><input type="file" id="or-u-metrics" accept=".json,application/json"></label>`;
+  const UPLOAD_NOTE = 'Name each restored WAV with its Test ID. The demo reads matching WAVs and metrics in this browser. You can add audio and metrics together or separately.';
+  function handleResultSubmission(d, value, commit) {
     d.querySelector('form').addEventListener('submit', async event => {
       const button = event.submitter;
       if (button?.value !== value) return;
       event.preventDefault();
-      const files = $('#or-u-audio', d).files;
+      const files = $('#or-u-audio', d).files, metricsFile = $('#or-u-metrics', d).files[0];
       button.disabled = true;
+      $('#or-u-error', d).textContent = '';
       try {
-        await commit(files);
+        await commit(files, metricsFile);
         d.close(value);
       } catch (error) {
-        $('#or-u-sel', d).textContent = error.message;
+        $('#or-u-error', d).textContent = error.message;
         button.disabled = false;
       }
     });
@@ -576,7 +580,7 @@
         <label for="or-c-class" id="or-c-classrow"><span>Degradation class<small id="or-c-help"></small></span><select id="or-c-class"><option value="">Select a class</option>${opts(CLASSES, base?.cls)}</select></label>
 ${uploadRows()}
       </div>
-      <p class="or-note">${UPLOAD_NOTE}</p>`,
+      <p class="or-note">${UPLOAD_NOTE}</p><p class="or-need" id="or-u-error" role="status"></p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create" id="or-go" disabled>Create private card</button>');
     const f = id => $('#or-c-' + id, d), go = $('#or-go', d);
     const check = () => {
@@ -586,12 +590,16 @@ ${uploadRows()}
       go.disabled = !f('name').value.trim() || !f('ver').value.trim() || (simple && !f('class').value);
     };
     d.addEventListener('input', check); check(); watchFiles(d);
-    handleAudioSubmission(d, 'create', async files => {
+    handleResultSubmission(d, 'create', async (files, metricsFile) => {
       const name = f('name').value.trim(), ver = f('ver').value.trim(), simple = f('track').value.startsWith('Synthetic Simple');
       const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomUUID(),
         name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today',
         files: 0, metrics: false, hasLocalAudio: files.length > 0 };
-      if (files.length && window.ORListening) card.files = (await window.ORListening.storeSelection(card, files)).total;
+      if (metricsFile) {
+        card.evaluation = await OREvaluation.read(metricsFile, card.track);
+        card.metrics = true;
+      }
+      if (files.length) card.files = (await ORListening.storeSelection(card, files)).total;
       ws.cards.unshift(card); ws.emit();
       done?.(card);
     });
@@ -600,16 +608,22 @@ ${uploadRows()}
     const c = ws.current();
     const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(c.name)} ${esc(c.ver)} to your private workspace.`, `
       <div class="or-rows">${uploadRows()}</div>
-      <p class="or-note">Include the complete test set for this card’s track${c.cls ? ' and its degradation class' : ''}. ${UPLOAD_NOTE}</p>`,
+      <p class="or-note">${UPLOAD_NOTE}</p><p class="or-need" id="or-u-error" role="status"></p>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
     watchFiles(d);
-    handleAudioSubmission(d, 'upload', async files => {
-      if (!files.length) throw new Error('Select restored WAV files or a ZIP archive.');
-      const { matched, total } = await ORListening.storeSelection(c, files);
-      Object.assign(c, { files: total, metrics: false, hasLocalAudio: true, audioRevision: Date.now(), date: 'Today' });
+    handleResultSubmission(d, 'upload', async (files, metricsFile) => {
+      if (!files.length && !metricsFile) throw new Error('Select restored audio or an Evaluation metrics JSON.');
+      const evaluation = metricsFile ? await OREvaluation.read(metricsFile, c.track) : null;
+      const audio = files.length ? await ORListening.storeSelection(c, files) : null;
+      if (audio) {
+        Object.assign(c, { files: audio.total, hasLocalAudio: true, audioRevision: Date.now(), metrics: false });
+        delete c.evaluation;
+      }
+      if (evaluation) Object.assign(c, { evaluation, metrics: true });
+      c.date = 'Today';
       ws.emit();
-      toast(matched ? `${matched} Test restoration${matched === 1 ? '' : 's'} available in this browser. Metrics are pending.`
-        : 'This demo has no fixed listening selection for this card.');
+      toast([audio ? `${audio.matched} Test WAVs available` : '',
+        evaluation ? 'Evaluation metrics imported' : 'Metrics pending'].filter(Boolean).join(' · '));
     });
   }
   function openCard() {
@@ -620,13 +634,13 @@ ${uploadRows()}
         ${row('Evaluation track', esc(c.track))}${c.cls ? row('Degradation class', esc(c.cls)) : ''}
         ${row('Dataset', c.track.startsWith('Synthetic Simple') ? 'Synthetic Simple v1.0' : esc(c.track) + ' v1.0')}
         ${row('Restored test set', c.files >= 100 ? '<span class="or-ok">100 / 100</span>' : `<span class="or-need">${c.files || 0} / 100</span>`)}
-        ${row('Metrics', c.metrics ? '<span class="or-ok">Computed by OpenRestor</span>' : '<span class="or-need">After upload</span>')}
+        ${row('Metrics', c.evaluation ? '<span class="or-ok">Evaluation JSON imported</span>' : c.metrics ? 'Demo values' : '<span class="or-need">After upload</span>')}
         ${row('Preference score', c.votes ? `${c.rating} · ${c.votes} votes · ${c.listeners} listeners` : 'Pending')}
         ${url('code', 'Source code', 'Required for publication', c.code, 'https://github.com/…')}
         ${url('weights', 'Model weights', 'Optional', c.weights, 'https://huggingface.co/…')}
         ${url('paper', 'Paper', 'Optional', c.paper, 'https://arxiv.org/abs/…')}
       </div>
-      <p class="or-note">File validation checks identifiers, format and completeness. It cannot prove which model created the audio. Metrics are computed by OpenRestor, never uploaded.</p>`,
+      <p class="or-note">Evaluation metrics come from the participant’s JSON.</p>`,
       '<button class="or-btn" value="cancel">Close</button><button class="or-btn primary" value="save">Save details</button>');
     d.addEventListener('close', () => {
       if (d.returnValue !== 'save') return;
@@ -786,7 +800,7 @@ ${setupRows()}
   function openCardFiles() {
     const c = ws.current();
     openDownload(`Download ${esc(c.name)} ${esc(c.ver)}`, 'Your own files and results for this model card.', [
-      ['metrics', 'Metrics', c.metrics ? 'SI-SDR and log-mel distance per clip, as computed by OpenRestor. CSV.' : 'Computed once results are uploaded.', !!c.metrics],
+      ['metrics', 'Metrics', c.evaluation ? 'Reported Evaluation metrics. JSON.' : c.metrics ? 'Illustrative metrics.' : 'Available once metrics are uploaded.', !!c.metrics],
       ['audio', 'Restored test set', c.files >= 100 ? 'One ZIP of the 100 files you uploaded.' : 'Not uploaded yet.', false],
       ['card', 'Model card', 'Track, class, links and status, as JSON.', true],
       ['votes', 'Listening results', c.votes ? `Every blind comparison, anonymised: ${c.votes} votes from ${c.listeners} listeners. CSV.` : 'No votes yet.', !!c.votes],
