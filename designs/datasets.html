@@ -34,6 +34,10 @@
 .dc-deg li b{margin-right:5px;font:600 10px/1 var(--mono);opacity:.7}
 .dc-deg li.eg{background:var(--strong);color:#fff}
 .dc-acts{display:flex;gap:8px;flex-wrap:wrap}
+.dc-examples summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.dc-examples ul{display:grid;gap:6px;margin:8px 0 4px;padding-left:20px}
+.dc-examples .link{white-space:normal;overflow-wrap:anywhere}
+.dc-examples p{margin:0;color:var(--muted);font-size:12.5px}
 /* the picture: how one test input is made */
 .dc-fig{margin:0;display:grid;gap:14px;align-content:center;padding:24px;background:color-mix(in oklab,var(--bg) 40%,var(--paper));color:var(--tone)}
 .chain{display:grid;justify-items:center;gap:5px;margin:0;padding:0;list-style:none}
@@ -109,6 +113,10 @@ const SETS = [
     facts: [['Audio', 'Internet Archive, live recordings'], ['Size', '5 h of real recordings'], ['Training pairs', 'None'], ['Clip length', '30 s']],
     tracks: [['Live Real', 'real damage, not labelled']],
     deg: '<p class="dc-sub">Degradations</p><p>Whatever the recording has. Real, and not labelled.</p>',
+    examples: [
+      ['Tater Famine · Government', 'https://archive.org/details/TaterFamine-LiveAtTheCrowsNest2009/03Government.mp3'],
+      ['TEFKEMET · Call On Di Mosthigh (Live)', 'https://archive.org/details/back_20240522/CALL+ON+DI+MOSTHIGH+%28LIVE%29.wav'],
+    ],
     chain: node('Live recording', 'Internet Archive') + TO + node('Real damage', 'as recorded', 'hid') + TO + node('Test input', 'what the model gets'),
     cap: 'Real recordings with real damage, used as they are. There is no paired clean reference.' },
 ];
@@ -121,6 +129,11 @@ $('#sets').innerHTML = SETS.map(s => {
       <dl class="dc-facts">${s.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <div><p class="dc-sub">${s.tracks.length === 1 ? 'Track' : 'Tracks'}</p><ul class="dc-tracks">${s.tracks.map(([t, x]) => `<li><b>${esc(t)}</b><span>${x}</span></li>`).join('')}</ul></div>
       <div class="dc-deg">${s.deg}</div>
+      ${s.examples ? `<details class="dc-examples">
+        <summary>Listen to examples</summary>
+        <ul>${s.examples.map(([title, url]) => `<li><a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a></li>`).join('')}</ul>
+        <p>Full recordings open on Internet Archive in a new tab.</p>
+      </details>` : ''}
       <div class="dc-acts"><button type="button" class="btn solid" data-get="${s.id}">↓ Download<span class="vh"> ${esc(d.name)}</span></button></div>
     </div>
     <figure class="dc-fig">
