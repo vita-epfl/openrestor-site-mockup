@@ -62,22 +62,30 @@
 const { standings, modelHref, clips, sys, Deck, sourcesFor, metric, showMetric, METRICS, drawWave, fmt, esc, clamp, toast, $, $$ } = OR;
 OR.top('leaderboard');
 const all = standings();
-const e = all.find(x => x.key === new URLSearchParams(location.search).get('id'));
+const params = new URLSearchParams(location.search);
+const resultId = params.get('result');
+const shared = resultId && OR.ws.links.some(link => link.card === resultId)
+  ? OR.ws.cards.find(card => card.id === resultId) : null;
+const e = resultId ? shared && {
+  ...shared, key: shared.id, tone: 'you', team: 'Shared result', audio: 'you',
+  sisdr: OR.mean('you', 'sisdr'), lmd: OR.mean('you', 'lmd'),
+} : all.find(x => x.key === params.get('id'));
 const page = $('#page');
 const crumb = last => { $('#crumb').innerHTML = `<span>Community</span><span aria-hidden="true">/</span><a href="leaderboard.html">Leaderboard</a><span aria-hidden="true">/</span><strong>${last}</strong>`; };
 
 if (!e) {
   crumb('Not found');
-  page.innerHTML = `<div class="page-head"><div><p class="kicker">Public</p><h1>Model not found</h1><p>It may have been unpublished. <a href="leaderboard.html">Back to the leaderboard</a></p></div></div>`;
+  page.innerHTML = `<div class="page-head"><div><p class="kicker">${resultId ? 'Shared result' : 'Public'}</p><h1>Model not found</h1><p>${resultId ? 'Open the result link from the browser tab where you shared it.' : 'It may have been unpublished. <a href="leaderboard.html">Back to the leaderboard</a>'}</p></div></div>`;
 } else render();
 
 function render() {
   const full = `${e.name} ${e.ver}`;
   document.title = `OpenRestor · ${full}`;
-  crumb(esc(full));
+  if (shared) $('#crumb').textContent = 'Shared result';
+  else crumb(esc(full));
   const rated = all.filter(x => x.latest && x.track === e.track && x.rating != null).sort((a, b) => b.rating - a.rating);
   const rank = rated.indexOf(e) + 1, latest = all.find(x => x.name === e.name && x.latest);
-  const status = !e.latest ? `Older version, published ${esc(e.date)}. The latest is <a href="${modelHref(latest.key)}">${esc(latest.name)} ${esc(latest.ver)}</a>.`
+  const status = shared ? 'Read-only preview of this model version.' : !e.latest ? `Older version, published ${esc(e.date)}. The latest is <a href="${modelHref(latest.key)}">${esc(latest.name)} ${esc(latest.ver)}</a>.`
     : e.rating == null ? `Published ${esc(e.date)}. It needs more blind votes before it gets a preference score.`
     : `Published ${esc(e.date)}. Ranked ${rank} of ${rated.length} on ${esc(e.track)} by blind listening.`;
   const cell = (label, value, note) => `<div><dt>${label}</dt><dd>${value}<small>${note}</small></dd></div>`;
@@ -89,11 +97,11 @@ function render() {
     <div><p class="kicker">${esc(e.team)} · ${esc(e.track)}${e.cls ? ' · ' + esc(e.cls) : ''}</p>
       <h1 class="mh"><i aria-hidden="true"></i>${esc(e.name)}<small>${esc(e.ver)}</small></h1>
       <p>${status}</p></div>
-    <div class="head-acts">${e.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(e.key)}">Open in my workspace</a>` : ''}<a class="btn solid" href="versus.html">Vote blind in the arena →</a></div>
+    ${shared ? '' : `<div class="head-acts">${e.yours ? `<a class="btn" href="bench.html?card=${encodeURIComponent(e.key)}">Open in my workspace</a>` : ''}<a class="btn solid" href="versus.html">Vote blind in the arena →</a></div>`}
   </div>
-  <dl class="glance four">
-    ${cell('Preference', e.rating == null ? 'Pending' : e.rating.toFixed(0), e.rating == null ? 'after more votes' : `rank ${rank} of ${rated.length}`)}
-    ${cell('Blind votes', e.votes, `from ${e.listeners} listeners`)}
+  <dl class="glance ${shared ? 'two' : 'four'}">
+    ${shared ? '' : `${cell('Preference', e.rating == null ? 'Pending' : e.rating.toFixed(0), e.rating == null ? 'after more votes' : `rank ${rank} of ${rated.length}`)}
+    ${cell('Blind votes', e.votes, `from ${e.listeners} listeners`)}`}
     ${cell('SI-SDR · mean', `${showMetric(e.sisdr, 'sisdr')} dB`, METRICS.sisdr.hint)}
     ${cell('Log-mel distance · mean', `${showMetric(e.lmd, 'lmd')} dB`, METRICS.lmd.hint)}
   </dl>
@@ -120,14 +128,14 @@ function render() {
         <dt>Team</dt><dd>${esc(e.team)}</dd>
         <dt>Track</dt><dd>${esc(e.track)}</dd>
         ${e.cls ? `<dt>Degradation class</dt><dd>${esc(e.cls)}</dd>` : ''}
-        <dt>Published</dt><dd>${esc(e.date)}</dd>
+        ${shared ? '' : `<dt>Published</dt><dd>${esc(e.date)}</dd>`}
         <dt>Source code</dt><dd>${link(e.code, true)}</dd>
         <dt>Model weights</dt><dd>${link(e.weights)}</dd>
         <dt>Paper</dt><dd>${link(e.paper)}</dd>
       </dl>
-      <div class="versions"><p class="label">Published versions of ${esc(e.name)}</p>
+      ${shared ? '' : `<div class="versions"><p class="label">Published versions of ${esc(e.name)}</p>
         <ol>${versions.map(x => `<li><a href="${modelHref(x.key)}" data-tone="${x.tone}"${x === e ? ' aria-current="page"' : ''}><span><strong>${esc(x.ver)}</strong><small>${esc(x.track)}${x.latest ? '' : ' · older'}${x === e ? ' · this page' : ''}</small></span><b>${x.rating == null ? '–' : x.rating.toFixed(0)}</b></a></li>`).join('')}</ol>
-      </div>
+      </div>`}
     </div>
   </section>`;
   if (a) player(e.audio);
