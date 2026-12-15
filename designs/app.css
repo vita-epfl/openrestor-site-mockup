@@ -393,6 +393,7 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 .results-table tbody th a{font-weight:650;text-underline-offset:3px}
 .results-table tr:last-child>*{border-bottom:0}
 .results-table small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.metric-direction,.results-table .metric-direction{display:block;margin-top:3px;color:var(--muted);font:500 11px/1.25 var(--body);letter-spacing:normal;text-transform:none;white-space:normal}
 .results-table .results-number{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .results-table .results-current{background:var(--n)}
 .results-note{font-size:13px;color:var(--muted);margin:9px 0 0}
