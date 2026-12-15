@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=track-results">
 </head>
 <body>
 <header id="top"></header>
@@ -17,6 +17,7 @@
     <div><p class="kicker" id="track"></p><h1 id="name"></h1><p id="status"></p></div>
     <div class="dataset-download-actions" id="actions"></div>
   </div>
+  <div id="result-picker" hidden></div>
   <section class="sec" aria-labelledby="listening-title">
     <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
     <div id="listening"></div>
@@ -24,53 +25,80 @@
 </main>
 <footer id="foot"></footer>
 <script src="data.js"></script>
-<script src="core.js"></script>
-<script src="evaluation-metrics.js"></script>
-<script src="results-table.js"></script>
+<script src="core.js?v=track-results"></script>
+<script src="evaluation-metrics.js?v=track-results"></script>
+<script src="results-table.js?v=track-results"></script>
 <script src="test-listening-data.js"></script>
-<script src="test-listening.js"></script>
+<script src="test-listening.js?v=track-results"></script>
 <script src="vendor/sha256.js"></script>
 <script src="submission-release.js"></script>
-<script src="submission-preflight.js"></script>
+<script src="submission-preflight.js?v=track-results"></script>
 <script>
 'use strict';
-const { ws, workspaceResult, $ } = OR;
+const { ws, workspaceResult, modelName, isSimple, classResults, cardView, modelReady, modelHasAudio, OVERALL, CLASSES, $ } = OR;
 OR.requireUser();
 if (!ws.cards.length) location.replace('workspace.html');
-OR.useCard(new URLSearchParams(location.search).get('card') || ws.card);
+const query = new URLSearchParams(location.search);
+OR.useCard(query.get('card') || ws.card);
 OR.top('workspace', { downloadData: false });
 
 const current = () => ws.current();
+let scope = query.get('degradation');
+const selected = () => cardView(current(), scope);
+function selectResult(value) {
+  scope = value;
+  if (scope) query.set('degradation', scope);
+  else query.delete('degradation');
+  query.set('card', current().id);
+  history.replaceState(null, '', '?' + query);
+}
 let audioVersion;
-const updateListening = ORListening.mount($('#listening'), current);
+const updateListening = ORListening.mount($('#listening'), selected);
 function render() {
   const card = current();
-  const ready = card.files >= 100 || card.hasLocalAudio;
+  const view = selected();
+  const simple = isSimple(card.track);
+  const ready = modelHasAudio(card);
   const published = card.status === 'published';
-  const revision = [card.id, card.date, card.hasLocalAudio, card.audioRevision].join(':');
-  $('#track').textContent = [card.track, card.cls].filter(Boolean).join(' · ');
-  $('#name').textContent = `${card.name} ${card.ver}`;
-  const evaluation = card.evaluation;
+  const revision = [card.id, view.cls, view.hasLocalAudio, view.audioRevision].join(':');
+  $('#track').textContent = card.track;
+  $('#name').textContent = modelName(card);
+  const evaluation = view.evaluation;
   const metrics = evaluation?.pilot && evaluation.count !== null && evaluation.expected !== null
     ? `Evaluation pilot · ${evaluation.count} / ${evaluation.expected} clips scored`
-    : card.metrics ? 'Metrics available' : 'Metrics pending';
-  $('#status').textContent = `${published ? 'Published' : 'Private'} · ${card.files || 0} / 100 Test outputs · ${metrics}`;
-  const button = (action, label, primary = false) => `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}">${label}</button>`;
+    : view.metrics ? 'Metrics available' : 'Metrics pending';
+  const coverage = simple ? `${classResults(card, true).length} / ${CLASSES.length} complete classes`
+    : `${view.files || 0} / 100 Test outputs`;
+  $('#status').textContent = `${published ? 'Published' : 'Private'} · ${coverage} · ${metrics}`;
+  const picker = $('#result-picker');
+  picker.innerHTML = OR.resultPicker(classResults(card).map(result => result.cls), view.cls, workspaceResult(card, OVERALL).overall);
+  picker.hidden = !picker.innerHTML;
+  const button = (action, label, primary = false, disabled = false) =>
+    `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}"${disabled ? ' disabled' : ''}>${label}</button>`;
   $('#actions').innerHTML = [
-    button('card', 'Card details'), button('metrics', 'View all metrics'),
-    published ? button('version', 'New version') : button('upload', ready ? 'Update results' : 'Upload results'),
+    button('card', 'Card details'), button('metrics', 'View all metrics', false, !view.metrics),
+    ...(simple || !published ? [button('upload', ready ? simple ? 'Add or update results' : 'Update results' : 'Upload results')] : []),
+    ...(published ? [button('version', 'New version')] : []),
     ...(ready ? [button('files', 'Download results'), button('result', 'Share result')] : []),
-    ...(card.files >= 100 ? [button('study', 'Create listening study'), published ? button('unpublish', 'Unpublish') : button('publish', 'Publish', true)] : []),
+    ...(ready ? [button('study', 'Create listening study')] : []),
+    ...(published ? [button('unpublish', 'Unpublish')] : modelReady(card) ? [button('publish', 'Publish', true)] : []),
   ].join('');
   if (audioVersion !== undefined && audioVersion !== revision) updateListening();
   audioVersion = revision;
 }
 const actions = {
-  card: OR.openCard, metrics: () => ORResults.openMetrics(workspaceResult(current())), upload: OR.openUpload, files: OR.openCardFiles, result: OR.openResultShare,
+  card: OR.openCard, metrics: () => ORResults.openMetrics(workspaceResult(current(), selected().cls)),
+  upload: () => OR.openUpload(selectResult), files: () => OR.openCardFiles(selected().cls), result: () => OR.openResultShare(selected().cls),
   study: OR.openStudy, publish: OR.openPublish, unpublish: OR.openUnpublish,
   version: () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }, current()),
 };
 $('#actions').addEventListener('click', event => actions[event.target.closest('[data-do]')?.dataset.do]?.());
+$('#result-picker').addEventListener('change', event => {
+  if (event.target.id !== 'card-scope') return;
+  selectResult(event.target.value);
+  render();
+  $('#card-scope').focus();
+});
 ws.on(render);
 render();
 </script>

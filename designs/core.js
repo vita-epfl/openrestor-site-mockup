@@ -16,6 +16,13 @@
   const fmt = t => { t = Math.max(0, t); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const TRACKS = ['Synthetic Simple Informed', 'Synthetic Simple Blind', 'Synthetic Multiple Blind', 'Live Real'];
+  const TRACK_CODES = ['SSI', 'SSB', 'SMB', 'LR'];
+  const CLASSES = ['Spectral EQ', 'Smartphone capture', 'Low-pass', 'High-pass', 'Compression', 'Saturation / overdrive', 'Small-room reverb', 'Large-room reverb', 'Mixed reverb', 'Real reverb', 'Distant microphone', 'Noise', 'Hum', 'Clicks / crackle', 'Dropouts / glitches', 'Codec', 'Stereo collapse', 'Channel damage', 'Pitch / speed instability'];
+  const OVERALL = 'Overall';
+  const isSimple = track => track === TRACKS[0] || track === TRACKS[1];
+  const trackCode = track => TRACK_CODES[TRACKS.indexOf(track)] || '';
+  const modelName = card => [card.name, trackCode(card.track), card.ver].filter(Boolean).join(' ');
 
   // ---- data ----------------------------------------------------------------
   const clips = D.clips.map((c, index) => {
@@ -236,28 +243,112 @@
     bloom: { tone: 'a', date: 'Nov 30, 2026', code: 'https://github.com/example/audiobloom', paper: 'https://example.org/audiobloom' },
     lp: { tone: 'n', date: 'Nov 1, 2026', code: 'https://github.com/example/openrestor-baselines' },
   };
-  // Every leaderboard entry has a public card.
-  const modelHref = key => 'model.html?id=' + encodeURIComponent(key);
-  function workspaceResult(c) {
-    const demoRatings = { 'harmonia-v2-1': 1108, 'harmonia-v2-0': 1058, 'wavecraft-v1-2': 1026 };
-    const demo = !c.hasLocalAudio && !c.evaluation && Object.hasOwn(demoRatings, c.id);
-    return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track,
-      rating: c.votes ? c.rating : demo ? demoRatings[c.id] : null, votes: c.votes || 0, demo,
-      yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper,
-      evaluation: c.evaluation };
+  // Older class cards retain their existing IDs and listening audio.
+  const resultComplete = result => result?.files >= 100 && !!result.metrics && !result.evaluation?.pilot;
+  function classResults(card, publicOnly = false) {
+    if (!isSimple(card.track)) return [];
+    return CLASSES.map(cls => {
+      const result = card.results?.[cls] || (card.cls === cls ? card : null);
+      return result && (!publicOnly || resultComplete(result)) ? { ...result, cls } : null;
+    }).filter(Boolean);
   }
-  function standings() {
-    const pub = ws.cards.filter(c => c.status === 'published');
-    const mine = pub.map(c => ({ ...workspaceResult(c), latest: pub.find(x => x.name === c.name) === c }));
-    const others = Object.entries(BOARD).map(([id, b]) => { const s = sys(id); return { key: id, tone: b.tone, name: s.name, ver: s.ver, team: s.team, track: 'Synthetic Simple Blind', rating: s.rating, votes: s.votes, latest: true, demo: true, audio: id, cls: 'Noise', date: b.date, code: b.code, weights: b.weights, paper: b.paper }; });
+  const modelReady = card => isSimple(card.track) ? classResults(card, true).length > 0 : resultComplete(card);
+  const modelHasAudio = card => isSimple(card.track) ? classResults(card).some(r => r.files >= 100) : card.files >= 100;
+
+  function overallEvaluation(card) {
+    const results = classResults(card, true);
+    if (results.length !== CLASSES.length || !results.every(result => result.evaluation)) return null;
+    const first = results[0].evaluation;
+    if (!first.release || !first.pack || !results.every(({ evaluation }) =>
+      evaluation.release === first.release && evaluation.pack === first.pack
+      && evaluation.count === first.count && evaluation.count === evaluation.expected)) return null;
+    if (card.track === TRACKS[1] &&
+        (!results[0].modelHash || !results.every(result => result.modelHash === results[0].modelHash))) return null;
+    const values = Object.fromEntries(Object.keys(first.values).filter(key => results.every(({ evaluation }) =>
+      Number.isFinite(evaluation.values[key]) && !evaluation.distributional?.includes(key)
+      && !['mad', 'kad', 'fadtk_clean', 'fadtk_fma_pop'].includes(key)
+    )).map(key => [key, results.reduce((sum, result) => sum + result.evaluation.values[key], 0) / results.length]));
+    if (!Object.keys(values).length) return null;
+    return {
+      values, release: first.release, pack: first.pack, count: first.count * results.length,
+      expected: first.count * results.length, classCount: results.length,
+    };
+  }
+
+  function cardView(card, scope, publicOnly = false) {
+    if (!isSimple(card.track)) return card;
+    if (scope === OVERALL) {
+      const evaluation = overallEvaluation(card);
+      return { ...card, cls: OVERALL, files: 0, metrics: !!evaluation, evaluation, hasLocalAudio: false };
+    }
+    const options = classResults(card, publicOnly);
+    const selected = options.find(result => result.cls === scope)
+      || options.find(result => result.cls === card.preferredClass) || options[0];
+    return selected ? {
+      ...card, cls: selected.cls, files: selected.files, metrics: selected.metrics, evaluation: selected.evaluation,
+      hasLocalAudio: selected.hasLocalAudio, audioKey: selected.audioKey, audioRevision: selected.audioRevision,
+    } : { ...card, cls: '', files: 0, metrics: false, evaluation: null, hasLocalAudio: false };
+  }
+
+  function resultPicker(classes, selected, overallAvailable) {
+    if (!classes.length) return '';
+    const options = [OVERALL, ...classes].map(cls =>
+      `<option${cls === selected ? ' selected' : ''}>${esc(cls)}</option>`).join('');
+    const count = `${classes.length} / ${CLASSES.length} classes with results`;
+    const note = overallAvailable ? count : `${count} · Overall needs a complete, comparable result for all classes.`;
+    return `<div class="card-result-picker"><label for="card-scope">Results</label>
+      <select id="card-scope">${options}</select><span class="results-note">${note}</span></div>`;
+  }
+
+  const modelHref = (key, scope) => 'model.html?id=' + encodeURIComponent(key)
+    + (scope ? '&degradation=' + encodeURIComponent(scope) : '');
+  function workspaceResult(card, scope, publicOnly = false) {
+    const c = cardView(card, scope, publicOnly);
+    const demoRatings = { 'harmonia-v2-1': 1108, 'harmonia-v2-0': 1058, 'wavecraft-v1-2': 1026 };
+    const demo = c.cls !== OVERALL && !c.hasLocalAudio && !c.evaluation && Object.hasOwn(demoRatings, c.id);
+    const ratedScope = !isSimple(c.track) || c.cls === card.cls;
+    const rating = ratedScope ? (c.votes ? c.rating : demo ? demoRatings[c.id] : null) : null;
+    return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track,
+      rating, votes: c.votes || 0, demo,
+      yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper,
+      evaluation: c.evaluation, hasLocalAudio: c.hasLocalAudio, audioKey: c.audioKey,
+      classes: classResults(card, publicOnly).map(result => result.cls),
+      overall: c.cls === OVERALL ? !!c.evaluation : !!overallEvaluation(card) };
+  }
+  function standings(scope = '') {
+    const pub = ws.cards.filter(c => c.status === 'published' && modelReady(c));
+    const mine = pub.map(c => ({
+      ...workspaceResult(c, scope || (overallEvaluation(c) ? OVERALL : ''), true),
+      latest: !pub.some(x => x.track === c.track && x.name.toLowerCase() === c.name.toLowerCase()
+        && x.ver.localeCompare(c.ver, 'en', { numeric: true }) > 0),
+    }));
+    const others = Object.entries(BOARD).map(([id, metadata]) => {
+      const system = sys(id);
+      return {
+        ...metadata, key: id, name: system.name, ver: system.ver, team: system.team, track: TRACKS[1],
+        rating: system.rating, votes: system.votes, latest: true, demo: true, audio: id, cls: 'Noise',
+      };
+    });
+    const informed = ['sonic', 'bloom'].map(id => {
+      const row = others.find(entry => entry.key === id);
+      return { ...row, key: id + '-ssi', track: TRACKS[0], rating: null, votes: 0 };
+    });
     const older = [
       { key: 'sonic-v1-3', tone: 'b', name: 'SonicFlow', ver: 'v1.3', team: 'Acoustic Lab', track: 'Synthetic Simple Blind', rating: 1012, votes: 301, latest: false, demo: true, cls: 'Noise', date: 'Oct 20, 2026', code: 'https://github.com/example/sonicflow' },
       { key: 'bloom-multi', tone: 'a', name: 'AudioBloom', ver: 'v0.9', team: 'Sound Research', track: 'Synthetic Multiple Blind', rating: 1030, votes: 8, latest: true, demo: true, cls: '', date: 'Dec 2, 2026', code: 'https://github.com/example/audiobloom' },
     ];
-    return [...others, ...mine, ...older].sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1));
+    const demoRows = [...others, ...informed, ...older].map(row => {
+      if (!isSimple(row.track)) return row;
+      const classes = row.key === 'lp' || !row.latest ? [row.cls] : CLASSES;
+      const cls = scope || row.cls, overall = classes.length === CLASSES.length;
+      return { ...row, cls, classes, overall, rating: cls === 'Noise' ? row.rating : null,
+        scoreKey: cls === 'Noise' ? row.key : row.key + ':' + cls };
+    });
+    return [...demoRows, ...mine].filter(row => {
+      if (!isSimple(row.track) || !scope) return true;
+      return scope === OVERALL ? row.overall : row.cls === scope && row.classes.includes(scope);
+    }).sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1));
   }
-  const TRACKS = ['Synthetic Simple Informed', 'Synthetic Simple Blind', 'Synthetic Multiple Blind', 'Live Real'];
-  const CLASSES = ['Spectral EQ', 'Smartphone capture', 'Low-pass', 'High-pass', 'Compression', 'Saturation / overdrive', 'Small-room reverb', 'Large-room reverb', 'Mixed reverb', 'Real reverb', 'Distant microphone', 'Noise', 'Hum', 'Clicks / crackle', 'Dropouts / glitches', 'Codec', 'Stereo collapse', 'Channel damage', 'Pitch / speed instability'];
   const STAGES = [
     { id: 'private', label: 'Private', hint: 'Only you' },
     { id: 'published', label: 'Published', hint: 'Public leaderboard' },
@@ -411,9 +502,9 @@
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="apply">Apply</button>');
     d.addEventListener('close', () => { if (d.returnValue !== 'apply') return; Object.assign(ws.setup, readSetup(d)); ws.emit(); });
   }
-  function openResultShare() {
+  function openResultShare(scope) {
     const c = ws.current();
-    if (!c.files) return toast('Upload results before sharing this card.');
+    if (!modelHasAudio(c)) return toast('Upload results before sharing this card.');
     const d = dialog('or-result-share', 'Share result', 'Create a read-only preview of the model card.', `
       <div class="or-rows"><label for="or-result-anonymous"><span>Anonymize model card<small>Hide its name, version, team and provenance links in the shared view.</small></span><input id="or-result-anonymous" type="checkbox"></label></div>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create">Create preview link</button>');
@@ -422,25 +513,27 @@
       const anonymous = $('#or-result-anonymous', d).checked;
       let link = ws.links.find(link => link.card === c.id && !!link.token === anonymous);
       if (!link) {
-        link = { card: c.id, label: `${c.name} ${c.ver}${anonymous ? ' · anonymous' : ''}` };
+        link = { card: c.id, label: `${modelName(c)}${anonymous ? ' · anonymous' : ''}` };
         if (anonymous) link.token = crypto.randomUUID();
         ws.links.push(link);
         ws.emit();
       }
       const target = link.token ? 'shared=' + encodeURIComponent(link.token) : 'result=' + encodeURIComponent(c.id);
-      openLink('Share result', 'Open the audio and metrics in the read-only model card.', 'model.html?' + target);
+      const degradation = scope ? '&degradation=' + encodeURIComponent(scope) : '';
+      openLink('Share result', 'Open the audio and metrics in the read-only model card.', 'model.html?' + target + degradation);
     });
   }
 
   function openPublish() {
-    if (ws.current().evaluation?.pilot) {
-      return toast('Pilot reports can stay private. Publishing requires the full Evaluation split.');
+    const card = ws.current();
+    if (!modelReady(card)) {
+      return toast('Publishing requires at least one complete result. Pilot reports can stay private.');
     }
-    const you = sys('you');
-    const d = dialog('or-publish', `Publish ${esc(you.name)} ${esc(you.ver)}`, 'It joins the public leaderboard and starts receiving blind comparisons.', `
+    const simple = isSimple(card.track);
+    const coverage = simple ? `${classResults(card, true).length} / ${CLASSES.length} classes` : 'Complete';
+    const d = dialog('or-publish', `Publish ${esc(modelName(card))}`, 'Complete results join the public leaderboard.', `
       <div class="or-rows">
-        <div><span>Restored test set<small>Every clip in the track manifest has one output.</small></span><span class="or-ok">Complete</span></div>
-        <div><span>Metrics<small>Computed on the Evaluation split and supplied with this result.</small></span><span>${ws.current().evaluation ? 'Imported' : ws.current().metrics ? 'Demo values' : 'Pending'}</span></div>
+        <div><span>Complete results</span><span class="or-ok">${coverage}</span></div>
         <label for="or-repo"><span>Public code <span class="or-need">required</span></span><input type="url" id="or-repo" placeholder="https://github.com/your-lab/harmonia" autocomplete="off"></label>
         <label for="or-weights"><span>Model weights<small>Optional</small></span><input type="url" id="or-weights" placeholder="https://huggingface.co/…" autocomplete="off"></label>
         <label for="or-paper"><span>Paper<small>Optional</small></span><input type="url" id="or-paper" placeholder="https://arxiv.org/abs/…" autocomplete="off"></label>
@@ -449,11 +542,15 @@
       '<button class="or-btn" value="cancel">Not yet</button><button class="or-btn primary" value="publish" id="or-go" disabled>Publish this version</button>');
     const repo = $('#or-repo', d), go = $('#or-go', d);
     repo.oninput = () => { go.disabled = !/^https?:\/\/\S+\.\S+/.test(repo.value.trim()); };
-    repo.value = ws.current().code || ''; repo.oninput();
+    repo.value = card.code || '';
+    $('#or-weights', d).value = card.weights || '';
+    $('#or-paper', d).value = card.paper || '';
+    repo.oninput();
     d.addEventListener('close', () => {
       if (d.returnValue !== 'publish') return;
-      Object.assign(ws.current(), { status: 'published', code: repo.value.trim(), date: 'Today' });
-      useCard(); ws.emit(); toast(`${you.name} ${you.ver} is on the leaderboard as provisional. Preview only.`);
+      Object.assign(card, { status: 'published', code: repo.value.trim(),
+        weights: $('#or-weights', d).value.trim(), paper: $('#or-paper', d).value.trim(), date: 'Today' });
+      useCard(); ws.emit(); toast(`${modelName(card)} is on the leaderboard as provisional. Preview only.`);
     });
   }
 
@@ -547,25 +644,49 @@
   function signOut() { ws.user = null; ws.emit(); }
 
   // ---- workspace dialogs: create a card, upload results, details, studies ----
-  const uploadRows = () => `
-        <label for="or-u-audio"><span>Restored Test ZIP</span><input type="file" id="or-u-audio" accept=".zip,application/zip" required></label>
-        <label for="or-u-metrics"><span>Evaluation metrics JSON</span><input type="file" id="or-u-metrics" accept=".json,application/json" required></label>
-        <div><span>Detected track<small>Derived from the two exported files.</small></span><output id="or-u-track">Select both files</output></div>`;
-  const UPLOAD_NOTE = 'Use the two files from a single OpenRestor export. The demo checks the run metadata, clip IDs and ZIP checksum in this browser.';
+  const uploadRows = (batch = true) => `
+        <label for="or-u-audio"><span>Restored Test ZIP</span><input type="file" id="or-u-audio" accept=".zip,application/zip"${batch ? ' multiple' : ''} required></label>
+        <label for="or-u-metrics"><span>Evaluation metrics JSON</span><input type="file" id="or-u-metrics" accept=".json,application/json"${batch ? ' multiple' : ''} required></label>
+        ${batch ? '<label for="or-u-folder" hidden><span>Or choose an exports folder<small>The importer looks for restored_test.zip and evaluation_metrics.json in its subfolders.</small></span><input type="file" id="or-u-folder" webkitdirectory multiple></label>' : ''}
+        <div><span>Detected track and class<small>Read from the uploaded files.</small></span><output id="or-u-track">Select both files</output></div>`;
+  const UPLOAD_NOTE = 'Select one ZIP and JSON per export. For Synthetic Simple, you can select multiple pairs for one model version. Files are matched by run ID.';
   const uploadFooter = () => `<p class="or-note">${UPLOAD_NOTE} <a href="evaluation.html#prepare-submission">Prepare a submission</a></p><p class="or-need" id="or-u-error" role="status"></p>`;
   function handleResultSubmission(d, value, commit) {
     const zip = $('#or-u-audio', d), metrics = $('#or-u-metrics', d);
+    const folder = $('#or-u-folder', d);
     const track = $('#or-u-track', d), error = $('#or-u-error', d);
     let inspection = 0;
-    const inspect = () => ORSubmission.inspect(zip.files[0], metrics.files[0]);
+    if (folder && 'webkitdirectory' in folder) folder.closest('label').hidden = false;
+    function selectedFiles() {
+      const directory = [...(folder?.files || [])];
+      return directory.length ? {
+        zips: directory.filter(file => file.name === 'restored_test.zip'),
+        reports: directory.filter(file => file.name === 'evaluation_metrics.json'),
+      } : { zips: [...zip.files], reports: [...metrics.files] };
+    }
     const display = detected => { track.textContent = [detected.track, detected.cls].filter(Boolean).join(' · '); };
-    const refresh = async () => {
+    const refresh = async event => {
       const request = ++inspection;
       error.textContent = '';
       track.textContent = 'Select both files';
-      if (!zip.files.length || !metrics.files.length) return;
+      if (event.target === folder) {
+        zip.value = metrics.value = '';
+      } else if (folder) {
+        folder.value = '';
+      }
+      const fromFolder = !!folder?.files.length;
+      zip.required = metrics.required = !fromFolder;
+      const { zips, reports } = selectedFiles();
+      if (!zips.length || !reports.length) {
+        if (fromFolder) track.textContent = 'The folder does not contain both required export files.';
+        return;
+      }
+      if (zips.length > 1 || reports.length > 1) {
+        track.textContent = `${zips.length} ZIP · ${reports.length} JSON. Checked on import.`;
+        return;
+      }
       try {
-        const detected = await inspect();
+        const detected = await ORSubmission.inspect(zips[0], reports[0]);
         if (request === inspection) display(detected);
       } catch (failure) {
         if (request === inspection) error.textContent = failure.message;
@@ -573,36 +694,82 @@
     };
     zip.addEventListener('change', refresh);
     metrics.addEventListener('change', refresh);
+    folder?.addEventListener('change', refresh);
     d.querySelector('form').addEventListener('submit', async event => {
       const button = event.submitter;
       if (button?.value !== value) return;
       event.preventDefault();
       button.disabled = zip.disabled = metrics.disabled = true;
+      if (folder) folder.disabled = true;
       ++inspection;
       error.textContent = '';
       try {
-        const detected = await inspect();
-        display(detected);
-        error.textContent = 'Checking Test ZIP checksum and Evaluation coverage…';
-        const evaluation = await ORSubmission.verify(zip.files[0], detected);
+        const { zips, reports } = selectedFiles();
+        const submissions = [];
+        for await (const { zip: file, detected } of ORSubmission.inspectBatch(zips, reports)) {
+          if (!d.open) return;
+          const { track, cls, degradationClass, modelHash, runId } = detected;
+          display(detected);
+          error.textContent = `Checking export ${submissions.length + 1} of ${zips.length}…`;
+          const evaluation = await ORSubmission.verify(file, detected);
+          submissions.push({ file, track, cls, degradationClass, modelHash, runId, evaluation });
+        }
         if (!d.open) return;
-        await commit(zip.files, detected, evaluation);
+        await commit(submissions);
         d.close(value);
       } catch (failure) {
         error.textContent = failure.message;
       } finally {
         button.disabled = zip.disabled = metrics.disabled = false;
+        if (folder) folder.disabled = false;
       }
     });
   }
   const VERSION_GROUPS = Array.from({ length: 10 }, (_, major) =>
     Array.from({ length: 10 }, (_, minor) => `v${major}.${minor}`));
   const VERSIONS = VERSION_GROUPS.flat();
-  const sameModelScope = (card, name, track, cls) =>
-    card.name.toLowerCase() === name.toLowerCase() && card.track === track && card.cls === cls;
+  const sameModelScope = (card, name, track) =>
+    card.name.toLowerCase() === name.toLowerCase() && card.track === track;
+
+  async function saveSubmissions(card, submissions) {
+    const simple = isSimple(card.track);
+    if (submissions.some(result => result.track !== card.track)) {
+      throw new Error('This export belongs to a different track. Create a separate model card for that track.');
+    }
+    if (!simple && submissions.length > 1) throw new Error('Select one export for this track.');
+    if (new Set(submissions.map(result => result.cls)).size !== submissions.length) {
+      throw new Error('Select at most one export per degradation class.');
+    }
+    if (card.status === 'published' && submissions.some(result => result.evaluation.pilot)) {
+      throw new Error('Published results need the full Evaluation split. Import pilots into a private card.');
+    }
+    if (card.track === TRACKS[1]) {
+      const hashes = [...classResults(card), ...submissions].map(result => result.modelHash).filter(Boolean);
+      if (new Set(hashes).size > 1) {
+        throw new Error('Synthetic Simple Blind uses the same model across classes. Create a new version for a different model or checkpoint.');
+      }
+    }
+    const entries = [];
+    for (const { file, cls, degradationClass, modelHash, runId, evaluation } of submissions) {
+      const audioKey = simple ? `${card.id}:${degradationClass}` : card.id;
+      const { matched, total } = await ORListening.storeSelection({ ...card, cls, audioKey }, [file]);
+      entries.push([cls, {
+        audioKey, modelHash, runId, evaluation, files: total, metrics: true,
+        hasLocalAudio: matched > 0, audioRevision: Date.now(),
+      }]);
+    }
+    if (simple) {
+      card.results = { ...card.results, ...Object.fromEntries(entries) };
+      card.preferredClass = entries.at(-1)[0];
+    } else {
+      Object.assign(card, entries[0][1]);
+    }
+    card.date = 'Today';
+  }
+
   function openCreate(done, base = null) {
     const title = base ? `New version of ${esc(base.name)}` : 'Create a model card';
-    const used = base ? new Set(ws.cards.filter(card => sameModelScope(card, base.name, base.track, base.cls)).map(card => card.ver)) : new Set();
+    const used = base ? new Set(ws.cards.filter(card => sameModelScope(card, base.name, base.track)).map(card => card.ver)) : new Set();
     const defaultVersion = base ? VERSIONS.slice(VERSIONS.indexOf(base.ver) + 1).find(version => !used.has(version)) : 'v1.0';
     const versionOptions = VERSION_GROUPS.map((versions, major) =>
       `<optgroup label="v${major}.x">${versions.map(version =>
@@ -611,56 +778,48 @@
       <div class="or-rows">
         <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" autocomplete="off" required value="${esc(base?.name || '')}"${base ? ' readonly' : ''}></label>
         <label for="or-c-ver"><span>Version</span><select id="or-c-ver" required><option value="">Select a version</option>${versionOptions}</select></label>
-        ${uploadRows()}
+      ${uploadRows(!base || isSimple(base.track))}
       </div>${uploadFooter()}`,
       '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="create">Create private card</button>');
-    handleResultSubmission(d, 'create', async (files, detected, evaluation) => {
+    handleResultSubmission(d, 'create', async submissions => {
+      const { track } = submissions[0];
       const name = $('#or-c-name', d).value.trim(), ver = $('#or-c-ver', d).value.trim();
       if (!name || !VERSIONS.includes(ver)) throw new Error('Enter a model name and select a version.');
-      if (ws.cards.some(card => card.ver === ver && sameModelScope(card, name, detected.track, detected.cls))) {
-        throw new Error('This version already exists for this model, track and class.');
+      if (ws.cards.some(card => card.ver === ver && sameModelScope(card, name, track))) {
+        throw new Error('This model version already exists on this track. Open its card and add the results there.');
       }
-      if (base && (base.track !== detected.track || base.cls !== detected.cls)) {
-        throw new Error('This export belongs to a different track or class. Create a separate model card.');
+      if (base && base.track !== track) {
+        throw new Error('This export belongs to a different track. Create a separate model card for that track.');
       }
       const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomUUID(),
-        name, ver, track: detected.track, cls: detected.cls, status: 'private', date: 'Today',
-        files: 0, metrics: true, evaluation, hasLocalAudio: true };
-      card.files = (await ORListening.storeSelection(card, files)).total;
+        name, ver, track, cls: '', status: 'private' };
+      await saveSubmissions(card, submissions);
       ws.cards.unshift(card);
       useCard(card.id);
       ws.emit();
       done?.(card);
     });
   }
-  function openUpload() {
+  function openUpload(done) {
     const c = ws.current();
-    const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(c.name)} ${esc(c.ver)}.`, `
-      <div class="or-rows">${uploadRows()}</div>${uploadFooter()}`,
+    const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(modelName(c))}. Uploading a class again replaces that class’s result.`, `
+      <div class="or-rows">${uploadRows(isSimple(c.track))}</div>${uploadFooter()}`,
       '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
-    handleResultSubmission(d, 'upload', async (files, detected, evaluation) => {
-      if (c.track !== detected.track || c.cls !== detected.cls) {
-        throw new Error('This export belongs to a different track or class. Create a separate model card.');
-      }
-      if (c.status === 'published' && evaluation.pilot) {
-        throw new Error('A published card requires the full Evaluation split. Import the pilot into a private card.');
-      }
-      const audio = await ORListening.storeSelection(c, files);
-      Object.assign(c, { files: audio.total, metrics: true, evaluation, hasLocalAudio: true,
-        audioRevision: Date.now(), date: 'Today' });
+    handleResultSubmission(d, 'upload', async submissions => {
+      await saveSubmissions(c, submissions);
+      done?.(c.preferredClass);
       ws.emit();
-      toast('Submission checked and imported in this browser.');
+      toast(`${submissions.length} result${submissions.length === 1 ? '' : 's'} imported in this browser.`);
     });
   }
   function openCard() {
     const c = ws.current(), row = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
     const url = (id, label, hint, v, ph) => `<label for="or-d-${id}"><span>${label}<small>${hint}</small></span><input type="url" id="or-d-${id}" value="${esc(v || '')}" placeholder="${ph}" autocomplete="off"></label>`;
-    const d = dialog('or-card', `${esc(c.name)} ${esc(c.ver)}`, 'Submission details and provenance for this model version.', `
+    const d = dialog('or-card', esc(modelName(c)), 'Submission details and provenance for this model version.', `
       <div class="or-rows">
-        ${row('Evaluation track', esc(c.track))}${c.cls ? row('Degradation class', esc(c.cls)) : ''}
+        ${row('Evaluation track', esc(c.track))}
         ${row('Dataset', c.track.startsWith('Synthetic Simple') ? 'Synthetic Simple v1.0' : esc(c.track) + ' v1.0')}
-        ${row('Restored test set', c.files >= 100 ? '<span class="or-ok">100 / 100</span>' : `<span class="or-need">${c.files || 0} / 100</span>`)}
-        ${row('Metrics', c.evaluation ? c.evaluation.pilot ? 'Pilot Evaluation JSON' : '<span class="or-ok">Evaluation JSON imported</span>' : c.metrics ? 'Demo values' : '<span class="or-need">After upload</span>')}
+        ${isSimple(c.track) ? row('Complete class results', `${classResults(c, true).length} / ${CLASSES.length}`) : row('Restored Test outputs', `${c.files || 0} / 100`)}
         ${url('code', 'Source code', 'Required for publication', c.code, 'https://github.com/…')}
         ${url('weights', 'Model weights', 'Optional', c.weights, 'https://huggingface.co/…')}
         ${url('paper', 'Paper', 'Optional', c.paper, 'https://arxiv.org/abs/…')}
@@ -686,13 +845,13 @@
       studyHref(s));
   }
   function openStudy() {
-    const eligible = ws.cards.filter(c => c.files >= 100);
+    const eligible = ws.cards.filter(modelHasAudio);
     if (!eligible.length) return toast('Upload results for a model version before creating a listening study.');
     const current = eligible.find(c => c.id === ws.card) || eligible[0];
     const d = dialog('or-study', 'Create a listening study', 'Invite listeners to choose between anonymous A and B versions.', `
       <div class="or-rows">
         <label for="or-s-name"><span>Study name</span><input type="text" id="or-s-name" value="${esc(current.name)} listening study" autocomplete="off"></label>
-        <label for="or-s-card"><span>Model version</span><select id="or-s-card">${eligible.map(c => `<option value="${esc(c.id)}"${c === current ? ' selected' : ''}>${esc(c.name)} · ${esc(c.ver)}</option>`).join('')}</select></label>
+        <label for="or-s-card"><span>Model version</span><select id="or-s-card">${eligible.map(c => `<option value="${esc(c.id)}"${c === current ? ' selected' : ''}>${esc(modelName(c))}</option>`).join('')}</select></label>
         <label for="or-s-rival"><span>Compare with</span><select id="or-s-rival">${['sonic', 'bloom', 'lp'].map(id => `<option value="${id}">${esc(sys(id).name)} · ${esc(sys(id).ver)}</option>`).join('')}</select></label>
 ${setupRows()}
       </div>
@@ -822,9 +981,9 @@ ${setupRows()}
        <div class="or-note dataset-download-actions"><a href="${access.guide}">${access.guideLabel}</a>${liveFiles}</div>`,
       '<button class="or-btn" value="cancel">Close</button>');
   }
-  function openCardFiles() {
-    const c = ws.current();
-    openDownload(`Download ${esc(c.name)} ${esc(c.ver)}`, 'Your own files and results for this model card.', [
+  function openCardFiles(scope) {
+    const c = cardView(ws.current(), scope);
+    openDownload(`Download ${esc(modelName(c))}`, 'Your own files and results for this model card.', [
       ['metrics', 'Metrics', c.evaluation ? 'Reported Evaluation metrics. JSON.' : c.metrics ? 'Illustrative metrics.' : 'Available once metrics are uploaded.', !!c.metrics],
       ['audio', 'Restored test set', c.files >= 100 ? 'One ZIP of the 100 files you uploaded.' : 'Not uploaded yet.', false],
       ['card', 'Model card', 'Track, class, links and status, as JSON.', true],
@@ -833,8 +992,8 @@ ${setupRows()}
   }
   function openUnpublish() {
     const c = ws.current();
-    confirmBox(`Unpublish ${esc(c.name)} ${esc(c.ver)}?`, 'It leaves the public leaderboard and goes back to private. Its votes are kept and you can publish it again.', 'Unpublish', () => {
-      c.status = 'private'; c.date = 'Today'; useCard(); ws.emit(); toast(`${c.name} ${c.ver} is private again. Preview only.`);
+    confirmBox(`Unpublish ${esc(modelName(c))}?`, 'It leaves the public leaderboard and goes back to private. Its votes are kept and you can publish it again.', 'Unpublish', () => {
+      c.status = 'private'; c.date = 'Today'; useCard(); ws.emit(); toast(`${modelName(c)} is private again. Preview only.`);
     });
   }
   function openLink(title, intro, path) {
@@ -876,5 +1035,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

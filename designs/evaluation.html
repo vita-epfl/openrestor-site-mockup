@@ -28,9 +28,11 @@
         <li><code>restored_test.zip</code> contains one restored WAV per Test ID.</li>
         <li><code>evaluation_metrics.json</code> contains SI-SDR and log-mel results computed locally from the paired Evaluation clips.</li>
       </ul>
-      <p>Select both files from the same export. The upload form checks their shared run information
-        and the exact Test ZIP checksum. It accepts pilot reports with partial Evaluation coverage
-        on private cards. Publication requires the full Evaluation set.</p>
+      <p>For Synthetic Simple, produce one export per class and add the results to one card for the model version and track.
+        Select one pair, several pairs, or the folder containing their exports. The uploader detects the classes and
+        matches the files by run ID before checking each Test ZIP checksum.</p>
+      <p>Pilot reports with partial Evaluation coverage can stay private. Each public class result needs the full
+        Evaluation split. The Overall comparison requires 19 complete, comparable class results.</p>
       <p>Use <code>openrestor-score validate-submission</code> to check an existing pair of files
         from your own inference pipeline.</p>
     </div>

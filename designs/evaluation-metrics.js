@@ -101,6 +101,7 @@ window.OREvaluation = (() => {
       ? report.expected_full_count : null;
     return {
       values,
+      distributional: record(report.distributional) ? Object.keys(report.distributional) : [],
       release: typeof report.data_release === 'string' ? report.data_release : '',
       pack: typeof report.metric_pack === 'string' ? report.metric_pack : '',
       count,

@@ -17,14 +17,20 @@ window.ORSubmission = (() => {
   const trackName = key => Object.hasOwn(tracks, key) ? tracks[key] : null;
   const release = window.OR_SUBMISSION_RELEASE;
 
-  async function inspect(zip, metricsFile) {
-    if (!zip || !metricsFile) throw new Error('Select the Test ZIP and the Evaluation JSON from the same run.');
-    const [archive, report] = await Promise.all([ORListening.openZip(zip), OREvaluation.parse(metricsFile)]);
+  async function readTest(zip) {
+    const archive = await ORListening.openZip(zip);
     if (!archive.members.has(receiptName)) throw new Error('This Test ZIP has no run manifest. Export a new submission with the current template.');
     let receipt;
     try { receipt = JSON.parse(await (await archive.read(receiptName, 16384, 'application/json')).text()); }
     catch { throw new Error('The Test ZIP contains an invalid submission manifest.'); }
-    if (!receipt || receipt.schema_version !== 1 || receipt.split !== 'test' || report.split !== 'evaluation') {
+    if (!receipt || receipt.schema_version !== 1 || receipt.split !== 'test') {
+      throw new Error('Expected a Test ZIP manifest.');
+    }
+    return { archive, receipt };
+  }
+
+  function match({ archive, receipt }, report) {
+    if (report.split !== 'evaluation') {
       throw new Error('Expected a Test ZIP manifest and an Evaluation metrics report.');
     }
     if (!trackName(receipt.track) || !trackName(report.track)) throw new Error('Unsupported submission track.');
@@ -48,8 +54,41 @@ window.ORSubmission = (() => {
     }
     return {
       track: trackName(receipt.track), cls: OR.CLASSES[classIndex] || '',
-      degradationClass: receipt.degradation_class, archive, report,
+      degradationClass: receipt.degradation_class, modelHash: receipt.model_sha256,
+      runId: receipt.run_id, archive, report,
     };
+  }
+
+  async function inspect(zip, metricsFile) {
+    if (!zip || !metricsFile) throw new Error('Select the Test ZIP and the Evaluation JSON from the same run.');
+    const [test, report] = await Promise.all([readTest(zip), OREvaluation.parse(metricsFile)]);
+    return match(test, report);
+  }
+
+  async function* inspectBatch(zips, reports) {
+    if (!zips.length || zips.length !== reports.length || zips.length > OR.CLASSES.length) {
+      throw new Error('Select one Test ZIP and one Evaluation JSON per class, up to 19 pairs.');
+    }
+    if (zips.length === 1) {
+      yield { zip: zips[0], detected: await inspect(zips[0], reports[0]) };
+      return;
+    }
+    const byRun = new Map();
+    for (const file of reports) {
+      const { run_id } = await OREvaluation.parse(file);
+      if (typeof run_id !== 'string' || byRun.has(run_id)) {
+        throw new Error('Each Evaluation JSON in the batch needs a unique run ID.');
+      }
+      byRun.set(run_id, file);
+    }
+    for (const zip of zips) {
+      const test = await readTest(zip);
+      const run = test.receipt.run_id;
+      const file = byRun.get(run);
+      if (!file) throw new Error(`No matching Evaluation JSON for ${zip.name} (run ${run}).`);
+      byRun.delete(run);
+      yield { zip, detected: match(test, await OREvaluation.parse(file)) };
+    }
   }
 
   async function verify(zip, detected) {
@@ -80,5 +119,5 @@ window.ORSubmission = (() => {
     return { ...evaluation, expected: expectedEvaluation.size, pilot: report.pilot === true || !complete };
   }
 
-  return { inspect, verify };
+  return { inspect, inspectBatch, verify };
 })();
