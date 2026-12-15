@@ -46,12 +46,16 @@ window.OREvaluation = (() => {
     return Number.isFinite(value) ? value.toFixed(column.digits) : '—';
   }
 
-  async function read(file, track, degradationClass = '') {
+  async function parse(file) {
     if (file.size > 32 * 1024 * 1024) throw new Error('The evaluation JSON exceeds 32 MB.');
     let report;
     try { report = JSON.parse(await file.text()); }
     catch { throw new Error('Choose a valid evaluation_metrics.json file.'); }
     if (!record(report)) throw new Error('The metrics report must be a JSON object.');
+    return report;
+  }
+
+  function summarize(report, track, degradationClass = '') {
     if (typeof report.split === 'string' && report.split.toLowerCase() !== 'evaluation') {
       throw new Error('The metrics report must use the Evaluation split.');
     }
@@ -83,5 +87,5 @@ window.OREvaluation = (() => {
     };
   }
 
-  return { groups, columns, defaults, maxColumns, unitLabel, format, read };
+  return { groups, columns, defaults, maxColumns, unitLabel, format, parse, summarize };
 })();

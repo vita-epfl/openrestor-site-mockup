@@ -382,7 +382,7 @@
     $('#' + id)?.remove();
     const d = document.createElement('dialog');
     d.id = id; d.className = 'or-dialog'; d.setAttribute('closedby', 'any'); d.setAttribute('aria-labelledby', id + '-title');
-    d.innerHTML = `<form method="dialog"><header><div><h2 id="${id}-title">${title}</h2><p>${intro}</p></div><button class="or-x" value="cancel" aria-label="Close">×</button></header>${body}<div class="or-actions">${actions}</div></form>`;
+    d.innerHTML = `<form method="dialog"><header><div><h2 id="${id}-title">${title}</h2><p>${intro}</p></div><button class="or-x" value="cancel" aria-label="Close" formnovalidate>×</button></header>${body}<div class="or-actions">${actions}</div></form>`;
     document.body.append(d);
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       d.addEventListener('click', e => {
@@ -541,68 +541,74 @@
   function signOut() { ws.user = null; ws.emit(); }
 
   // ---- workspace dialogs: create a card, upload results, details, studies ----
-  const opts = (list, sel) => list.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
-  const NO_FILES = 'Every restored file, or one ZIP of them. No files selected.';
   const uploadRows = () => `
-        <label for="or-u-audio"><span>Restored test set<small id="or-u-sel">${NO_FILES}</small></span><input type="file" id="or-u-audio" multiple accept=".wav,.zip,audio/wav"></label>
-        <label for="or-u-metrics"><span>Evaluation metrics<small>Upload evaluation_metrics.json</small></span><input type="file" id="or-u-metrics" accept=".json,application/json"></label>`;
-  const UPLOAD_NOTE = 'Name each restored WAV with its Test ID. The demo reads matching WAVs and metrics in this browser. You can add audio and metrics together or separately.';
+        <label for="or-u-audio"><span>Restored Test ZIP</span><input type="file" id="or-u-audio" accept=".zip,application/zip" required></label>
+        <label for="or-u-metrics"><span>Evaluation metrics JSON</span><input type="file" id="or-u-metrics" accept=".json,application/json" required></label>
+        <div><span>Detected track<small>Derived from the two exported files.</small></span><output id="or-u-track">Select both files</output></div>`;
+  const UPLOAD_NOTE = 'Use the two files from a single OpenRestor export. The demo checks the run metadata, clip IDs and ZIP checksum in this browser.';
+  const uploadFooter = () => `<p class="or-note">${UPLOAD_NOTE}</p><p class="or-need" id="or-u-error" role="status"></p>`;
   function handleResultSubmission(d, value, commit) {
+    const zip = $('#or-u-audio', d), metrics = $('#or-u-metrics', d);
+    const track = $('#or-u-track', d), error = $('#or-u-error', d);
+    let inspection = 0;
+    const inspect = () => ORSubmission.inspect(zip.files[0], metrics.files[0]);
+    const display = detected => { track.textContent = [detected.track, detected.cls].filter(Boolean).join(' · '); };
+    const refresh = async () => {
+      const request = ++inspection;
+      error.textContent = '';
+      track.textContent = 'Select both files';
+      if (!zip.files.length || !metrics.files.length) return;
+      try {
+        const detected = await inspect();
+        if (request === inspection) display(detected);
+      } catch (failure) {
+        if (request === inspection) error.textContent = failure.message;
+      }
+    };
+    zip.addEventListener('change', refresh);
+    metrics.addEventListener('change', refresh);
     d.querySelector('form').addEventListener('submit', async event => {
       const button = event.submitter;
       if (button?.value !== value) return;
       event.preventDefault();
-      const files = $('#or-u-audio', d).files, metricsFile = $('#or-u-metrics', d).files[0];
-      button.disabled = true;
-      $('#or-u-error', d).textContent = '';
+      button.disabled = zip.disabled = metrics.disabled = true;
+      ++inspection;
+      error.textContent = '';
       try {
-        await commit(files, metricsFile);
+        const detected = await inspect();
+        display(detected);
+        error.textContent = 'Checking Test ZIP checksum and Evaluation coverage…';
+        const evaluation = await ORSubmission.verify(zip.files[0], detected);
+        if (!d.open) return;
+        await commit(zip.files, detected, evaluation);
         d.close(value);
-      } catch (error) {
-        $('#or-u-error', d).textContent = error.message;
-        button.disabled = false;
+      } catch (failure) {
+        error.textContent = failure.message;
+      } finally {
+        button.disabled = zip.disabled = metrics.disabled = false;
       }
     });
-  }
-  function watchFiles(d) {
-    const audio = $('#or-u-audio', d);
-    audio.onchange = () => {
-      const n = audio.files.length, zip = [...audio.files].some(f => /\.zip$/i.test(f.name));
-      $('#or-u-sel', d).textContent = !n ? NO_FILES : `${n} file${n === 1 ? '' : 's'} selected${zip ? ' · matching WAVs are read locally when saved' : ''} · nothing uploaded`;
-    };
   }
   const bump = v => /\d+$/.test(v) ? v.replace(/\d+$/, n => String(+n + 1)) : v + '.1';
   function openCreate(done, base = null) {
     const title = base ? `New version of ${esc(base.name)}` : 'Create a model card';
-    const intro = base ? `Same model, track and class as ${esc(base.name)} ${esc(base.ver)}. The published version stays as it is.` : 'Start a private experiment. Nothing is published automatically.';
-    const d = dialog('or-create', title, intro, `
+    const d = dialog('or-create', title, 'Choose the submission files to create a private model card.', `
       <div class="or-rows">
-        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" placeholder="e.g. My restoration model" autocomplete="off" value="${esc(base?.name || '')}"></label>
-        <label for="or-c-ver"><span>Version</span><input type="text" id="or-c-ver" placeholder="e.g. v1.0" autocomplete="off" value="${esc(base ? bump(base.ver) : '')}"></label>
-        <label for="or-c-track"><span>Evaluation track</span><select id="or-c-track">${opts(TRACKS, base?.track || TRACKS[1])}</select></label>
-        <label for="or-c-class" id="or-c-classrow"><span>Degradation class<small id="or-c-help"></small></span><select id="or-c-class"><option value="">Select a class</option>${opts(CLASSES, base?.cls)}</select></label>
-${uploadRows()}
-      </div>
-      <p class="or-note">${UPLOAD_NOTE}</p><p class="or-need" id="or-u-error" role="status"></p>`,
-      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create" id="or-go" disabled>Create private card</button>');
-    const f = id => $('#or-c-' + id, d), go = $('#or-go', d);
-    const check = () => {
-      const simple = f('track').value.startsWith('Synthetic Simple');
-      f('classrow').hidden = !simple;
-      $('#or-c-help', d).textContent = f('track').value === 'Synthetic Simple Blind' ? 'Identifies the result. Blind inference must not use the class.' : 'In the informed track the model may receive this class.';
-      go.disabled = !f('name').value.trim() || !f('ver').value.trim() || (simple && !f('class').value);
-    };
-    d.addEventListener('input', check); check(); watchFiles(d);
-    handleResultSubmission(d, 'create', async (files, metricsFile) => {
-      const name = f('name').value.trim(), ver = f('ver').value.trim(), simple = f('track').value.startsWith('Synthetic Simple');
-      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomUUID(),
-        name, ver, track: f('track').value, cls: simple ? f('class').value : '', status: 'private', date: 'Today',
-        files: 0, metrics: false, hasLocalAudio: files.length > 0 };
-      if (metricsFile) {
-        card.evaluation = await OREvaluation.read(metricsFile, card.track, card.cls);
-        card.metrics = true;
+        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" autocomplete="off" required value="${esc(base?.name || '')}"></label>
+        <label for="or-c-ver"><span>Version</span><input type="text" id="or-c-ver" autocomplete="off" required value="${esc(base ? bump(base.ver) : '')}"></label>
+        ${uploadRows()}
+      </div>${uploadFooter()}`,
+      '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="create">Create private card</button>');
+    handleResultSubmission(d, 'create', async (files, detected, evaluation) => {
+      const name = $('#or-c-name', d).value.trim(), ver = $('#or-c-ver', d).value.trim();
+      if (!name || !ver) throw new Error('Enter a model name and version.');
+      if (base && (base.track !== detected.track || base.cls !== detected.cls)) {
+        throw new Error('This export belongs to a different track or class. Create a separate model card.');
       }
-      if (files.length) card.files = (await ORListening.storeSelection(card, files)).total;
+      const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomUUID(),
+        name, ver, track: detected.track, cls: detected.cls, status: 'private', date: 'Today',
+        files: 0, metrics: true, evaluation, hasLocalAudio: true };
+      card.files = (await ORListening.storeSelection(card, files)).total;
       ws.cards.unshift(card);
       useCard(card.id);
       ws.emit();
@@ -611,24 +617,18 @@ ${uploadRows()}
   }
   function openUpload() {
     const c = ws.current();
-    const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(c.name)} ${esc(c.ver)} to your private workspace.`, `
-      <div class="or-rows">${uploadRows()}</div>
-      <p class="or-note">${UPLOAD_NOTE}</p><p class="or-need" id="or-u-error" role="status"></p>`,
-      '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
-    watchFiles(d);
-    handleResultSubmission(d, 'upload', async (files, metricsFile) => {
-      if (!files.length && !metricsFile) throw new Error('Select restored audio or an Evaluation metrics JSON.');
-      const evaluation = metricsFile ? await OREvaluation.read(metricsFile, c.track, c.cls) : null;
-      const audio = files.length ? await ORListening.storeSelection(c, files) : null;
-      if (audio) {
-        Object.assign(c, { files: audio.total, hasLocalAudio: true, audioRevision: Date.now(), metrics: false });
-        delete c.evaluation;
+    const d = dialog('or-upload', 'Upload evaluation results', `Add results for ${esc(c.name)} ${esc(c.ver)}.`, `
+      <div class="or-rows">${uploadRows()}</div>${uploadFooter()}`,
+      '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
+    handleResultSubmission(d, 'upload', async (files, detected, evaluation) => {
+      if (c.track !== detected.track || c.cls !== detected.cls) {
+        throw new Error('This export belongs to a different track or class. Create a separate model card.');
       }
-      if (evaluation) Object.assign(c, { evaluation, metrics: true });
-      c.date = 'Today';
+      const audio = await ORListening.storeSelection(c, files);
+      Object.assign(c, { files: audio.total, metrics: true, evaluation, hasLocalAudio: true,
+        audioRevision: Date.now(), date: 'Today' });
       ws.emit();
-      toast([audio ? `${audio.matched} Test WAVs available` : '',
-        evaluation ? 'Evaluation metrics imported' : 'Metrics pending'].filter(Boolean).join(' · '));
+      toast('Submission checked and imported in this browser.');
     });
   }
   function openCard() {

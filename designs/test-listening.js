@@ -41,8 +41,8 @@ window.ORListening = (() => {
   const view = async blob => new DataView(await blob.arrayBuffer());
   const readSignature = (value, offset, expected) => offset + 4 <= value.byteLength && value.getUint32(offset, true) === expected;
 
-  // Only read the ZIP directory and members that match a displayed Test ID.
-  async function zipSelection(file, ids) {
+  // Read the directory without buffering a full Test archive.
+  async function openZip(file) {
     const tailOffset = Math.max(0, file.size - 65557);
     const tail = await view(file.slice(tailOffset));
     let eocd = tail.byteLength - 22;
@@ -57,35 +57,37 @@ window.ORListening = (() => {
       throw new Error('Choose a standard non-ZIP64 archive with WAV files named by Test ID.');
     }
     const directory = await view(file.slice(start, start + length));
-    const decoder = new TextDecoder(), entries = [], testFiles = new Set();
+    const decoder = new TextDecoder(), members = new Map();
     for (let i = 0, offset = 0; i < count; i++) {
       if (offset + 46 > length || !readSignature(directory, offset, 0x02014b50)) throw new Error('Invalid ZIP directory.');
       const nameLength = directory.getUint16(offset + 28, true);
       const next = offset + 46 + nameLength + directory.getUint16(offset + 30, true) + directory.getUint16(offset + 32, true);
       if (next > length) throw new Error('Invalid ZIP directory.');
-      const id = fileId(decoder.decode(new Uint8Array(directory.buffer, offset + 46, nameLength)));
-      if (id) testFiles.add(id);
-      if (ids.has(id)) entries.push({
-        id, method: directory.getUint16(offset + 10, true), encrypted: directory.getUint16(offset + 8, true) & 1,
+      const name = decoder.decode(new Uint8Array(directory.buffer, offset + 46, nameLength));
+      if (members.has(name)) throw new Error(`Duplicate ZIP member: ${name}`);
+      members.set(name, {
+        method: directory.getUint16(offset + 10, true), encrypted: directory.getUint16(offset + 8, true) & 1,
         packed: directory.getUint32(offset + 20, true), size: directory.getUint32(offset + 24, true),
         local: directory.getUint32(offset + 42, true),
       });
       offset = next;
     }
-    const audio = [];
-    for (const { id, method, encrypted, packed, size, local } of entries) {
-      if (encrypted || ![0, 8].includes(method) || size > MAX_WAV || packed > MAX_WAV) {
-        throw new Error(`Unsupported ZIP member for ${id}.`);
+
+    async function read(name, limit, type) {
+      const entry = members.get(name);
+      if (!entry) throw new Error(`Missing ZIP member: ${name}`);
+      const { method, encrypted, packed, size, local } = entry;
+      if (encrypted || ![0, 8].includes(method) || size > limit || packed > limit) {
+        throw new Error(`Unsupported ZIP member: ${name}`);
       }
       const header = await view(file.slice(local, local + 30));
       if (header.byteLength !== 30 || !readSignature(header, 0, 0x04034b50)) throw new Error('Invalid ZIP member.');
       const offset = local + 30 + header.getUint16(26, true) + header.getUint16(28, true);
       if (offset + packed > start) throw new Error('Incomplete ZIP member.');
-      const slice = file.slice(offset, offset + packed, 'audio/wav');
+      const slice = file.slice(offset, offset + packed, type);
       if (method === 0) {
-        if (slice.size !== size) throw new Error('Incorrect WAV size in ZIP.');
-        audio.push([id, slice]);
-        continue;
+        if (slice.size !== size) throw new Error('Incorrect member size in ZIP.');
+        return slice;
       }
       const reader = slice.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
       const parts = [];
@@ -96,14 +98,25 @@ window.ORListening = (() => {
         total += value.length;
         if (total > size) {
           await reader.cancel();
-          throw new Error('Incorrect WAV size in ZIP.');
+          throw new Error('Incorrect member size in ZIP.');
         }
         parts.push(value);
       }
-      if (total !== size) throw new Error('Incomplete WAV in ZIP.');
-      audio.push([id, new Blob(parts, { type: 'audio/wav' })]);
+      if (total !== size) throw new Error('Incomplete member in ZIP.');
+      return new Blob(parts, { type });
     }
-    return { entries: audio, total: testFiles.size };
+    return { members, read };
+  }
+
+  async function zipSelection(file, ids) {
+    const archive = await openZip(file);
+    const entries = [], testFiles = new Set();
+    for (const name of archive.members.keys()) {
+      const id = fileId(name);
+      if (id) testFiles.add(id);
+      if (ids.has(id)) entries.push([id, await archive.read(name, MAX_WAV, 'audio/wav')]);
+    }
+    return { entries, total: testFiles.size };
   }
 
   async function storeSelection(card, files) {
@@ -262,5 +275,5 @@ window.ORListening = (() => {
     return render;
   }
 
-  return { mount, storeSelection };
+  return { mount, openZip, storeSelection };
 })();
