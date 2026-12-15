@@ -53,6 +53,10 @@
   const showMetric = (v, m) => v == null ? 'n/a' : v.toFixed(METRICS[m].digits);
 
   // ---- Deck: synced playback of all versions of one clip --------------------
+  const PLAYBACK_ICONS = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>',
+  };
   class Deck {
     constructor() {
       this.el = {}; this.meta = {}; this.active = null; this.playing = false; this.loop = null; this.match = true;
@@ -225,32 +229,30 @@
     return c;
   }
   useCard();
-  // Every published version, ranked by blind preference. Metrics of the preview models are measured on the real clips.
+  // Built-in leaderboard entries use fictional scores.
   // Public facts of the other teams' published versions (fictional). Code is required to publish; weights and paper are optional.
   const BOARD = {
-    sonic: { tone: 'b', listeners: 96, date: 'Nov 28, 2026', code: 'https://github.com/example/sonicflow', weights: 'https://huggingface.co/example/sonicflow' },
-    bloom: { tone: 'a', listeners: 88, date: 'Nov 30, 2026', code: 'https://github.com/example/audiobloom', paper: 'https://example.org/audiobloom' },
-    lp: { tone: 'n', listeners: 104, date: 'Nov 1, 2026', code: 'https://github.com/example/openrestor-baselines' },
+    sonic: { tone: 'b', date: 'Nov 28, 2026', code: 'https://github.com/example/sonicflow', weights: 'https://huggingface.co/example/sonicflow' },
+    bloom: { tone: 'a', date: 'Nov 30, 2026', code: 'https://github.com/example/audiobloom', paper: 'https://example.org/audiobloom' },
+    lp: { tone: 'n', date: 'Nov 1, 2026', code: 'https://github.com/example/openrestor-baselines' },
   };
   // Every leaderboard entry has a public card.
   const modelHref = key => 'model.html?id=' + encodeURIComponent(key);
   function workspaceResult(c) {
-    const demos = { 'harmonia-v2-1': 'you', 'harmonia-v2-0': 'sonic' };
-    const demo = c.hasLocalAudio || c.evaluation ? null : demos[c.id];
+    const demoRatings = { 'harmonia-v2-1': 1108, 'harmonia-v2-0': 1058, 'wavecraft-v1-2': 1026 };
+    const demo = !c.hasLocalAudio && !c.evaluation && Object.hasOwn(demoRatings, c.id);
     return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track,
-      rating: c.votes ? c.rating : null, votes: c.votes || 0, listeners: c.listeners || 0,
-      sisdr: demo ? mean(demo, 'sisdr') : c.evaluation?.values.si_sdr_db ?? null,
-      lmd: demo ? mean(demo, 'lmd') : c.evaluation?.values.log_mel ?? null,
+      rating: c.votes ? c.rating : demo ? demoRatings[c.id] : null, votes: c.votes || 0, demo,
       yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper,
       evaluation: c.evaluation };
   }
   function standings() {
     const pub = ws.cards.filter(c => c.status === 'published');
     const mine = pub.map(c => ({ ...workspaceResult(c), latest: pub.find(x => x.name === c.name) === c }));
-    const others = Object.entries(BOARD).map(([id, b]) => { const s = sys(id); return { key: id, tone: b.tone, name: s.name, ver: s.ver, team: s.team, track: 'Synthetic Simple Blind', rating: s.rating, votes: s.votes, listeners: b.listeners, latest: true, sisdr: mean(id, 'sisdr'), lmd: mean(id, 'lmd'), audio: id, cls: 'Noise', date: b.date, code: b.code, weights: b.weights, paper: b.paper }; });
+    const others = Object.entries(BOARD).map(([id, b]) => { const s = sys(id); return { key: id, tone: b.tone, name: s.name, ver: s.ver, team: s.team, track: 'Synthetic Simple Blind', rating: s.rating, votes: s.votes, latest: true, demo: true, audio: id, cls: 'Noise', date: b.date, code: b.code, weights: b.weights, paper: b.paper }; });
     const older = [
-      { key: 'sonic-v1-3', tone: 'b', name: 'SonicFlow', ver: 'v1.3', team: 'Acoustic Lab', track: 'Synthetic Simple Blind', rating: 1012, votes: 301, listeners: 71, latest: false, sisdr: 14.4, lmd: 4.92, cls: 'Noise', date: 'Oct 20, 2026', code: 'https://github.com/example/sonicflow' },
-      { key: 'bloom-multi', tone: 'a', name: 'AudioBloom', ver: 'v0.9', team: 'Sound Research', track: 'Synthetic Multiple Blind', rating: null, votes: 8, listeners: 3, latest: true, sisdr: 11.7, lmd: 7.41, cls: '', date: 'Dec 2, 2026', code: 'https://github.com/example/audiobloom' },
+      { key: 'sonic-v1-3', tone: 'b', name: 'SonicFlow', ver: 'v1.3', team: 'Acoustic Lab', track: 'Synthetic Simple Blind', rating: 1012, votes: 301, latest: false, demo: true, cls: 'Noise', date: 'Oct 20, 2026', code: 'https://github.com/example/sonicflow' },
+      { key: 'bloom-multi', tone: 'a', name: 'AudioBloom', ver: 'v0.9', team: 'Sound Research', track: 'Synthetic Multiple Blind', rating: 1030, votes: 8, latest: true, demo: true, cls: '', date: 'Dec 2, 2026', code: 'https://github.com/example/audiobloom' },
     ];
     return [...others, ...mine, ...older].sort((x, y) => (y.rating ?? -1) - (x.rating ?? -1));
   }
@@ -592,19 +594,31 @@
       }
     });
   }
-  const bump = v => /\d+$/.test(v) ? v.replace(/\d+$/, n => String(+n + 1)) : v + '.1';
+  const VERSION_GROUPS = Array.from({ length: 10 }, (_, major) =>
+    Array.from({ length: 10 }, (_, minor) => `v${major}.${minor}`));
+  const VERSIONS = VERSION_GROUPS.flat();
+  const sameModelScope = (card, name, track, cls) =>
+    card.name.toLowerCase() === name.toLowerCase() && card.track === track && card.cls === cls;
   function openCreate(done, base = null) {
     const title = base ? `New version of ${esc(base.name)}` : 'Create a model card';
+    const used = base ? new Set(ws.cards.filter(card => sameModelScope(card, base.name, base.track, base.cls)).map(card => card.ver)) : new Set();
+    const defaultVersion = base ? VERSIONS.slice(VERSIONS.indexOf(base.ver) + 1).find(version => !used.has(version)) : 'v1.0';
+    const versionOptions = VERSION_GROUPS.map((versions, major) =>
+      `<optgroup label="v${major}.x">${versions.map(version =>
+        `<option${version === defaultVersion ? ' selected' : ''}${used.has(version) ? ' disabled' : ''}>${version}</option>`).join('')}</optgroup>`).join('');
     const d = dialog('or-create', title, 'Choose the submission files to create a private model card.', `
       <div class="or-rows">
-        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" autocomplete="off" required value="${esc(base?.name || '')}"></label>
-        <label for="or-c-ver"><span>Version</span><input type="text" id="or-c-ver" autocomplete="off" required value="${esc(base ? bump(base.ver) : '')}"></label>
+        <label for="or-c-name"><span>Model name</span><input type="text" id="or-c-name" autocomplete="off" required value="${esc(base?.name || '')}"${base ? ' readonly' : ''}></label>
+        <label for="or-c-ver"><span>Version</span><select id="or-c-ver" required><option value="">Select a version</option>${versionOptions}</select></label>
         ${uploadRows()}
       </div>${uploadFooter()}`,
       '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="create">Create private card</button>');
     handleResultSubmission(d, 'create', async (files, detected, evaluation) => {
       const name = $('#or-c-name', d).value.trim(), ver = $('#or-c-ver', d).value.trim();
-      if (!name || !ver) throw new Error('Enter a model name and version.');
+      if (!name || !VERSIONS.includes(ver)) throw new Error('Enter a model name and select a version.');
+      if (ws.cards.some(card => card.ver === ver && sameModelScope(card, name, detected.track, detected.cls))) {
+        throw new Error('This version already exists for this model, track and class.');
+      }
       if (base && (base.track !== detected.track || base.cls !== detected.cls)) {
         throw new Error('This export belongs to a different track or class. Create a separate model card.');
       }
@@ -646,7 +660,6 @@
         ${row('Dataset', c.track.startsWith('Synthetic Simple') ? 'Synthetic Simple v1.0' : esc(c.track) + ' v1.0')}
         ${row('Restored test set', c.files >= 100 ? '<span class="or-ok">100 / 100</span>' : `<span class="or-need">${c.files || 0} / 100</span>`)}
         ${row('Metrics', c.evaluation ? c.evaluation.pilot ? 'Pilot Evaluation JSON' : '<span class="or-ok">Evaluation JSON imported</span>' : c.metrics ? 'Demo values' : '<span class="or-need">After upload</span>')}
-        ${row('Preference score', c.votes ? `${c.rating} · ${c.votes} votes · ${c.listeners} listeners` : 'Pending')}
         ${url('code', 'Source code', 'Required for publication', c.code, 'https://github.com/…')}
         ${url('weights', 'Model weights', 'Optional', c.weights, 'https://huggingface.co/…')}
         ${url('paper', 'Paper', 'Optional', c.paper, 'https://arxiv.org/abs/…')}
@@ -862,5 +875,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, STAGES, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

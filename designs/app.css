@@ -422,12 +422,25 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 .results-table .results-number{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .results-table .results-current{background:var(--n)}
 .results-note{font-size:13px;color:var(--muted);margin:9px 0 0}
-.pair-transport{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0}
-.pair-transport [data-player-status]{min-width:min(15rem,100%);font-size:13px}
-.pair-transport input{flex:1;min-width:8rem;accent-color:var(--strong)}
-.pair-transport output{font-variant-numeric:tabular-nums;font-size:13px}
+.test-listening{min-width:0}
+.pair-transport{position:sticky;top:64px;z-index:1;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"play track track" "play nowp bar";border:1px solid var(--line);border-radius:16px;margin:12px 0}
+.pair-transport [data-player-seek]{--played:0%;--progress:linear-gradient(to right,var(--ink) var(--played),var(--line) var(--played));appearance:none;background:transparent;margin:0;cursor:pointer}
+.pair-transport input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--progress)}
+.pair-transport input::-moz-range-track{height:6px;border-radius:3px;background:var(--progress)}
+.pair-transport input::-webkit-slider-thumb{appearance:none;width:2px;height:26px;margin-top:-10px;border:0;border-radius:2px;background:var(--ink)}
+.pair-transport input::-moz-range-thumb{width:2px;height:26px;border:0;border-radius:2px;background:var(--ink)}
+.pair-transport [data-player-error]{grid-column:1/-1;margin:0}
+.pair-transport [data-player-error]:empty{display:none}
 .pair-table tbody th{min-width:17rem}
 .pair-table .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media (max-width:600px){
+  .pair-transport{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"track track" "play nowp" "bar bar"}
+  .pair-transport .play{width:44px;height:44px}
+  .pair-table th,.pair-table td{padding:10px 8px}
+  .pair-table thead th{white-space:normal}
+  .pair-table tbody th{min-width:0;overflow-wrap:anywhere}
+  .pair-table .btn{padding-inline:10px}
+}
 
 .comparison-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .comparison-options{align-self:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}

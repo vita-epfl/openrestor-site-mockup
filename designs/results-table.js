@@ -10,10 +10,9 @@ window.ORResults = (() => {
     ? [row.evaluation.release, row.evaluation.pack, row.evaluation.count] : 'demo']);
   const groupFor = (row, column) => column.id === 'rating' ? scope(row) : audioScope(row);
   const valueFor = (row, id) => {
-    if (row.evaluation && id !== 'rating') return row.evaluation.values[id];
-    if (id === 'si_sdr_db') return row.sisdr;
-    if (id === 'log_mel') return row.lmd;
-    return row[id];
+    if (id === 'rating') return row.rating;
+    if (row.evaluation) return row.evaluation.values[id];
+    if (row.demo) return OREvaluation.demoValue(row.key, id);
   };
   const numeric = (row, id) => Number.isFinite(valueFor(row, id));
 
@@ -59,16 +58,14 @@ window.ORResults = (() => {
       <table class="results-table"><caption class="vh">${esc(caption)}</caption>
         <thead>
           <tr><th scope="col"${height}>Model version</th><th scope="col"${height}>Track</th>
-            ${chosen.includes(preference) ? heading(preference, height) : ''}${grouped}
-            <th scope="col" class="results-number"${height}>Votes</th></tr>
+            ${chosen.includes(preference) ? heading(preference, height) : ''}${grouped}</tr>
           ${ranked.length ? `<tr>${ranked.map(column => heading(column)).join('')}</tr>` : ''}
         </thead>
         <tbody>${display.length ? display.map(row => `<tr>
           <th scope="row"><a href="${esc(row.href)}">${esc(row.name)} ${esc(row.ver || '')}</a>${row.team ? `<small>${esc(row.team)}</small>` : ''}</th>
           <td>${esc(row.track)}${row.cls ? `<small>${esc(row.cls)}</small>` : ''}</td>
           ${chosen.map(column => cell(row, column)).join('')}
-          <td class="results-number">${Number.isFinite(row.votes) ? row.votes : '—'}${row.listeners ? `<small>${row.listeners} listeners</small>` : ''}</td>
-        </tr>`).join('') : `<tr><td colspan="${chosen.length + 3}">No model versions match.</td></tr>`}</tbody>
+        </tr>`).join('') : `<tr><td colspan="${chosen.length + 2}">No model versions match.</td></tr>`}</tbody>
       </table>
     </div>`;
   }
@@ -78,7 +75,7 @@ window.ORResults = (() => {
     const note = summary ? [
       summary.pilot ? 'Pilot Evaluation metrics' : 'Imported Evaluation metrics', summary.release, summary.pack,
       summary.count === null ? '' : `${summary.count}${summary.expected ? ' / ' + summary.expected : ''} clips scored`,
-    ].filter(Boolean).join(' · ') : 'Demo values and unavailable metrics are shown below.';
+    ].filter(Boolean).join(' · ') : row.demo ? 'Fictional demo values.' : 'Upload an Evaluation report to add metrics.';
     dialog('or-all-metrics', 'All metrics', esc(note), `<table class="results-table metric-details" aria-label="All model metrics">
       <thead><tr><th scope="col">Metric</th><th scope="col" class="results-number">Value</th></tr></thead>
       <tbody>${[preference, ...OREvaluation.columns].map(column => `<tr>
@@ -87,5 +84,5 @@ window.ORResults = (() => {
     </table>`, '<button class="or-btn primary" value="close">Close</button>');
   }
 
-  return { columns, render, openMetrics };
+  return { columns, render, openMetrics, valueFor };
 })();

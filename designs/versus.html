@@ -31,6 +31,12 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidde
 .stage:has(>.input){grid-template-rows:minmax(0,.62fr) minmax(0,1fr)}
 .half.input{grid-column:1/-1;grid-row:1;background:color-mix(in oklab,var(--bg) 58%,var(--paper))}
 .half.input.on{background:var(--bg)}
+.half:not(.on):focus-within{background:color-mix(in oklab,var(--bg) 74%,var(--paper))}
+.half:focus-within .listen{outline:2px solid var(--strong);outline-offset:4px}
+@media (hover:hover){
+  .half:not(.on):hover{background:color-mix(in oklab,var(--bg) 74%,var(--paper))}
+  .half:hover .listen{outline:2px solid var(--strong);outline-offset:4px}
+}
 .stage:has(>.input)>.half:not(.input){grid-row:2}
 .half.input .half-in{grid-template-rows:none;grid-template-columns:auto auto;justify-content:center;justify-items:start;align-items:center;gap:0 clamp(18px,4cqw,44px);padding:12px 24px}
 .half.input .listen{height:min(100cqh - 28px,200px)}
@@ -176,7 +182,7 @@ if (!Q.has('study')) {
 
 OR.top('arena');
 const stage = $('#stage'), band = $('#band');
-const ICON = { play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>' };
+const ICON = OR.PLAYBACK_ICONS;
 const COLOR = { a: '#de5417', b: '#3857d6', you: '#1d745f' };
 const WAVE = '<svg class="wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2l1.5-5 2.5 10 2.5-13 2.5 15 2-9 1.5 4H21"/></svg>';
 const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';

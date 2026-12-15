@@ -51,6 +51,10 @@ Then open `http://localhost:4173/designs/`.
 
 ## Model-card listening and metrics
 
+All metric values on the built-in model cards and leaderboard rows are fictional. The preference score illustrates the arena's rating based on blind A/B choices. Listening studies show the number of responses and their own preference score. The model-card player shares the arena's transport styles and keeps the playback position when switching between versions of the same clip.
+
+New workspace cards use a structured `v0.0` to `v9.9` version list. A model may reuse the same version across tracks or classes, with one card per model, version, track and class.
+
 The fixed listening list uses ten attributed CC BY Test IDs from the December 14 synthetic release. Synthetic Simple uses Noise and Synthetic Multiple Blind uses its own degraded renders of the same IDs. The list and verified source hashes are recorded in `designs/test-listening-data.js`. The previews are 30-second MP3s. Each source link and license is listed next to the clip, and the generated restorations are identified as DSP stand-ins. Clean Test audio is absent from the new assets. Other tracks and classes have no fixed listening list in this preview.
 
 Model owners select `restored_test.zip` and `evaluation_metrics.json` from the same export when creating a card or updating its results. The uploader detects the track and class from the file metadata, checks the run ID and model fingerprint, checks coverage against the released Test and Evaluation IDs, and streams the ZIP SHA-256. It rejects track or class changes to an existing card. Reports explicitly marked as pilots can create private cards and are blocked from publication. The mockup stores only the selected listening excerpts in this browser's IndexedDB. The native scorer validates the PCM WAV format of all Test entries.
