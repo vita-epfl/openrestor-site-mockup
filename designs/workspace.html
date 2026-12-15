@@ -135,6 +135,9 @@
 <script src="evaluation-metrics.js"></script>
 <script src="test-listening-data.js"></script>
 <script src="test-listening.js"></script>
+<script src="vendor/sha256.js"></script>
+<script src="submission-release.js"></script>
+<script src="submission-preflight.js"></script>
 <script>
 'use strict';
 const { ws, esc, $, $$ } = OR;
@@ -251,6 +254,7 @@ function confirmStep(id, title, intro, body, label, kind, fn) {
 }
 // Publish first says what it changes for good, then opens the publish form (checks and the public code link).
 function askPublish(c) {
+  if (c.evaluation?.pilot) return OR.openPublish();
   confirmStep('ws-publish', `Publish ${esc(full(c))}?`,
     'It goes on the public leaderboard under its name: anyone can hear it and vote. You can unpublish it later, but you cannot take back what people heard or the votes they cast.',
     `<div class="or-rows shift">
