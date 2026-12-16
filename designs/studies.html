@@ -49,12 +49,12 @@ const setupText = o => [o.input !== false ? 'degraded input' : 'A and B only', o
 function render() {
   $('#rows').innerHTML = ws.studies.length ? ws.studies.map(s => {
     const c = cardOf(s), open = s.status === 'active';
-    const score = OR.studyScore(s), choices = Object.keys(s.choices || {}).length;
+    const score = OR.studyScore(s), choices = OR.backend ? s.votes : Object.keys(s.choices || {}).length;
     return `<li><div class="row${open ? '' : ' closed'}" data-tone="a" data-id="${s.id}">
       <span class="id"><span class="kicker">Created ${esc(s.date)}</span><strong>${esc(s.name)}</strong><span class="fineprint">${esc(setupText(s.setup || ws.setup))}</span></span>
       <span class="num"><small>Model version</small><b>${c ? `${esc(c.name)} · ${esc(c.ver)}` : 'Removed'}</b></span>
       <span class="num"><small>Responses</small><b>${s.votes} votes</b><i>${s.listeners} listener${s.listeners === 1 ? '' : 's'}</i></span>
-      <span class="num"><small>Preference score</small><b>${score === null ? 'Pending' : score + '%'}</b><i>${score === null ? `${choices} / ${OR.STUDY_GOAL} demo choices` : 'of preference points'}</i></span>
+      <span class="num"><small>Preference score</small><b>${score === null ? 'Pending' : score + '%'}</b><i>${score === null ? `${choices} / ${OR.STUDY_GOAL} choices` : 'of preference points'}</i></span>
       <span class="tag">${open ? 'Active' : 'Closed'}</span>
       <span class="acts">${open ? `<a class="btn" href="${OR.studyHref(s)}">Open as a listener</a><button type="button" class="btn" data-act="share">Share study</button><button type="button" class="btn" data-act="close">Close study</button>` : '<button type="button" class="btn" data-act="remove">Remove</button>'}</span>
     </div></li>`;
@@ -64,7 +64,14 @@ $('#rows').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const s = ws.studies.find(x => String(x.id) === b.closest('.row').dataset.id);
   if (b.dataset.act === 'share') OR.openStudyShare(s);
-  else if (b.dataset.act === 'close') OR.confirmBox('Close this study?', 'A closed study stops accepting votes and shows its available results.', 'Close study', () => { s.status = 'closed'; ws.emit(); toast('Study closed. Preview only.'); });
+  else if (b.dataset.act === 'close') OR.confirmBox('Close this study?', 'A closed study stops accepting votes. You keep the vote count and preference score.', 'Close study', async () => {
+    try {
+      if (OR.backend) await OR.backend.closeStudy(s);
+      else { s.status = 'closed'; ws.emit(); }
+      toast('Study closed.');
+    } catch (error) { toast(error.message); }
+  });
+  else if (OR.backend) OR.backend.closeStudy(s, true).catch(error => toast(error.message));
   else { ws.studies.splice(ws.studies.indexOf(s), 1); ws.emit(); }
 });
 $('#create').addEventListener('click', () => OR.openStudy());

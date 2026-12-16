@@ -104,8 +104,23 @@ $('#form').addEventListener('submit', e => {
   enter({ name: name || 'Researcher', email, org: $('#org').value.trim() });
 });
 // A ready-made account, so the preview can be explored without typing anything.
-$('#demo').addEventListener('click', () => enter({ name: 'Demo researcher', email: 'demo@example.org', org: 'Preview' }));
+$('#demo').addEventListener('click', async () => {
+  if (!OR.backend) return enter({ name: 'Demo researcher', email: 'demo@example.org', org: 'Preview' });
+  $('#demo').disabled = true;
+  try {
+    await OR.backend.request('session', 'POST');
+    location.href = next;
+  } catch (error) {
+    $('#demo').disabled = false;
+    toast(error.message);
+  }
+});
 if (location.hash === '#create') setMode('up');
+if (OR.backend) {
+  for (const selector of ['.seg', '#form', '#forgot', '.or-line']) $(selector).hidden = true;
+  $('#formTitle').textContent = 'Demo workspace';
+  $('.fineprint').textContent = 'This browser gets a private demo workspace. No email or password is needed.';
+}
 </script>
 </body>
 </html>

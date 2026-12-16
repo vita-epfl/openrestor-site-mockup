@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>OpenRestor · Listening study</title>
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .study{max-width:760px;margin-inline:auto}
+    .study-sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:20px}
+    .study-sources button{padding:24px;font-size:18px;min-height:78px}
+    .study-sources button[data-source=input]{grid-column:1/-1;justify-self:center;padding:12px 28px;min-height:0;font-size:14px}
+    .study-sources button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+    .study-sources button:hover:not(:disabled){background:var(--line)}
+    .study-transport,.study-votes{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:16px}
+    .study-transport input{flex:1;min-width:100px}
+    .study-votes button:disabled{opacity:.55;cursor:default}
+    .study [hidden]{display:none}
+  </style>
+</head>
+<body>
+<header id="top"></header>
+<main class="page study">
+  <div class="page-head">
+    <div><h1>Listening study</h1><p id="progress" aria-live="polite">Loading your first comparison…</p></div>
+  </div>
+  <section id="round" hidden aria-label="Compare restorations">
+    <p>Listen to A and B, then select the restoration you prefer. Use the degraded input as a reference.</p>
+    <div class="study-sources" role="group" aria-label="Audio versions">
+      <button class="btn" type="button" data-source="input" aria-pressed="false">Degraded input</button>
+      <button class="btn" type="button" data-source="a" aria-pressed="false">Restoration A</button>
+      <button class="btn" type="button" data-source="b" aria-pressed="false">Restoration B</button>
+    </div>
+    <div class="study-transport" role="group" aria-label="Playback">
+      <button class="btn" id="play" type="button" disabled>Play</button>
+      <input class="timeline" id="seek" type="range" min="0" max="30" value="0" step="0.1" aria-label="Playback position" disabled>
+      <span id="time">0:00 / 0:30</span>
+    </div>
+    <div class="study-votes">
+      <button class="next dark" id="confirm" type="button" disabled>Confirm selection</button>
+      <button class="btn" id="tie" type="button" disabled>It’s a tie</button>
+    </div>
+  </section>
+  <p id="status" role="status"></p>
+</main>
+<footer id="foot"></footer>
+<script src="core.js"></script>
+<script src="arena-audio.js"></script>
+<script src="demo-study.js"></script>
+</body>
+</html>

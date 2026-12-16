@@ -216,6 +216,44 @@
   }
 
   // ---- Workspace: model cards, result links and listening studies ----------------------------
+  const demoBoot = window.OR_DEMO_BOOTSTRAP;
+  const backend = demoBoot && {
+    boot: demoBoot,
+    async request(path, method = 'GET', body) {
+      const headers = { 'X-OpenRestor-Demo': '1' };
+      if (body && !(body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify(body);
+      }
+      const response = await fetch('/api/' + path, { method, headers, body });
+      if (response.status === 204) return;
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof result?.detail === 'string'
+        ? result.detail : 'The demo request could not be completed.');
+      return result;
+    },
+    update(card) {
+      const index = ws.cards.findIndex(item => item.id === card.id);
+      if (index < 0) ws.cards.unshift(card);
+      else Object.assign(ws.cards[index], card);
+      demoBoot.publicCards = demoBoot.publicCards.filter(item => item.id !== card.id);
+      if (card.status === 'published') demoBoot.publicCards.push(card);
+      useCard(card.id);
+      ws.emit();
+      return ws.current();
+    },
+    async closeStudy(study, remove = false) {
+      await this.request('studies/' + study.id + (remove ? '?remove=true' : ''), 'DELETE');
+      if (remove) ws.studies = ws.studies.filter(item => item !== study);
+      else study.status = 'closed';
+      ws.emit();
+    },
+    async revoke(link) {
+      await this.request('shares/' + link.token, 'DELETE');
+      ws.links = ws.links.filter(item => item !== link);
+      ws.emit();
+    },
+  };
   const ws = {
     _h: [],
     // Who is signed in. Preview only: a name and an email kept for this tab, never a password.
@@ -245,13 +283,20 @@
     // The pages are one app: what you share, publish or vote on one page shows on the others (for this browser tab).
     // Kept for this browser tab. In a sandboxed frame without storage, window.name carries it from page to page.
     save() {
+      if (backend) {
+        try { sessionStorage.setItem('or-demo-card', this.card); } catch { /* selection is optional */ }
+        return;
+      }
       const s = JSON.stringify({ user: this.user, card: this.card, cards: this.cards, studies: this.studies, links: this.links, setup: this.setup, tally: this.tally });
       try { sessionStorage.setItem('or-ws2', s); } catch { window.name = 'or-ws2:' + s; }
     },
     addNote(note) { this.notes.push({ id: Date.now(), who: 'You', ...note }); this.emit(); },
     record(opponent, outcome) { const t = this.tally[opponent] ??= { win: 0, loss: 0 }; if (outcome in t) t[outcome]++; this.emit(); },
   };
-  try {
+  if (backend) {
+    Object.assign(ws, { user: demoBoot.user, cards: demoBoot.cards, studies: demoBoot.studies, links: demoBoot.links });
+    try { ws.card = sessionStorage.getItem('or-demo-card'); } catch { /* selection is optional */ }
+  } else try {
     let raw = null;
     try { raw = sessionStorage.getItem('or-ws2'); } catch { if (window.name.startsWith('or-ws2:')) raw = window.name.slice(7); }
     const kept = JSON.parse(raw || 'null');
@@ -320,6 +365,7 @@
     return selected ? {
       ...card, cls: selected.cls, files: selected.files, metrics: selected.metrics, evaluation: selected.evaluation,
       hasLocalAudio: selected.hasLocalAudio, audioKey: selected.audioKey, audioRevision: selected.audioRevision,
+      remoteAudio: selected.remoteAudio, listeningDataset: selected.listeningDataset, downloads: selected.downloads,
     } : { ...card, cls: '', files: 0, metrics: false, evaluation: null, hasLocalAudio: false };
   }
 
@@ -341,15 +387,17 @@
     const demo = c.cls !== OVERALL && !c.hasLocalAudio && !c.evaluation && Object.hasOwn(demoRatings, c.id);
     const ratedScope = !isSimple(c.track) || c.cls === card.cls;
     const rating = ratedScope ? (c.votes ? c.rating : demo ? demoRatings[c.id] : null) : null;
-    return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: 'Your workspace', track: c.track,
+    const yours = backend ? ws.cards.some(card => card.id === c.id) : !!ws.user;
+    return { key: c.id, tone: 'you', name: c.name, ver: c.ver, team: backend ? (yours ? 'Your workspace' : '') : 'Your workspace', track: c.track,
       rating, votes: c.votes || 0, demo,
-      yours: !!ws.user, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper,
+      yours, cls: c.cls, date: c.date, code: c.code, weights: c.weights, paper: c.paper,
       evaluation: c.evaluation, hasLocalAudio: c.hasLocalAudio, audioKey: c.audioKey,
+      remoteAudio: c.remoteAudio, listeningDataset: c.listeningDataset,
       classes: classResults(card, publicOnly).map(result => result.cls),
       overall: c.cls === OVERALL ? !!c.evaluation : !!overallEvaluation(card) };
   }
   function standings(scope = '') {
-    const pub = ws.cards.filter(c => c.status === 'published' && modelReady(c));
+    const pub = (backend ? demoBoot.publicCards : ws.cards).filter(c => c.status === 'published' && modelReady(c));
     const mine = pub.map(c => ({
       ...workspaceResult(c, scope || (overallEvaluation(c) ? OVERALL : ''), true),
       latest: !pub.some(x => x.track === c.track && x.name.toLowerCase() === c.name.toLowerCase()
@@ -547,9 +595,20 @@
     const d = dialog('or-result-share', 'Share result', 'Create a read-only preview of the model card.', `
       <div class="or-rows"><label for="or-result-anonymous"><span>Anonymize model card<small>Hide its name, version, team and provenance links in the shared view.</small></span><input id="or-result-anonymous" type="checkbox"></label></div>`,
       '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="create">Create preview link</button>');
-    d.addEventListener('close', () => {
+    d.addEventListener('close', async () => {
       if (d.returnValue !== 'create') return;
       const anonymous = $('#or-result-anonymous', d).checked;
+      if (backend) {
+        try {
+          const link = await backend.request('cards/' + c.id + '/shares', 'POST', { anonymous });
+          ws.links.push(link);
+          ws.emit();
+          const params = new URLSearchParams({ shared: link.token });
+          if (scope) params.set('degradation', scope);
+          openLink('Share result', 'Anyone with this link can listen and view metrics.', 'model.html?' + params);
+        } catch (error) { toast(error.message); }
+        return;
+      }
       let link = ws.links.find(link => link.card === c.id && !!link.token === anonymous);
       if (!link) {
         link = { card: c.id, label: `${modelName(c)}${anonymous ? ' · anonymous' : ''}` };
@@ -577,7 +636,7 @@
         <label for="or-weights"><span>Model weights<small>Optional</small></span><input type="url" id="or-weights" placeholder="https://huggingface.co/…" autocomplete="off"></label>
         <label for="or-paper"><span>Paper<small>Optional</small></span><input type="url" id="or-paper" placeholder="https://arxiv.org/abs/…" autocomplete="off"></label>
       </div>
-      <p class="or-note">Your rating stays provisional until enough distinct listeners have compared it. You can unpublish at any time. Preview only: nothing is published.</p>`,
+      <p class="or-note">${backend ? 'The card and its complete listening results are visible without signing in. You can unpublish at any time.' : 'Your rating stays provisional until enough distinct listeners have compared it. You can unpublish at any time. Preview only: nothing is published.'}</p>`,
       '<button class="or-btn" value="cancel">Not yet</button><button class="or-btn primary" value="publish" id="or-go" disabled>Publish this version</button>');
     const repo = $('#or-repo', d), go = $('#or-go', d);
     repo.oninput = () => { go.disabled = !/^https?:\/\/\S+\.\S+/.test(repo.value.trim()); };
@@ -585,8 +644,17 @@
     $('#or-weights', d).value = card.weights || '';
     $('#or-paper', d).value = card.paper || '';
     repo.oninput();
-    d.addEventListener('close', () => {
+    d.addEventListener('close', async () => {
       if (d.returnValue !== 'publish') return;
+      if (backend) {
+        try {
+          backend.update(await backend.request('cards/' + card.id + '/publish', 'PUT', {
+            code: repo.value.trim(), weights: $('#or-weights', d).value.trim(), paper: $('#or-paper', d).value.trim(),
+          }));
+          toast('Model card published.');
+        } catch (error) { toast(error.message); }
+        return;
+      }
       Object.assign(card, { status: 'published', code: repo.value.trim(),
         weights: $('#or-weights', d).value.trim(), paper: $('#or-paper', d).value.trim(), date: 'Today' });
       useCard(); ws.emit(); toast(`${modelName(card)} is on the leaderboard as provisional. Preview only.`);
@@ -684,7 +752,11 @@
     return false;
   }
   function signIn(user) { ws.user = user; ws.emit(); }
-  function signOut() { ws.user = null; ws.emit(); }
+  async function signOut() {
+    if (backend) await backend.request('session', 'DELETE');
+    ws.user = null;
+    ws.emit();
+  }
 
   // ---- workspace dialogs: create a card, upload results, details, studies ----
   const uploadRows = (batch = true) => `
@@ -749,15 +821,16 @@
       try {
         const { zips, reports } = selectedFiles();
         const submissions = [];
-        for await (const { zip: file, detected } of ORSubmission.inspectBatch(zips, reports)) {
+        for await (const { zip: file, metricsFile, detected } of ORSubmission.inspectBatch(zips, reports)) {
           if (!d.open) return;
           const { track, cls, degradationClass, modelHash, runId } = detected;
           display(detected);
           error.textContent = `Checking export ${submissions.length + 1} of ${zips.length}…`;
           const evaluation = await ORSubmission.verify(file, detected);
-          submissions.push({ file, track, cls, degradationClass, modelHash, runId, evaluation });
+          submissions.push({ file, metricsFile, track, cls, degradationClass, modelHash, runId, evaluation });
         }
         if (!d.open) return;
+        if (backend) error.textContent = 'Sending exports to storage and validating audio. Keep this page open…';
         await commit(submissions);
         d.close(value);
       } catch (failure) {
@@ -773,6 +846,17 @@
   const VERSIONS = VERSION_GROUPS.flat();
   const sameModelScope = (card, name, track) =>
     card.name.toLowerCase() === name.toLowerCase() && card.track === track;
+
+  async function uploadToBackend(submissions, card, name = '', version = '') {
+    const form = new FormData();
+    form.set('name', name);
+    form.set('version', version);
+    for (const { file, metricsFile } of submissions) {
+      form.append('zips', file);
+      form.append('reports', metricsFile);
+    }
+    return backend.update(await backend.request(card ? 'cards/' + card.id + '/results' : 'cards', 'POST', form));
+  }
 
   async function saveSubmissions(card, submissions) {
     const simple = isSimple(card.track);
@@ -834,6 +918,11 @@
       if (base && base.track !== track) {
         throw new Error('This export belongs to a different track. Create a separate model card for that track.');
       }
+      if (backend) {
+        const saved = await uploadToBackend(submissions, null, name, ver);
+        done?.(saved);
+        return;
+      }
       const card = { id: `${name}-${ver}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomUUID(),
         name, ver, track, cls: '', status: 'private' };
       await saveSubmissions(card, submissions);
@@ -849,6 +938,12 @@
       <div class="or-rows">${uploadRows(isSimple(c.track))}</div>${uploadFooter()}`,
       '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="upload">Upload results</button>');
     handleResultSubmission(d, 'upload', async submissions => {
+      if (backend) {
+        const card = await uploadToBackend(submissions, c);
+        done?.(card.preferredClass);
+        toast('Results validated and stored.');
+        return;
+      }
       await saveSubmissions(c, submissions);
       done?.(c.preferredClass);
       ws.emit();
@@ -869,15 +964,24 @@
       </div>
       <p class="or-note">Evaluation metrics come from the participant’s JSON.</p>`,
       '<button class="or-btn" value="cancel">Close</button><button class="or-btn primary" value="save">Save details</button>');
-    d.addEventListener('close', () => {
+    d.addEventListener('close', async () => {
       if (d.returnValue !== 'save') return;
+      if (backend) {
+        const values = Object.fromEntries(['code', 'weights', 'paper'].map(key => [key, $('#or-d-' + key, d).value.trim()]));
+        try {
+          backend.update(await backend.request('cards/' + c.id + '/details', 'PATCH', values));
+          toast('Details saved.');
+        } catch (error) { toast(error.message); }
+        return;
+      }
       for (const k of ['code', 'weights', 'paper']) c[k] = $('#or-d-' + k, d).value.trim();
       ws.emit(); toast('Details saved for this tab.');
     });
   }
-  const STUDY_GOAL = clips.length || 3;
-  const studyHref = s => 'versus.html?study=' + encodeURIComponent(s.id);
+  const STUDY_GOAL = demoBoot?.studyGoal || clips.length || 3;
+  const studyHref = s => (backend ? 'demo-study.html?study=' : 'versus.html?study=') + encodeURIComponent(s.id);
   function studyScore(s) {
+    if (backend) return s.score;
     const choices = Object.values(s.choices || {});
     if (choices.length < STUDY_GOAL) return null;
     const points = choices.reduce((total, choice) => total + (choice === 'win' ? 1 : choice === 'tie' ? 0.5 : 0), 0);
@@ -887,10 +991,11 @@
     openLink('Share listening study', 'Invite listeners to choose between anonymous A and B versions.',
       studyHref(s));
   }
-  function openStudy() {
+  function openStudy(scope) {
     const eligible = ws.cards.filter(modelHasAudio);
     if (!eligible.length) return toast('Upload results for a model version before creating a listening study.');
     const current = eligible.find(c => c.id === ws.card) || eligible[0];
+    if (backend) return openBackendStudy(eligible, current, scope);
     const d = dialog('or-study', 'Create a listening study', 'Invite listeners to choose between anonymous A and B versions.', `
       <div class="or-rows">
         <label for="or-s-name"><span>Study name</span><input type="text" id="or-s-name" value="${esc(current.name)} listening study" autocomplete="off"></label>
@@ -909,6 +1014,46 @@ ${setupRows()}
       ws.studies.unshift(study);
       ws.emit();
       openStudyShare(study);
+    });
+  }
+  function openBackendStudy(eligible, current, scope) {
+    const option = (value, label, selected = false) => `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
+    const d = dialog('or-study', 'Create a listening study', 'Invite listeners to compare two restorations of the same Test excerpt.', `
+      <div class="or-rows">
+        <label for="or-s-name"><span>Study name</span><input type="text" id="or-s-name" maxlength="100" required value="${esc(current.name)} listening study"></label>
+        <label for="or-s-card"><span>Model version</span><select id="or-s-card">${eligible.map(c => option(c.id, modelName(c), c === current)).join('')}</select></label>
+        <label for="or-s-class"><span>Test result</span><select id="or-s-class"></select></label>
+        <label for="or-s-rival"><span>Compare with</span><select id="or-s-rival"></select></label>
+      </div>
+      <p class="or-note">Listeners get ${STUDY_GOAL} blind comparisons. Ties count as half a point. The score stays in your workspace.</p>`,
+      '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="create">Create study</button>');
+    const version = $('#or-s-card', d), degradation = $('#or-s-class', d), rival = $('#or-s-rival', d);
+    const resultsFor = card => isSimple(card.track) ? classResults(card).map(r => r.cls) : [''];
+    const updateOpponents = () => {
+      const card = eligible.find(c => c.id === version.value);
+      rival.innerHTML = option('', 'OpenRestor demo baseline') + eligible
+        .filter(c => c !== card && (c.track === card.track || isSimple(c.track) && isSimple(card.track))
+          && resultsFor(c).includes(degradation.value))
+        .map(c => option(c.id, modelName(c))).join('');
+    };
+    const update = selected => {
+      const card = eligible.find(c => c.id === version.value);
+      degradation.innerHTML = resultsFor(card).map(cls => option(cls, cls || card.track, cls === selected)).join('');
+      updateOpponents();
+    };
+    update(scope || current.preferredClass);
+    version.onchange = () => update();
+    degradation.onchange = updateOpponents;
+    d.addEventListener('close', async () => {
+      if (d.returnValue !== 'create') return;
+      try {
+        const study = await backend.request('studies', 'POST', {
+          card: version.value, scope: degradation.value, opponent: rival.value, name: $('#or-s-name', d).value.trim(),
+        });
+        ws.studies.unshift(study);
+        ws.emit();
+        openStudyShare(study);
+      } catch (error) { toast(error.message); }
     });
   }
   // Published dataset links and simulated model-card downloads.
@@ -1018,6 +1163,12 @@ ${setupRows()}
   }
   function openCardFiles(scope) {
     const c = cardView(ws.current(), scope);
+    if (backend && c.downloads) {
+      return dialog('or-card-files', 'Download submitted files', 'The files uploaded for this result.',
+        '<div class="or-rows"><a class="or-btn" href="' + esc(c.downloads.zip) + '">Restored Test ZIP</a><a class="or-btn" href="'
+        + esc(c.downloads.json) + '">Evaluation metrics JSON</a></div>', '<button class="or-btn primary" value="cancel">Close</button>');
+    }
+    if (backend) return toast('Select an uploaded result to download its files.');
     openDownload(`Download ${esc(modelName(c))}`, 'Your own files and results for this model card.', [
       ['metrics', 'Metrics', c.evaluation ? 'Reported Evaluation metrics. JSON.' : c.metrics ? 'Illustrative metrics.' : 'Available once metrics are uploaded.', !!c.metrics],
       ['audio', 'Restored test set', c.files >= 100 ? 'One ZIP of the 100 files you uploaded.' : 'Not uploaded yet.', false],
@@ -1027,7 +1178,14 @@ ${setupRows()}
   }
   function openUnpublish() {
     const c = ws.current();
-    confirmBox(`Unpublish ${esc(modelName(c))}?`, 'It leaves the public leaderboard and goes back to private. Its votes are kept and you can publish it again.', 'Unpublish', () => {
+    confirmBox(`Unpublish ${esc(modelName(c))}?`, 'It leaves the public leaderboard and goes back to private. Its votes are kept and you can publish it again.', 'Unpublish', async () => {
+      if (backend) {
+        try {
+          backend.update(await backend.request('cards/' + c.id + '/publish', 'DELETE'));
+          toast('Model card unpublished.');
+        } catch (error) { toast(error.message); }
+        return;
+      }
       c.status = 'private'; c.date = 'Today'; useCard(); ws.emit(); toast(`${modelName(c)} is private again. Preview only.`);
     });
   }
@@ -1035,7 +1193,7 @@ ${setupRows()}
     const url = new URL(path, location.href).href;
     const d = dialog('or-linkbox', title, intro, `
       <div class="or-link"><input readonly value="${esc(url)}" aria-label="Preview link"><button type="button" class="or-btn" id="or-copy">Copy preview link</button></div>
-      <p class="or-note">This demo link opens in the current browser tab.</p>`,
+      <p class="or-note">${backend ? 'Recipients can open this link without a demo account.' : 'This demo link opens in the current browser tab.'}</p>`,
       `<a class="or-btn" href="${esc(path)}">Open preview</a><button class="or-btn primary" value="cancel">Done</button>`);
     $('#or-copy', d).onclick = async () => {
       const input = $('input', d);
@@ -1070,5 +1228,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, LIVE_RECONSTRUCTION, datasetFor, datasetSplits, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { backend, data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, LIVE_RECONSTRUCTION, datasetFor, datasetSplits, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();
