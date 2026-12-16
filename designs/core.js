@@ -956,12 +956,13 @@ ${setupRows()}
       { id: 'evaluation', label: 'Evaluation', count: 500, purpose: 'Use these clips for local evaluation without clean references. The metrics protocol is provisional.' },
     ].map(split => ({ ...split, url: LIVE_FILES + split.id + '.jsonl' })),
   };
-  const SPLIT_DEFINITIONS = [
+  const SYNTHETIC_SPLITS = [
     { id: 'train', label: 'Train', count: '19,279', purpose: 'Train your restoration model.' },
     { id: 'validation', label: 'Validation', count: '2,403', purpose: 'Tune settings and select your model.' },
     { id: 'test', label: 'Test', count: '100', purpose: 'Restore every clip and upload the outputs for listening comparisons.' },
     { id: 'evaluation', label: 'Evaluation', count: '2,389', purpose: 'Run your model on this separate split and compute benchmark metrics locally.' },
   ];
+  const datasetSplits = dataset => dataset.id === 'live' ? LIVE_RECONSTRUCTION.splits : SYNTHETIC_SPLITS;
 
   function datasetAccess(dataset) {
     const key = dataset.id === 'simple' ? 'simple' : 'multiple-blind';
@@ -969,7 +970,7 @@ ${setupRows()}
       guide: DATASET_CATALOG + '#' + key,
       guideLabel: 'See all archives',
       note: 'Train, Validation and Evaluation have paired references. Test provides the degraded inputs for listening submissions.',
-      splits: SPLIT_DEFINITIONS.map(split => ({
+      splits: datasetSplits(dataset).map(split => ({
         ...split,
         count: split.count + (dataset.id === 'simple' ? ' per class' : ''),
         url: DATASET_CATALOG + '#' + key + '-' + split.id,
@@ -1069,5 +1070,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, LIVE_RECONSTRUCTION, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, LIVE_RECONSTRUCTION, datasetFor, datasetSplits, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();

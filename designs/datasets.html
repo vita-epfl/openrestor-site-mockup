@@ -63,7 +63,7 @@
   <div class="dsets" id="sets"></div>
 </main>
 <footer id="foot"></footer>
-<script src="core.js?v=live-real-guide"></script>
+<script src="core.js?v=dataset-splits"></script>
 <script src="../audio/datasets/examples.js"></script>
 <script>
 'use strict';
@@ -75,7 +75,7 @@ const n2 = i => String(i + 1).padStart(2, '0');
 const SETS = [
   { id: 'simple',
     pairs: datasetAudioExamples.simple,
-    facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', '201 h of clean music'], ['Training pairs', 'Included'], ['Clip length', '30 s']],
+    facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', '201 h of clean music']],
     parts: [
       ['Clean audio', 'The original music excerpts from the Free Music Archive.'],
       ['Degraded audio', 'The same excerpts in 19 separate degradation classes. Each degraded version applies one degradation at a time.'],
@@ -84,7 +84,7 @@ const SETS = [
   },
   { id: 'multiple',
     pairs: datasetAudioExamples['multiple-blind'],
-    facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', '201 h of clean music'], ['Training pairs', 'Included'], ['Clip length', '30 s']],
+    facts: [['Audio', 'Free Music Archive (FMA)'], ['Size', '201 h of clean music']],
     parts: [
       ['Clean audio', 'The original music excerpts provide matching clean references.'],
       ['Degraded audio', 'Each degraded excerpt combines several degradations at once. The degraded audio forms a single set without degradation class labels.'],
@@ -92,7 +92,7 @@ const SETS = [
     tracks: [['Synthetic Multiple Blind', 'the model does not receive the degradation details']],
   },
   { id: 'live',
-    facts: [['Audio', 'Internet Archive, live recordings'], ['Size', '5 h of real recordings'], ['Training pairs', 'None'], ['Clip length', '30 s']],
+    facts: [['Audio', 'Internet Archive, live recordings'], ['Size', '5 h of real recordings']],
     parts: [
       ['Naturally degraded audio', 'A single set of live recordings with naturally occurring degradation. There are no paired clean references.'],
     ],
@@ -148,9 +148,11 @@ function liveReconstruction() {
 
 $('#sets').innerHTML = SETS.map((s, index) => {
   const d = OR.DATASETS.find(x => x.id === s.id);
+  const splitLabels = OR.datasetSplits(d).map(split => split.label);
+  const facts = [...s.facts, ['Splits', splitLabels.join(', ')], ['Clip length', '30 s']];
   return `<article class="dcard" data-tone="${d.tone}" aria-labelledby="ds-${s.id}">
     <header class="dc-head"><p class="kicker">Dataset ${n2(index)} · version 1.0</p><h2 id="ds-${s.id}">${esc(d.name)}</h2></header>
-    <dl class="dc-facts">${s.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <dl class="dc-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     <div class="dc-overview">
       <div>
         <p class="dc-sub">Audio contents</p>
