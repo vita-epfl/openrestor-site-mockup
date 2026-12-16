@@ -1,14 +1,15 @@
 'use strict';
 
 window.ORResults = (() => {
-  const { esc, dialog } = OR;
+  const { esc, dialog, isSimple } = OR;
   const { groups, unitLabel, format } = OREvaluation;
   const preference = { id: 'rating', label: 'Preference score', higher: true, digits: 0 };
   const columns = [preference, ...OREvaluation.columns];
   const scope = row => [row.track, row.cls || ''].join('\0');
-  const audioScope = row => JSON.stringify([scope(row), row.evaluation
-    ? [row.evaluation.release, row.evaluation.pack, row.evaluation.count, !!row.evaluation.pilot] : 'demo']);
-  const groupFor = (row, column) => column.id === 'rating' ? scope(row) : audioScope(row);
+  const audioScope = row => JSON.stringify([isSimple(row.track) ? 'Synthetic Simple' : row.track, row.cls || '', row.evaluation
+    ? [row.evaluation.release, row.evaluation.pack, row.evaluation.count] : 'demo']);
+  const groupFor = (row, column) => column.id === 'rating' ? scope(row)
+    : row.evaluation?.pilot ? row.key : audioScope(row);
   const valueFor = (row, id) => {
     if (id === 'rating') return row.rating;
     if (row.evaluation) return row.evaluation.values[id];
@@ -34,11 +35,27 @@ window.ORResults = (() => {
     return (valueFor(a, key) - valueFor(b, key)) * (descending ? -1 : 1);
   }
 
+  function resultGroups(rows, sort) {
+    const byProtocol = new Map();
+    for (const row of rows) {
+      const key = sort.key === 'rating' ? scope(row) : row.evaluation?.pilot ? 'pilot' : audioScope(row);
+      if (!byProtocol.has(key)) byProtocol.set(key, []);
+      byProtocol.get(key).push(row);
+    }
+    return [...byProtocol].map(([key, group]) => {
+      const { track, evaluation } = group[0];
+      const label = sort.key === 'rating' ? track : key === 'pilot' ? 'Pilot results' : evaluation
+        ? ['Evaluation', evaluation.release, evaluation.pack, evaluation.count && `${evaluation.count} clips`].filter(Boolean).join(' · ')
+        : 'Demo results';
+      return { label, rows: key === 'pilot' ? group : group.sort((a, b) => compare(a, b, sort)) };
+    });
+  }
+
   function render(rows, { caption, sort, selected, emptyMessage = 'No model versions match.' } = {}) {
     const chosen = columns.filter(column => selected.has(column.id));
     const ranked = chosen.filter(column => column.group);
     const best = new Map(chosen.map(column => [column.id, bestValues(rows, column)]));
-    const display = [...rows].sort((a, b) => compare(a, b, sort));
+    const display = resultGroups(rows, sort);
     const heading = (column, span = '') => {
       const active = sort.key === column.id;
       return `<th scope="col" class="results-number"${span}${active ? ` aria-sort="${sort.descending ? 'descending' : 'ascending'}"` : ''}>
@@ -63,11 +80,13 @@ window.ORResults = (() => {
             ${chosen.includes(preference) ? heading(preference, height) : ''}${grouped}</tr>
           ${ranked.length ? `<tr>${ranked.map(column => heading(column)).join('')}</tr>` : ''}
         </thead>
-        <tbody>${display.length ? display.map(row => `<tr>
+        ${display.length ? display.map(group => `<tbody>
+          ${display.length > 1 ? `<tr><th scope="rowgroup" colspan="${chosen.length + 2}">${esc(group.label)}</th></tr>` : ''}
+          ${group.rows.map(row => `<tr>
           <th scope="row"><a href="${esc(row.href)}">${esc(OR.modelName(row))}</a>${row.team ? `<small>${esc(row.team)}</small>` : ''}</th>
           <td>${esc(row.track)}${row.cls ? `<small>${esc(row.cls)}</small>` : ''}</td>
           ${chosen.map(column => cell(row, column)).join('')}
-        </tr>`).join('') : `<tr><td colspan="${chosen.length + 2}">${esc(emptyMessage)}</td></tr>`}</tbody>
+        </tr>`).join('')}</tbody>`).join('') : `<tbody><tr><td colspan="${chosen.length + 2}">${esc(emptyMessage)}</td></tr></tbody>`}
       </table>
     </div>`;
   }

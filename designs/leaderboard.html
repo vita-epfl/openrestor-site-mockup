@@ -15,6 +15,7 @@
 .leaderboard-page .comparison-controls{max-width:820px}
 .public-comparison{grid-column:1/-1}
 .public-comparison .comparison-choices{margin-top:8px}
+.benchmark-picker{justify-self:start;flex-wrap:wrap}
 .selection-note{margin:-12px 0 0;max-width:84ch}
 .selection-note strong{color:var(--ink)}
 #results .results-table{border-collapse:separate;border-spacing:0}
@@ -30,6 +31,7 @@
   border-right:1px solid var(--line);overflow-wrap:anywhere
 }
 #results .results-table tbody th[scope="row"]{background:var(--card)}
+#results .results-table th[scope="rowgroup"]{background:var(--paper);color:var(--muted);font-size:12px;font-weight:650}
 @media (max-width:560px){
   #results .results-table :is(thead tr:first-child th:first-child,tbody th[scope="row"]){
     min-width:7.75rem;width:7.75rem;max-width:7.75rem
@@ -43,9 +45,10 @@
   <div class="page-head">
     <div><p class="kicker">Public</p><h1>Leaderboard</h1><p>Compare published model versions and choose which metrics to display.</p></div>
   </div>
+  <div class="seg benchmark-picker" id="benchmark" role="group" aria-label="Benchmark"></div>
   <div class="filters">
     <input type="search" id="q" placeholder="Search models or teams" aria-label="Search models or teams">
-    <select id="track" aria-label="Track"></select>
+    <label id="track-filter">Track <select id="track" aria-label="Track"></select></label>
     <label id="degradation-filter" hidden>Degradation <select id="degradation"></select></label>
     <label><input type="checkbox" id="latest"> <span id="latest-label">Latest version only</span></label>
   </div>
@@ -76,10 +79,10 @@
 <script src="data.js"></script>
 <script src="core.js?v=private-leaderboard"></script>
 <script src="evaluation-metrics.js?v=complete-demo"></script>
-<script src="results-table.js?v=private-leaderboard"></script>
+<script src="results-table.js?v=benchmark-scopes"></script>
 <script>
 'use strict';
-const { ws, TRACKS, CLASSES, CLASS_IDS, OVERALL, isSimple, modelHref, modelName, esc, $, $$ } = OR;
+const { ws, DATASETS, TRACKS, CLASSES, CLASS_IDS, OVERALL, modelHref, modelName, esc, $, $$ } = OR;
 const { columns, render: renderResults } = ORResults;
 const { defaults, maxColumns, groups, unitLabel } = OREvaluation;
 const results = $('#results');
@@ -95,18 +98,28 @@ if (publicSelectionKey) {
   } catch { /* Keep the selection in memory when storage is unavailable. */ }
 }
 let publicCandidates = [];
+const requestedTrack = query.get('track');
+const initialDataset = DATASETS.find(dataset => dataset.id === query.get('dataset'))
+  || DATASETS.find(dataset => dataset.tracks.includes(requestedTrack)) || DATASETS[0];
 const S = {
-  q: '', track: TRACKS.includes(query.get('track')) ? query.get('track') : '',
+  q: '', dataset: initialDataset,
+  track: initialDataset.id === 'simple' && initialDataset.tracks.includes(requestedTrack) ? requestedTrack : '',
   degradation: CLASSES.includes(query.get('degradation')) ? query.get('degradation') : OVERALL,
   latest: false, models: new Set(), metrics: new Set(defaults),
   sort: { key: 'rating', descending: true },
 };
-$('#track').innerHTML = '<option value="">All tracks</option>' + TRACKS.map(t => `<option>${esc(t)}</option>`).join('');
+$('#benchmark').innerHTML = DATASETS.map(({ id, name }) =>
+  `<button type="button" data-benchmark="${esc(id)}" aria-pressed="false">${esc(name)}</button>`).join('');
+$('#track').innerHTML = `<option value="">SSI and SSB</option><option value="${TRACKS[0]}">SSI</option><option value="${TRACKS[1]}">SSB</option>`;
 $('#track').value = S.track;
 $('#degradation').innerHTML = [OVERALL, ...CLASSES].map(cls => `<option>${esc(cls)}</option>`).join('');
 $('#degradation').value = S.degradation;
-const scope = () => isSimple(S.track) ? S.degradation : '';
+const simple = () => S.dataset.id === 'simple';
+const scope = () => simple() ? S.degradation : '';
+const inScope = ({ track }) => S.dataset.tracks.includes(track) && (!simple() || !S.track || track === S.track);
+const preferenceAvailable = () => !simple() || (!!S.track && scope() !== OVERALL);
 const trackDescriptions = {
+  '': 'SSI and SSB use the same degraded excerpts. SSI receives the degradation class at inference. SSB has to infer it from the audio.',
   [TRACKS[0]]: 'Each excerpt has one synthetic degradation. The model receives the class at inference.',
   [TRACKS[1]]: 'Each excerpt has one synthetic degradation. The model has to infer it from the audio.',
   [TRACKS[2]]: 'Each excerpt combines multiple synthetic degradations. The model has to infer their effects from the audio.',
@@ -136,13 +149,15 @@ const classDescriptions = {
 
 function updateSelectionNote() {
   const selected = scope();
-  const name = S.track || 'All tracks';
-  let description = trackDescriptions[S.track] || 'Select a track to compare results under the same evaluation protocol.';
+  const track = simple() ? S.track : S.dataset.tracks[0];
+  const name = track || S.dataset.name;
+  let description = trackDescriptions[track];
   if (selected === OVERALL) {
     description += ' Overall weights all 19 classes equally and requires complete results from the same dataset release and metric pack.';
   } else if (selected) {
     description += ` This view compares clips with ${classDescriptions[CLASS_IDS[CLASSES.indexOf(selected)]]}.`;
   }
+  if (!preferenceAvailable()) description += ' Select one track and one degradation to see its A/B preference scores.';
   $('#selection-name').textContent = selected ? `${name} · ${selected}.` : `${name}.`;
   $('#selection-description').textContent = description;
 }
@@ -151,7 +166,7 @@ const hasMetrics = row => !!row.evaluation || row.demo;
 function privateResults() {
   if (!ws.user) return [];
   const selected = scope();
-  const cards = ws.cards.filter(card => !S.track || card.track === S.track);
+  const cards = ws.cards.filter(inScope);
   const rows = cards.map(card => {
     const result = OR.workspaceResult(card, selected);
     const status = card.status === 'published' ? 'Published' : 'Private';
@@ -164,7 +179,7 @@ function privateResults() {
     && other.name.toLowerCase() === row.name.toLowerCase()
     && other.ver.localeCompare(row.ver, 'en', { numeric: true }) > 0) }));
 }
-const publicResults = () => OR.standings(scope()).filter(row => !S.track || row.track === S.track);
+const publicResults = () => OR.standings(scope()).filter(inScope);
 const modelsInScope = () => privateView ? privateResults() : publicResults();
 const publicLink = row => ({ ...row, href: modelHref(row.key, row.cls) });
 
@@ -173,7 +188,7 @@ function updatePublicOptions() {
   publicCandidates = publicResults().filter(row => !owned.has(row.key));
   const available = new Set(publicCandidates.map(row => row.key));
   const outsideScope = publicSelection.size ? OR.standings().filter(row =>
-    publicSelection.has(row.key) && !owned.has(row.key) && !available.has(row.key),
+    S.dataset.tracks.includes(row.track) && publicSelection.has(row.key) && !owned.has(row.key) && !available.has(row.key),
   ) : [];
   const option = (row, detail) => `<label><input type="checkbox" value="${esc(row.key)}"${publicSelection.has(row.key) ? ' checked' : ''}>
     <span>${esc(modelName(row))} <small>${esc(detail)}</small></span>
@@ -185,9 +200,9 @@ function updatePublicOptions() {
 }
 
 function choosePrivateDegradation() {
-  if (!privateView || !isSimple(S.track)) return;
+  if (!privateView || !simple()) return;
   const counts = new Map();
-  for (const card of ws.cards.filter(c => c.track === S.track)) {
+  for (const card of ws.cards.filter(inScope)) {
     for (const { cls } of OR.classResults(card).filter(result => result.metrics)) {
       counts.set(cls, (counts.get(cls) || 0) + 1);
     }
@@ -196,7 +211,7 @@ function choosePrivateDegradation() {
   $('#degradation').value = S.degradation;
 }
 
-const metricOption = column => `<label><input type="checkbox" value="${column.id}"> ${esc(unitLabel(column))}</label>`;
+const metricOption = column => `<label${column.id === 'rating' ? ' id="preference-option"' : ''}><input type="checkbox" value="${column.id}"> ${esc(unitLabel(column))}</label>`;
 $('#metric-options').innerHTML = metricOption(columns[0]) + Object.entries(groups).map(([key, label]) =>
   `<fieldset><legend>${label}</legend><div class="comparison-choices">${columns.filter(column => column.group === key).map(metricOption).join('')}</div></fieldset>`,
 ).join('');
@@ -210,9 +225,11 @@ function render() {
   ).map(row => privateView ? row : publicLink(row));
   const comparisons = publicCandidates.filter(row => publicSelection.has(row.key));
   rows.push(...comparisons.map(row => publicLink({ ...row, team: 'Public · ' + row.team })));
-  $('#degradation-filter').hidden = !isSimple(S.track);
-  if (!S.metrics.has(S.sort.key)) {
-    const column = columns.find(column => S.metrics.has(column.id));
+  const visibleMetrics = new Set(S.metrics);
+  if (!preferenceAvailable()) visibleMetrics.delete('rating');
+  if (!visibleMetrics.size) visibleMetrics.add('si_sdr_db');
+  if (!visibleMetrics.has(S.sort.key)) {
+    const column = columns.find(column => visibleMetrics.has(column.id));
     S.sort = { key: column.id, descending: column.higher };
   }
   const scrollLeft = $('.results-scroll', results)?.scrollLeft ?? 0;
@@ -222,16 +239,16 @@ function render() {
   results.innerHTML = renderResults(rows, {
     caption: comparisons.length ? 'My results and selected public models'
       : privateView ? 'My model results' : 'Published model results',
-    sort: S.sort, selected: S.metrics, emptyMessage,
+    sort: S.sort, selected: visibleMetrics, emptyMessage,
   });
   $('.results-scroll', results).scrollLeft = scrollLeft;
   $('#model-count').textContent = S.models.size ? `· ${S.models.size} selected` : '· All';
-  $('#public-count').textContent = publicSelection.size ? `· ${comparisons.length} shown` : '';
-  $('#metric-count').textContent = `· ${S.metrics.size} / ${maxColumns}`;
+  $('#public-count').textContent = comparisons.length ? `· ${comparisons.length} shown` : '';
+  $('#metric-count').textContent = `· ${visibleMetrics.size} / ${maxColumns}`;
   $$('#model-options input').forEach(input => { input.checked = S.models.has(input.value); });
   $$('#metric-options input').forEach(input => {
-    input.checked = S.metrics.has(input.value);
-    input.disabled = input.checked ? S.metrics.size === 1 : S.metrics.size >= maxColumns;
+    input.checked = visibleMetrics.has(input.value);
+    input.disabled = input.checked ? visibleMetrics.size === 1 : visibleMetrics.size >= maxColumns;
   });
   $('#clear-models').disabled = !S.models.size;
 }
@@ -260,18 +277,42 @@ $('#public-options').addEventListener('change', e => {
   try { sessionStorage.setItem(publicSelectionKey, JSON.stringify([...publicSelection])); }
   catch { /* The selection still applies on this page. */ }
 });
-$('#metric-options').addEventListener('change', e => changeSelection(e, S.metrics));
+$('#metric-options').addEventListener('change', e => {
+  if (e.target.checked && !preferenceAvailable() && S.metrics.size >= maxColumns) S.metrics.delete('rating');
+  changeSelection(e, S.metrics);
+});
 $('#clear-models').addEventListener('click', () => { S.models.clear(); render(); });
 $('#reset-metrics').addEventListener('click', () => { S.metrics = new Set(defaults); render(); });
 $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
 function changeScope() {
-  const key = scope() === OVERALL ? 'si_sdr_db' : 'rating';
-  if (S.metrics.has(key)) S.sort = { key, descending: true };
+  const key = preferenceAvailable() ? 'rating' : 'si_sdr_db';
+  S.sort = { key, descending: true };
+  $$('#benchmark button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.benchmark === S.dataset.id));
+  });
+  $('#track-filter').hidden = !simple();
+  $('#degradation-filter').hidden = !simple();
+  $('#preference-option').hidden = !preferenceAvailable();
   updateSelectionNote();
   updateModels();
 }
-$('#track').addEventListener('change', e => { S.track = e.target.value; choosePrivateDegradation(); changeScope(); });
-$('#degradation').addEventListener('change', e => { S.degradation = e.target.value; changeScope(); });
+function selectScope() {
+  query.set('dataset', S.dataset.id);
+  if (simple() && S.track) query.set('track', S.track);
+  else query.delete('track');
+  if (simple()) query.set('degradation', S.degradation);
+  else query.delete('degradation');
+  history.replaceState(null, '', '?' + query);
+  changeScope();
+}
+$('#benchmark').addEventListener('click', e => {
+  const button = e.target.closest('[data-benchmark]');
+  if (!button || button.dataset.benchmark === S.dataset.id) return;
+  S.dataset = DATASETS.find(dataset => dataset.id === button.dataset.benchmark);
+  selectScope();
+});
+$('#track').addEventListener('change', e => { S.track = e.target.value; selectScope(); });
+$('#degradation').addEventListener('change', e => { S.degradation = e.target.value; selectScope(); });
 $('#latest').addEventListener('change', e => { S.latest = e.target.checked; render(); });
 results.addEventListener('click', e => {
   const button = e.target.closest('[data-sort]');

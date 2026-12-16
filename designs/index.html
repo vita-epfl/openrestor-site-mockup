@@ -83,7 +83,7 @@
 
   <div class="cols">
     <section class="sec" aria-labelledby="s1">
-      <header class="sec-head"><span class="sec-n">01</span><h2 id="s1">Current standings</h2><a class="link end" href="leaderboard.html">Full leaderboard →</a></header>
+      <header class="sec-head"><span class="sec-n">01</span><h2 id="s1">Current standings</h2><a class="link end" href="leaderboard.html?track=Synthetic%20Simple%20Blind&amp;degradation=Noise">Full leaderboard →</a><p>Synthetic Simple Blind · Noise</p></header>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th class="rk" scope="col">#</th><th scope="col">Model</th>
@@ -131,9 +131,9 @@ $('#glance').innerHTML = [
   cell('Blind votes', votes.toLocaleString('en'), 'pairwise comparisons'),
 ].join('');
 
-// 01: the top of the leaderboard, latest versions only.
+// 01: preference scores for one track and degradation, latest versions only.
 let rank = 0;
-$('#board').innerHTML = board.filter(e => e.latest).slice(0, 5).map(e => `<tr data-tone="${e.tone}">
+$('#board').innerHTML = OR.standings('Noise').filter(e => e.track === TRACKS[1] && e.latest).slice(0, 5).map(e => `<tr data-tone="${e.tone}">
   <td class="rk">${e.rating == null ? '–' : ++rank}</td>
   <td><div class="nm"><i aria-hidden="true"></i><div><a class="nm-link" href="${OR.modelHref(e.key, e.cls)}"><strong>${esc(OR.modelName(e))}</strong></a><span>${esc(e.team)}</span></div></div></td>
   <td class="r">${e.rating == null ? '<span class="dim">Pending</span>' : `<span class="big">${e.rating.toFixed(0)}</span>`}</td>
