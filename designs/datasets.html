@@ -42,8 +42,15 @@
 .dc-transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
 .dc-transport input{width:100%;min-width:0;accent-color:var(--strong)}
 .dc-transport output{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.dc-reconstruction{display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line);scroll-margin-top:84px}
+.dc-reconstruction :is(h3,h4,p){margin:0}
+.dc-reconstruction p{max-width:76ch;color:var(--muted)}
+.dc-reconstruction-splits{display:grid;gap:14px}
+.dc-reconstruction-split{display:grid;gap:7px;align-content:start;min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px}
+.dc-reconstruction .code{white-space:pre-wrap;overflow-wrap:anywhere}
 @container (max-width:600px){.dc-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.dcard{padding:18px}}
 @container (min-width:1280px){.dc-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}}
+@container (min-width:760px){.dc-reconstruction-splits{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -56,7 +63,7 @@
   <div class="dsets" id="sets"></div>
 </main>
 <footer id="foot"></footer>
-<script src="core.js"></script>
+<script src="core.js?v=live-real-guide"></script>
 <script src="../audio/datasets/examples.js"></script>
 <script>
 'use strict';
@@ -116,6 +123,29 @@ function datasetExamples(set) {
   return `<details class="dc-examples"><summary>Listen to examples</summary>${content}</details>`;
 }
 
+function liveReconstruction() {
+  const { script, credits, splits } = OR.LIVE_RECONSTRUCTION;
+  const scriptName = script.split('/').pop();
+  return `<section class="dc-reconstruction" id="live-real-reconstruction" aria-labelledby="live-real-reconstruction-title">
+    <h3 id="live-real-reconstruction-title">Reconstruct Live Real</h3>
+    <p>Install Python 3 and FFmpeg. Download the script and the manifest for your split into the same folder, then open a terminal in that folder and run the corresponding command.</p>
+    <div class="dc-acts">
+      <a class="btn" href="${script}" download>Download reconstruction script</a>
+      <a class="btn" href="${credits}" download>Download credits and licenses</a>
+    </div>
+    <div class="dc-reconstruction-splits">${splits.map(split => {
+      const manifestName = split.url.split('/').pop();
+      return `<section class="dc-reconstruction-split">
+        <h4>${split.label} · ${split.count} clips</h4>
+        <p>${split.purpose}</p>
+        <a class="link" href="${split.url}" download>Download ${split.label} manifest</a>
+        <pre class="code"><code>python ${scriptName} --manifest ${manifestName} --output ./live-real-${split.id}</code></pre>
+      </section>`;
+    }).join('')}</div>
+    <p>The script downloads the source recordings from Internet Archive, verifies their SHA-1 checksums and writes 30-second, 44.1 kHz stereo WAV files in the <code>clips/</code> subfolder of each output directory. Check <code>reconstruction_results.jsonl</code> for any failed clips.</p>
+  </section>`;
+}
+
 $('#sets').innerHTML = SETS.map((s, index) => {
   const d = OR.DATASETS.find(x => x.id === s.id);
   return `<article class="dcard" data-tone="${d.tone}" aria-labelledby="ds-${s.id}">
@@ -130,8 +160,8 @@ $('#sets').innerHTML = SETS.map((s, index) => {
     </div>
     ${s.id === 'simple' ? `<div class="dc-deg"><p class="dc-sub">Degradation classes</p><ul>${CLASSES.map((c, i) => `<li><b>${n2(i)}</b>${esc(c)}</li>`).join('')}</ul></div>` : ''}
     ${datasetExamples(s)}
-    ${OR.datasetDownloadButtons(d)}
-    <div class="dc-acts"><button type="button" class="btn" data-get="${s.id}">${d.bundle ? 'Browse splits' : 'Download manifests and script'}<span class="vh"> · ${esc(d.name)}</span></button></div>
+    ${s.id === 'live' ? liveReconstruction() : `${OR.datasetDownloadButtons(d)}
+    <div class="dc-acts"><button type="button" class="btn" data-get="${s.id}">Browse splits<span class="vh"> · ${esc(d.name)}</span></button></div>`}
   </article>`;
 }).join('');
 

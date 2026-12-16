@@ -947,7 +947,15 @@ ${setupRows()}
   const DOWNLOADS = '../downloads/';
   const DATASET_CATALOG = DOWNLOADS + 'archives.html';
   const LIVE_FILES = DOWNLOADS + 'live-real/';
-  const LIVE_GUIDE = 'https://datasets.epfl.ch/openrestor/releases/live-real/reconstruction-2026-12-14-v2/index.html';
+  const LIVE_RECONSTRUCTION = {
+    guide: 'datasets.html#live-real-reconstruction',
+    script: LIVE_FILES + 'download_ia_30s.py',
+    credits: LIVE_FILES + 'licenses.csv',
+    splits: [
+      { id: 'test', label: 'Test', count: 100, purpose: 'Restore these clips for listening comparisons.' },
+      { id: 'evaluation', label: 'Evaluation', count: 500, purpose: 'Use these clips for local evaluation without clean references. The metrics protocol is provisional.' },
+    ].map(split => ({ ...split, url: LIVE_FILES + split.id + '.jsonl' })),
+  };
   const SPLIT_DEFINITIONS = [
     { id: 'train', label: 'Train', count: '19,279', purpose: 'Train your restoration model.' },
     { id: 'validation', label: 'Validation', count: '2,403', purpose: 'Tune settings and select your model.' },
@@ -956,23 +964,6 @@ ${setupRows()}
   ];
 
   function datasetAccess(dataset) {
-    if (dataset.id === 'live') {
-      const splits = [
-        SPLIT_DEFINITIONS[2],
-        { id: 'evaluation', label: 'Evaluation', count: '500', purpose: 'Use this separate split for local evaluation without a paired clean reference. The metrics protocol is still being validated.' },
-      ];
-      return {
-        guide: LIVE_GUIDE,
-        guideLabel: 'Reconstruction instructions',
-        note: 'Use the manifests and reconstruction script to build the clips locally from Internet Archive.',
-        splits: splits.map(split => ({
-          ...split,
-          url: LIVE_FILES + split.id + '.jsonl',
-          download: true,
-          action: 'Download ' + split.label.toLowerCase() + ' manifest',
-        })),
-      };
-    }
     const key = dataset.id === 'simple' ? 'simple' : 'multiple-blind';
     return {
       guide: DATASET_CATALOG + '#' + key,
@@ -1006,7 +997,7 @@ ${setupRows()}
         <b>${split.label} · ${split.count}</b>
         <small>${split.purpose}</small>
         <div class="dataset-split-actions">
-          <a href="${split.url}"${split.download ? ' download' : ''}>${split.action}</a>
+          <a href="${split.url}">${split.action}</a>
           ${split.cleanUrl ? `<a href="${split.cleanUrl}">Clean references</a>` : ''}
         </div>
       </div>`).join('')}</div>`;
@@ -1014,14 +1005,14 @@ ${setupRows()}
 
   function openDataset(id) {
     const dataset = DATASETS.find(item => item.id === id) || DATASETS[0];
+    if (dataset.id === 'live') {
+      location.href = LIVE_RECONSTRUCTION.guide;
+      return;
+    }
     const access = datasetAccess(dataset);
-    const liveFiles = dataset.id === 'live'
-      ? `<a href="${LIVE_FILES}download_ia_30s.py" download>Download reconstruction script</a>
-         <a href="${LIVE_FILES}licenses.csv" download>Download credits and licenses</a>`
-      : '';
     dialog('or-download', esc(dataset.name), access.note,
       `${datasetDownloadButtons(dataset)}${datasetSplitRows(access)}
-       <div class="or-note dataset-download-actions"><a href="${access.guide}">${access.guideLabel}</a>${liveFiles}</div>`,
+       <div class="or-note dataset-download-actions"><a href="${access.guide}">${access.guideLabel}</a></div>`,
       '<button class="or-btn" value="cancel">Close</button>');
   }
   function openCardFiles(scope) {
@@ -1078,5 +1069,5 @@ ${setupRows()}
   addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); });
 
 
-  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
+  window.OR = { data: D, clips, systems, sys, src, FIXED, METRICS, metric, mean, ranks, showMetric, Deck, PLAYBACK_ICONS, sourcesFor, Arena, ws, standings, workspaceResult, modelHref, modelName, isSimple, OVERALL, cardView, classResults, modelReady, modelHasAudio, resultPicker, STAGES, LISTEN_SECONDS, fit, pool, drawWave, drawRadial, lut, specImage, diffImage, melToHz, hzToFrac, toast, openResultShare, openPublish, openSetup, setupQuery, TRACKS, CLASSES, CLASS_IDS, top, sub, mark, requireUser, signIn, signOut, useCard, dialog, openCreate, openUpload, openCard, openStudy, openStudyShare, studyHref, studyScore, STUDY_GOAL, confirmBox, DATASETS, LIVE_RECONSTRUCTION, datasetFor, datasetDownloadButtons, openDataset, openDatasets, openCardFiles, openDownload, openUnpublish, UPDATED, keys, clamp, esc, fmt, $, $$ };
 })();
