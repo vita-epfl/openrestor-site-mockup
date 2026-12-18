@@ -242,7 +242,7 @@ function glance() {
 }
 const ADD = `<li><button type="button" class="vr-add" data-do="create"><i aria-hidden="true">＋</i><span><b>New model card</b>One card per model version. It starts private.</span></button></li>`;
 const EMPTY = `<li class="vr-empty"><p><b>No model versions yet</b>Run your model on a test set on your own machine, then create a card and upload its results. It stays private until you share or publish it.</p>
-  <div><a class="btn" href="datasets.html" data-or-get>${ico('↓')} Download data</a>${btn('create', `${ico('＋')} New model card`, null, true)}</div></li>`;
+  <div>${btn('create', `${ico('＋')} New model card`, null, true)}</div></li>`;
 function render() {
   if (ws.user) $('#hi').textContent = `Hello, ${ws.user.name.split(/\s+/)[0]}`;
   $('#glance').innerHTML = glance();

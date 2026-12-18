@@ -323,7 +323,7 @@ results.addEventListener('click', e => {
   $(`[data-sort="${key}"]`).focus({ preventScroll: true });
 });
 if (canView) {
-  OR.top(privateView ? 'workspace-leaderboard' : 'leaderboard', { downloadData: !privateView });
+  OR.top(privateView ? 'workspace-leaderboard' : 'leaderboard');
   if (privateView) {
     document.title = 'OpenRestor · My leaderboard';
     $('.page-head .kicker').textContent = 'Your workspace · private';

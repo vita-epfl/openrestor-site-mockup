@@ -693,7 +693,6 @@
     ]],
     ['Account & tools', '', [['tools.html', 'API & tools', 'tools', IC.tools], ['account.html', 'Account', 'account', IC.user]]],
   ];
-  const DOWN = '<svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0-3.2-3.2M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
   const MARK = '<i><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 16h3l2-7 4 14 4-19 4 24 3-16 2 4h2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
   // Marks the current place in the sidebar and names it in the breadcrumb.
@@ -710,7 +709,7 @@
     b.classList.toggle('side-open', open); $('#menu')?.setAttribute('aria-expanded', String(open));
   };
   const isHome = () => { const f = location.pathname.split('/').pop(); return f === '' || f === 'index.html'; };
-  function top(current, { downloadData = true, showAccount = true } = {}) {
+  function top(current, { showAccount = true } = {}) {
     const key = current === 'workspace' ? 'cards' : current || (isHome() ? 'home' : '');
     let side = $('#side');
     if (!side) {
@@ -729,7 +728,7 @@
     el.innerHTML = `<button type="button" class="menu" id="menu" aria-controls="side" aria-expanded="false" aria-label="Menu">${IC.menu}</button>
       <a class="brand mini" href="index.html" aria-label="OpenRestor home">${MARK}</a>
       <p class="crumb" id="crumb"></p>
-      <div class="top-end"><div class="top-right" id="topRight"></div><div class="top-acts">${downloadData ? `<a class="btn get-data" href="datasets.html" data-or-get aria-label="Download data">${DOWN}<span>Download data</span></a>` : ''}${!showAccount ? '' : ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div></div>`;
+      <div class="top-end"><div class="top-right" id="topRight"></div><div class="top-acts">${!showAccount ? '' : ws.user ? `<a class="avatar" href="account.html" title="Account: ${esc(ws.user.name)}" aria-label="Account: ${esc(ws.user.name)}">${esc(initials(ws.user.name))}</a>` : '<a class="btn solid" href="signin.html">Sign in</a>'}</div></div>`;
     $('#menu').onclick = () => setMenu(!document.body.classList.contains('side-open'));
     mark(key);
     foot();
