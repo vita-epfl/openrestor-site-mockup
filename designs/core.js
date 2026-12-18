@@ -366,6 +366,7 @@
       ...card, cls: selected.cls, files: selected.files, metrics: selected.metrics, evaluation: selected.evaluation,
       hasLocalAudio: selected.hasLocalAudio, audioKey: selected.audioKey, audioRevision: selected.audioRevision,
       remoteAudio: selected.remoteAudio, listeningDataset: selected.listeningDataset, downloads: selected.downloads,
+      testIds: selected.testIds,
     } : { ...card, cls: '', files: 0, metrics: false, evaluation: null, hasLocalAudio: false };
   }
 
@@ -1027,17 +1028,43 @@ ${setupRows()}
         <label for="or-s-card"><span>Model version</span><select id="or-s-card">${eligible.map(c => option(c.id, modelName(c), c === current)).join('')}</select></label>
         <label for="or-s-class"><span>Test result</span><select id="or-s-class"></select></label>
         <label for="or-s-rival"><span>Compare with</span><select id="or-s-rival"></select></label>
+        <label for="or-s-count"><span>Comparisons per listener<small id="or-s-available"></small></span>
+          <select id="or-s-count"></select></label>
+        <label for="or-s-custom" id="or-s-custom-row" hidden><span>Custom count</span>
+          <input id="or-s-custom" type="number" min="1" step="1" value="10"></label>
       </div>
-      <p class="or-note">Listeners get ${STUDY_GOAL} blind comparisons. Ties count as half a point. The score stays in your workspace.</p>`,
+      <p class="or-note">Each excerpt appears once per listener, in random order. Listeners can return to this link in the same browser to continue. Ties count as half a point.</p>`,
       '<button class="or-btn" value="cancel" formnovalidate>Cancel</button><button class="or-btn primary" value="create">Create study</button>');
     const version = $('#or-s-card', d), degradation = $('#or-s-class', d), rival = $('#or-s-rival', d);
+    const count = $('#or-s-count', d), custom = $('#or-s-custom', d);
     const resultsFor = card => isSimple(card.track) ? classResults(card).map(r => r.cls) : [''];
+    const updateCount = () => {
+      const card = eligible.find(c => c.id === version.value);
+      const view = cardView(card, degradation.value);
+      const ids = new Set(view.testIds || []);
+      const other = eligible.find(c => c.id === rival.value);
+      const candidates = other ? cardView(other, degradation.value).testIds || []
+        : (window.OR_TEST_LISTENING?.sets[view.listeningDataset] || []).map(entry => entry.id);
+      const maximum = candidates.filter(id => ids.has(id)).length;
+      const previous = count.value;
+      const presets = [...new Set([10, 25, 50, 100, maximum].filter(n => n > 0 && n <= maximum))].sort((a, b) => a - b);
+      count.innerHTML = presets.map(n => option(String(n), String(n))).join('') + option('custom', 'Custom');
+      count.value = presets.includes(Number(previous)) || previous === 'custom' ? previous : String(Math.min(10, maximum));
+      custom.max = maximum;
+      custom.value = Math.max(1, Math.min(Number(custom.value) || 10, maximum));
+      $('#or-s-available', d).textContent = `Up to ${maximum} matching Test excerpts available.`;
+      $('#or-s-custom-row', d).hidden = count.value !== 'custom';
+      custom.required = count.value === 'custom';
+      custom.disabled = count.value !== 'custom';
+      $('[value="create"]', d).disabled = maximum === 0;
+    };
     const updateOpponents = () => {
       const card = eligible.find(c => c.id === version.value);
       rival.innerHTML = option('', 'OpenRestor demo baseline') + eligible
         .filter(c => c !== card && (c.track === card.track || isSimple(c.track) && isSimple(card.track))
           && resultsFor(c).includes(degradation.value))
         .map(c => option(c.id, modelName(c))).join('');
+      updateCount();
     };
     const update = selected => {
       const card = eligible.find(c => c.id === version.value);
@@ -1047,16 +1074,27 @@ ${setupRows()}
     update(scope || current.preferredClass);
     version.onchange = () => update();
     degradation.onchange = updateOpponents;
-    d.addEventListener('close', async () => {
-      if (d.returnValue !== 'create') return;
+    rival.onchange = updateCount;
+    count.onchange = () => {
+      $('#or-s-custom-row', d).hidden = count.value !== 'custom';
+      custom.required = count.value === 'custom';
+      custom.disabled = count.value !== 'custom';
+    };
+    d.querySelector('form').addEventListener('submit', async event => {
+      if (event.submitter?.value !== 'create') return;
+      event.preventDefault();
+      event.submitter.disabled = true;
       try {
         const study = await backend.request('studies', 'POST', {
           card: version.value, scope: degradation.value, opponent: rival.value, name: $('#or-s-name', d).value.trim(),
+          comparisons: Number(count.value === 'custom' ? custom.value : count.value),
         });
         ws.studies.unshift(study);
         ws.emit();
+        d.close('create');
         openStudyShare(study);
       } catch (error) { toast(error.message); }
+      finally { event.submitter.disabled = false; }
     });
   }
   // Published dataset links and simulated model-card downloads.

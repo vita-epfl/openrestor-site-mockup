@@ -24,6 +24,7 @@
   function sync() {
     const heardBoth = ['a', 'b'].every(side => (deck.heard[side] || 0) >= LISTEN_SECONDS);
     buttons.forEach(button => {
+      button.hidden = !round?.audio?.[button.dataset.source];
       button.setAttribute('aria-pressed', String(loaded && button.dataset.source === deck.active));
       button.disabled = busy;
     });
@@ -53,6 +54,7 @@
     $('#progress').textContent = round.done ? 'Study complete. Thank you for listening.'
       : `Comparison ${round.position} of ${round.total}`;
     $('#status').textContent = '';
+    $('#resume').hidden = !!round.done;
     sync();
   }
 
@@ -82,6 +84,9 @@
       sync();
     } catch (error) {
       $('#status').textContent = error.message;
+    } finally {
+      busy = false;
+      sync();
     }
   }
   $('#confirm').onclick = () => vote(deck.active);
