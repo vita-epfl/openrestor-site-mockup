@@ -45,7 +45,7 @@ window.ORListening = (() => {
 
   const fileId = name => /(?:^|\/)(item-[a-f0-9]{24})\.wav$/i.exec(name)?.[1].toLowerCase();
   const view = async blob => new DataView(await blob.arrayBuffer());
-  const readSignature = (value, offset, expected) => offset + 4 <= value.byteLength && value.getUint32(offset, true) === expected;
+  const readSignature = (value, offset, expected) => offset >= 0 && offset + 4 <= value.byteLength && value.getUint32(offset, true) === expected;
 
   // Read the directory without buffering a full Test archive.
   async function openZip(file) {
@@ -57,10 +57,28 @@ window.ORListening = (() => {
     if (eocd < 0 || tail.getUint16(eocd + 4, true) || tail.getUint16(eocd + 6, true)) {
       throw new Error('Choose a standard single-file ZIP archive.');
     }
-    const count = tail.getUint16(eocd + 10, true);
-    const length = tail.getUint32(eocd + 12, true), start = tail.getUint32(eocd + 16, true);
-    if (count === 65535 || length > 2097152 || start + length > tailOffset + eocd) {
-      throw new Error('Choose a standard non-ZIP64 archive with WAV files named by Test ID.');
+    const integer64 = (buffer, offset) => {
+      const number = Number(buffer.getBigUint64(offset, true));
+      if (!Number.isSafeInteger(number)) throw new Error('The ZIP archive is too large.');
+      return number;
+    };
+    let count = tail.getUint16(eocd + 10, true);
+    let length = tail.getUint32(eocd + 12, true), start = tail.getUint32(eocd + 16, true);
+    if (count === 65535 || length === 0xffffffff || start === 0xffffffff) {
+      const locatorAt = tailOffset + eocd - 20;
+      const locator = await view(file.slice(locatorAt, locatorAt + 20));
+      if (!readSignature(locator, 0, 0x07064b50) || locator.getUint32(4, true)
+        || locator.getUint32(16, true) !== 1) throw new Error('Invalid single-file ZIP64 archive.');
+      const recordAt = integer64(locator, 8);
+      const record = await view(file.slice(recordAt, recordAt + 56));
+      if (record.byteLength !== 56 || !readSignature(record, 0, 0x06064b50)
+        || record.getUint32(16, true) || record.getUint32(20, true)) throw new Error('Invalid ZIP64 directory.');
+      count = integer64(record, 32);
+      length = integer64(record, 40);
+      start = integer64(record, 48);
+    }
+    if (count > 10000 || length > 2097152 || start + length > tailOffset + eocd) {
+      throw new Error('Invalid or oversized ZIP directory.');
     }
     const directory = await view(file.slice(start, start + length));
     const decoder = new TextDecoder(), members = new Map();
@@ -71,11 +89,32 @@ window.ORListening = (() => {
       if (next > length) throw new Error('Invalid ZIP directory.');
       const name = decoder.decode(new Uint8Array(directory.buffer, offset + 46, nameLength));
       if (members.has(name)) throw new Error(`Duplicate ZIP member: ${name}`);
-      members.set(name, {
+      const entry = {
         method: directory.getUint16(offset + 10, true), encrypted: directory.getUint16(offset + 8, true) & 1,
         packed: directory.getUint32(offset + 20, true), size: directory.getUint32(offset + 24, true),
         local: directory.getUint32(offset + 42, true),
-      });
+      };
+      const needsZip64 = ['size', 'packed', 'local'].some(key => entry[key] === 0xffffffff);
+      let expandedZip64 = false;
+      let extra = offset + 46 + nameLength;
+      const extraEnd = extra + directory.getUint16(offset + 30, true);
+      while (extra + 4 <= extraEnd) {
+        const tag = directory.getUint16(extra, true), size = directory.getUint16(extra + 2, true);
+        if (extra + 4 + size > extraEnd) throw new Error('Invalid ZIP extra field.');
+        if (tag === 1) {
+          expandedZip64 = true;
+          let cursor = extra + 4;
+          for (const key of ['size', 'packed', 'local']) {
+            if (entry[key] !== 0xffffffff) continue;
+            if (cursor + 8 > extra + 4 + size) throw new Error('Missing ZIP64 entry size.');
+            entry[key] = integer64(directory, cursor);
+            cursor += 8;
+          }
+        }
+        extra += 4 + size;
+      }
+      if (needsZip64 && !expandedZip64) throw new Error('Missing ZIP64 entry data.');
+      members.set(name, entry);
       offset = next;
     }
 

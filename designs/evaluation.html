@@ -22,15 +22,25 @@
     <h2 id="prepare">Prepare a synthetic submission</h2>
     <div>
       <p>Install the scorer into the Python environment you use for inference. This command requires Python 3.11 or later and Git.</p>
-      <pre class="code"><code>python -m pip install "openrestor @ git+https://github.com/vita-epfl/OpenRestor.git@ff9eecabdb07cde2d307364ed830c0eab6d74edb"</code></pre>
-      <p><a href="https://github.com/vita-epfl/OpenRestor-audio-restoration-template/tree/ad937c3f5cbf7f938032cfd8f560f970199e7568#prepare-a-synthetic-submission">Use the audio restoration template</a> to run your model and prepare the files. Download the <a href="datasets.html">Test and Evaluation data</a> for your track.</p>
+      <pre class="code"><code>python -m pip install "openrestor @ git+https://github.com/vita-epfl/OpenRestor.git@2e6ad1f9a2e884dd970685288cedb5d0005388ba"</code></pre>
+      <p><a href="https://github.com/vita-epfl/OpenRestor-audio-restoration-template/tree/db99acecb07c22216a525b30c2651d5e86e0e182#prepare-a-synthetic-submission">Use the audio restoration template</a> to run your model and prepare the files. Download the <a href="datasets.html">Test and Evaluation data</a> for your track.</p>
       <ul>
         <li><code>restored_test.zip</code> contains one restored WAV per Test ID.</li>
         <li><code>evaluation_metrics.json</code> contains SI-SDR and log-mel results computed locally from the paired Evaluation clips.</li>
       </ul>
-      <p>For Synthetic Simple, produce one export per class and add the results to one card for the model version and track.
-        Select one pair, several pairs, or the folder containing their exports. The uploader detects the classes and
-        matches the files by run ID before checking each Test ZIP checksum.</p>
+      <p>For Synthetic Simple, choose what to evaluate in the template's shared <code>benchmark.toml</code>.
+        Use <code>degradation_class = "noise"</code> for one class, or <code>degradation_class = "all"</code>
+        for all 19 classes. Run the same command for either choice.</p>
+      <pre class="code"><code>python local_evaluation.py --config benchmark.toml</code></pre>
+      <p>A single-class run produces <code>restored_test.zip</code> and <code>evaluation_metrics.json</code>.
+        An all-class run also produces <code>submission.zip</code>, containing a linked pair for every class.
+        Select <b>Submission package ZIP</b> to upload that package directly. You can also select one pair,
+        several pairs, or the folder containing their exports.</p>
+      <p>The uploader detects the track and classes, matches files by run ID and checks the ZIP checksums.
+        Add class results to one model card for the same version and track. A later upload for the same class
+        replaces its previous result. Each class covers 100 Test clips and 2,389 Evaluation clips.</p>
+      <p>Synthetic Multiple Blind already combines degradations in one set and uses one export.
+        Omit <code>degradation_class</code> for that track.</p>
       <p>Pilot reports with partial Evaluation coverage can stay private. Each public class result needs the full
         Evaluation split. The Overall comparison requires 19 complete, comparable class results.</p>
       <p>Use <code>openrestor-score validate-submission</code> to check an existing pair of files
@@ -41,7 +51,7 @@
   <section aria-labelledby="source">
     <h2 id="source">Scorer source and protocol</h2>
     <div>
-      <p>See the <a href="https://github.com/vita-epfl/OpenRestor">OpenRestor source repository</a> for the scorer and validation code, and the <a href="https://github.com/vita-epfl/OpenRestor/blob/ff9eecabdb07cde2d307364ed830c0eab6d74edb/docs/local_evaluation_protocol.md">local evaluation protocol</a> for the result format and scorer commands. Live Real has a separate provisional unpaired protocol.</p>
+      <p>See the <a href="https://github.com/vita-epfl/OpenRestor">OpenRestor source repository</a> for the scorer and validation code, and the <a href="https://github.com/vita-epfl/OpenRestor/blob/2e6ad1f9a2e884dd970685288cedb5d0005388ba/docs/local_evaluation_protocol.md">local evaluation protocol</a> for the result format and scorer commands. Live Real has a separate provisional unpaired protocol.</p>
     </div>
   </section>
 </main>
