@@ -14,7 +14,12 @@ window.ORSubmission = (() => {
 
   async function readTest(zip) {
     const archive = await ORListening.openZip(zip);
-    if (!archive.members.has(receiptName)) throw new Error('This Test ZIP has no run manifest. Export a new submission with the current template.');
+    if (!archive.members.has(receiptName)) {
+      if ([...archive.members.keys()].some(name => name.endsWith('/restored_test.zip'))) {
+        throw new Error('Use Submission package ZIP to upload this class package.');
+      }
+      throw new Error('This Test ZIP has no run manifest. Export a new submission with the current template.');
+    }
     let receipt;
     try { receipt = JSON.parse(await (await archive.read(receiptName, 16384, 'application/json')).text()); }
     catch { throw new Error('The Test ZIP contains an invalid submission manifest.'); }
@@ -86,6 +91,42 @@ window.ORSubmission = (() => {
     }
   }
 
+  async function expandBundle(file) {
+    const archive = await ORListening.openZip(file);
+    if (archive.members.has(receiptName)) {
+      throw new Error('This is a single-class Test ZIP. Select it with its Evaluation JSON, or choose a submission package.');
+    }
+    const exports = new Map();
+    for (const name of archive.members.keys()) {
+      if (name.endsWith('/')) continue;
+      const parts = name.split('/');
+      if (parts.some(part => !part || part === '..' || part === '.' || part.includes('\\'))) {
+        throw new Error('Invalid path in submission package.');
+      }
+      const filename = parts.pop();
+      if (!['restored_test.zip', 'evaluation_metrics.json'].includes(filename)) {
+        if (['README.md', 'package_manifest.json', 'submission_bundle.json'].includes(filename)) continue;
+        throw new Error('Unexpected file in submission package: ' + name);
+      }
+      const folder = parts.join('/');
+      const pair = exports.get(folder) || {};
+      pair[filename] = name;
+      exports.set(folder, pair);
+    }
+    if (!exports.size || exports.size > OR.CLASSES.length) throw new Error('Choose a package containing one to 19 class exports.');
+    const zips = [], reports = [];
+    for (const pair of exports.values()) {
+      if (!pair['restored_test.zip'] || !pair['evaluation_metrics.json']) {
+        throw new Error('Every class folder needs restored_test.zip and evaluation_metrics.json.');
+      }
+      const zip = await archive.read(pair['restored_test.zip'], 805000000, 'application/zip');
+      const report = await archive.read(pair['evaluation_metrics.json'], 32 * 1024 ** 2, 'application/json');
+      zips.push(new File([zip], 'restored_test.zip', { type: 'application/zip' }));
+      reports.push(new File([report], 'evaluation_metrics.json', { type: 'application/json' }));
+    }
+    return { zips, reports };
+  }
+
   async function verify(zip, detected) {
     const { archive, report } = detected;
     const expectedTest = new Set(release.test.map(id => id + '.wav'));
@@ -114,5 +155,5 @@ window.ORSubmission = (() => {
     return { ...evaluation, expected: expectedEvaluation.size, pilot: report.pilot === true || !complete };
   }
 
-  return { inspect, inspectBatch, verify };
+  return { inspect, inspectBatch, verify, expandBundle };
 })();

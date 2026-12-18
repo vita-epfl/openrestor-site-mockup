@@ -763,19 +763,23 @@
 
   // ---- workspace dialogs: create a card, upload results, details, studies ----
   const uploadRows = (batch = true) => `
+        ${batch ? '<label for="or-u-bundle"><span>Submission package ZIP<small>One class or all 19 Synthetic Simple classes.</small></span><input type="file" id="or-u-bundle" accept=".zip,application/zip"></label>' : ''}
+        ${batch ? '<p class="or-note">Or select the separate export files below.</p>' : ''}
         <label for="or-u-audio"><span>Restored Test ZIP</span><input type="file" id="or-u-audio" accept=".zip,application/zip"${batch ? ' multiple' : ''} required></label>
         <label for="or-u-metrics"><span>Evaluation metrics JSON</span><input type="file" id="or-u-metrics" accept=".json,application/json"${batch ? ' multiple' : ''} required></label>
         ${batch ? '<label for="or-u-folder" hidden><span>Or choose an exports folder<small>The importer looks for restored_test.zip and evaluation_metrics.json in its subfolders.</small></span><input type="file" id="or-u-folder" webkitdirectory multiple></label>' : ''}
         <div><span>Detected track and class<small>Read from the uploaded files.</small></span><output id="or-u-track">Select both files</output></div>`;
-  const UPLOAD_NOTE = 'Select one ZIP and JSON per export. For Synthetic Simple, you can select multiple pairs for one model version. Files are matched by run ID.';
+  const UPLOAD_NOTE = 'Upload a submission package, or select a Test ZIP and its Evaluation JSON. For Synthetic Simple, one class, several classes or all 19 classes belong to the same model card. Track and classes are detected from the files.';
   const uploadFooter = () => `<p class="or-note">${UPLOAD_NOTE} <a href="evaluation.html#prepare-submission">Prepare a submission</a></p><p class="or-need" id="or-u-error" role="status"></p>`;
   function handleResultSubmission(d, value, commit) {
     const zip = $('#or-u-audio', d), metrics = $('#or-u-metrics', d);
     const folder = $('#or-u-folder', d);
+    const bundle = $('#or-u-bundle', d);
     const track = $('#or-u-track', d), error = $('#or-u-error', d);
     let inspection = 0;
     if (folder && 'webkitdirectory' in folder) folder.closest('label').hidden = false;
-    function selectedFiles() {
+    async function selectedFiles() {
+      if (bundle?.files.length) return ORSubmission.expandBundle(bundle.files[0]);
       const directory = [...(folder?.files || [])];
       return directory.length ? {
         zips: directory.filter(file => file.name === 'restored_test.zip'),
@@ -789,12 +793,20 @@
       track.textContent = 'Select both files';
       if (event.target === folder) {
         zip.value = metrics.value = '';
+        if (bundle) bundle.value = '';
+      } else if (event.target === bundle) {
+        zip.value = metrics.value = '';
+        if (folder) folder.value = '';
       } else if (folder) {
         folder.value = '';
+        if (bundle) bundle.value = '';
       }
       const fromFolder = !!folder?.files.length;
-      zip.required = metrics.required = !fromFolder;
-      const { zips, reports } = selectedFiles();
+      zip.required = metrics.required = !fromFolder && !bundle?.files.length;
+      let zips, reports;
+      try { ({ zips, reports } = await selectedFiles()); }
+      catch (failure) { if (request === inspection) error.textContent = failure.message; return; }
+      if (request !== inspection) return;
       if (!zips.length || !reports.length) {
         if (fromFolder) track.textContent = 'The folder does not contain both required export files.';
         return;
@@ -813,16 +825,18 @@
     zip.addEventListener('change', refresh);
     metrics.addEventListener('change', refresh);
     folder?.addEventListener('change', refresh);
+    bundle?.addEventListener('change', refresh);
     d.querySelector('form').addEventListener('submit', async event => {
       const button = event.submitter;
       if (button?.value !== value) return;
       event.preventDefault();
       button.disabled = zip.disabled = metrics.disabled = true;
       if (folder) folder.disabled = true;
+      if (bundle) bundle.disabled = true;
       ++inspection;
       error.textContent = '';
       try {
-        const { zips, reports } = selectedFiles();
+        const { zips, reports } = await selectedFiles();
         const submissions = [];
         for await (const { zip: file, metricsFile, detected } of ORSubmission.inspectBatch(zips, reports)) {
           if (!d.open) return;
@@ -841,6 +855,7 @@
       } finally {
         button.disabled = zip.disabled = metrics.disabled = false;
         if (folder) folder.disabled = false;
+        if (bundle) bundle.disabled = false;
       }
     });
   }
