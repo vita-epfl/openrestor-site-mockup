@@ -65,7 +65,7 @@ window.ORSubmission = (() => {
       throw new Error('Select one Test ZIP and one Evaluation JSON per class, up to 19 pairs.');
     }
     if (zips.length === 1) {
-      yield { zip: zips[0], detected: await inspect(zips[0], reports[0]) };
+      yield { zip: zips[0], metricsFile: reports[0], detected: await inspect(zips[0], reports[0]) };
       return;
     }
     const byRun = new Map();
@@ -82,7 +82,7 @@ window.ORSubmission = (() => {
       const file = byRun.get(run);
       if (!file) throw new Error(`No matching Evaluation JSON for ${zip.name} (run ${run}).`);
       byRun.delete(run);
-      yield { zip, detected: match(test, await OREvaluation.parse(file)) };
+      yield { zip, metricsFile: file, detected: match(test, await OREvaluation.parse(file)) };
     }
   }
 

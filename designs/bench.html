@@ -93,7 +93,7 @@ function render() {
 const actions = {
   card: OR.openCard,
   upload: () => OR.openUpload(selectResult), files: () => OR.openCardFiles(selected().cls), result: () => OR.openResultShare(selected().cls),
-  study: OR.openStudy, publish: OR.openPublish, unpublish: OR.openUnpublish,
+  study: () => OR.openStudy(selected().cls), publish: OR.openPublish, unpublish: OR.openUnpublish,
   version: () => OR.openCreate(card => { location.href = 'bench.html?card=' + encodeURIComponent(card.id); }, current()),
 };
 $('#actions').addEventListener('click', event => actions[event.target.closest('[data-do]')?.dataset.do]?.());

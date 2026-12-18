@@ -34,7 +34,7 @@
     <button type="button" class="btn" id="out">Sign out</button>
   </div>
   <div class="cols">
-    <section class="panel" aria-labelledby="pTitle">
+    <section class="panel" id="profile-panel" aria-labelledby="pTitle">
       <h2 id="pTitle">Profile &amp; access</h2>
       <form class="profile" id="profile">
         <label class="field">Name<input id="name" autocomplete="name" required></label>
@@ -54,7 +54,7 @@
     </section>
     <section class="panel danger" aria-labelledby="dTitle">
       <h2 id="dTitle">Data &amp; account</h2>
-      <p>Remove a published result, delete experiment data or delete your account. Retention and backup handling will be defined in the final policy.</p>
+      <p id="account-data-note">Remove a published result, delete experiment data or delete your account. Retention and backup handling will be defined in the final policy.</p>
       <div class="acts"><button type="button" class="btn" id="mine">Download my data</button><button type="button" class="btn" id="unpub">Unpublish a model</button><button type="button" class="btn" id="wipe">Delete experiment data</button><button type="button" class="btn" id="del">Delete account</button></div>
     </section>
   </div>
@@ -70,14 +70,27 @@ OR.requireUser();
 OR.top('workspace'); OR.sub('account');
 const u = ws.user || { name: '', email: '', org: '' };
 $('#name').value = u.name; $('#email').value = u.email; $('#org').value = u.org || '';
+if (OR.backend) {
+  $('#profile-panel').hidden = true;
+  $('#account-data-note').textContent = 'Unpublish a result to remove it from the public leaderboard. Open My models to download or delete an uploaded result.';
+  for (const selector of ['#pw', '#mine', '#wipe', '#del']) $(selector).hidden = true;
+}
 
 function render() {
   $('#listening').innerHTML = Listener.profile();
   const items = [...ws.studies.filter(s => s.status === 'active').map(s => ({ kind: 'study', id: s.id, label: s.name, what: 'Blind study link' })), ...ws.links.map((l, i) => ({ kind: 'link', id: i, label: l.label, what: 'Result link: audio and metrics' }))];
   $('#shared').innerHTML = items.length ? items.map(x => `<li><span><b>${esc(x.label)}</b><br>${x.what}</span><button type="button" class="btn" data-kind="${x.kind}" data-id="${x.id}">Revoke</button></li>`).join('') : '<li>No active links.</li>';
 }
-$('#shared').addEventListener('click', e => {
+$('#shared').addEventListener('click', async e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;
+  if (OR.backend) {
+    try {
+      if (b.dataset.kind === 'study') await OR.backend.closeStudy(ws.studies.find(s => s.id === b.dataset.id));
+      else await OR.backend.revoke(ws.links[Number(b.dataset.id)]);
+      toast('Link revoked.');
+    } catch (error) { toast(error.message); }
+    return;
+  }
   if (b.dataset.kind === 'study') ws.studies.find(s => String(s.id) === b.dataset.id).status = 'closed'; else ws.links.splice(Number(b.dataset.id), 1);
   ws.emit(); toast('Link revoked. Preview only.');
 });
@@ -96,13 +109,23 @@ $('#mine').addEventListener('click', () => OR.openDownload('Download my data', '
   ['links', 'Shared links', 'Every link you created, active or revoked. CSV.', true],
 ]));
 $('#pw').addEventListener('click', () => OR.confirmBox('Change password', 'A confirmation link would be emailed to you, and the new password set from there. Preview only: nothing is sent.', 'Send link', () => toast('Preview only: no email was sent.')));
-$('#out').addEventListener('click', () => { OR.signOut(); location.href = 'index.html'; });
+$('#out').addEventListener('click', async () => {
+  try { await OR.signOut(); location.href = 'index.html'; }
+  catch (error) { toast(error.message); }
+});
 $('#unpub').addEventListener('click', () => {
   const pub = ws.cards.filter(c => c.status === 'published');
   if (!pub.length) return toast('You have no published model.');
   const d = OR.dialog('or-unpub', 'Unpublish a model', 'It leaves the leaderboard and goes back to private. Its votes are kept.', `<div class="or-rows"><label for="or-which"><span>Published version</span><select id="or-which">${pub.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.ver)}</option>`).join('')}</select></label></div>`, '<button class="or-btn" value="cancel">Cancel</button><button class="or-btn primary" value="ok">Unpublish</button>');
-  d.addEventListener('close', () => {
+  d.addEventListener('close', async () => {
     if (d.returnValue !== 'ok') return;
+    if (OR.backend) {
+      try {
+        OR.backend.update(await OR.backend.request('cards/' + $('#or-which', d).value + '/publish', 'DELETE'));
+        toast('Model card unpublished.');
+      } catch (error) { toast(error.message); }
+      return;
+    }
     ws.cards.find(c => c.id === $('#or-which', d).value).status = 'private';
     OR.useCard(); ws.emit(); toast('Unpublished. Preview only.');
   });

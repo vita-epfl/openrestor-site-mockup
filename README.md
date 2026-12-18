@@ -1,6 +1,26 @@
 # OpenRestor site mockup
 
-Standalone visual prototype created for the local-evaluation redesign. Open `index.html` in a browser. It uses fictional data and does not connect to OpenRestor, create accounts, upload audio, calculate metrics, publish scores or implement the API. All interactions are simulated. Google Fonts are optional; the interface falls back to system fonts when offline.
+Open `index.html` in a browser for the standalone visual prototype. The static site uses fictional data and simulated workspace actions. Run the local demo below to persist uploaded submissions in private S3 storage. Google Fonts are optional and the interface falls back to system fonts when offline.
+
+## Local S3 workspace demo
+
+Install Python 3.10+ and FFmpeg. Configure AWS CLI profiles `openrestor-private-read` and `openrestor-private-write` with read-only and read/write access to the private bucket. Both profiles are read by the backend process.
+
+```bash
+python -m pip install -r demo_backend/requirements.txt
+python -m demo_backend.server --bucket YOUR_PRIVATE_BUCKET_NAME
+```
+
+Open [the local sign-in page](http://127.0.0.1:8766/designs/signin.html) and choose **Try it with a demo account**. A browser cookie grants access to one isolated demo workspace. Signing out or clearing the cookie ends access to that workspace. The demo has no email login or account recovery. The server binds to loopback. When it runs on a remote workstation, forward its port with SSH before opening the page.
+
+1. Create a card with `restored_test.zip` and `evaluation_metrics.json` from the same template export. The server detects the dataset release, track and degradation from both files and checks their run metadata, SHA-256, coverage and WAV formats. SSI and SSB cards can include several degradation results. The supported upload tracks are SSI, SSB and SMB.
+2. Listen to the ten fixed Test pairs for the selected result. Download the original files from the workspace. The originals and previews are private objects under the `openrestor-demo/` prefix. The backend authorizes and streams each playback request. It stores card metadata, links and study votes in SQLite under `.demo-data/` by default.
+3. **Share result** creates a revocable read-only link and can hide the model name and resources. **Publish** adds complete results to the leaderboard and makes their listening pairs accessible without a session on this instance. Pilot reports remain accessible through the workspace and private links. Account revokes result links. Unpublish removes public access. Partner invitations require access to the same running instance.
+4. **Create listening study** compares two compatible uploaded results or one upload against the bundled DSP baseline. Each listener gets three excerpts with randomized A/B assignments. Votes and preference scores stay in the owner's Listening studies page. A tie counts as half a preference point. Close a study to stop access and voting.
+
+Generate a synthetic upload fixture with `python -m demo_backend.smoke_test --fixture /path/to/fixture` after installing `httpx`. Its metrics are fabricated and flagged as a private pilot. Run `python -m demo_backend.smoke_test --bucket YOUR_PRIVATE_BUCKET_NAME` to check the full flow with temporary synthetic uploads in S3 and verify their cleanup.
+
+The loopback demo uses browser-scoped workspace credentials. Production identity, public hosting, and participant API keys remain separate integration work.
 
 Pages: public home, workspace overview, model cards, a private model version, datasets, leaderboard with model/track/version filters, anonymous listening simulation, private studies, and API overview. This folder is separate from the OpenRestor project.
 

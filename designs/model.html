@@ -27,7 +27,8 @@ const params = new URLSearchParams(location.search), token = params.get('shared'
 const sharedView = !!(token || resultId);
 const link = token ? ws.links.find(link => link.token === token)
   : resultId && ws.links.find(link => !link.token && link.card === resultId);
-const shared = link && ws.cards.find(card => card.id === link.card);
+const shared = OR.backend ? OR.backend.boot.shared?.card : link && ws.cards.find(card => card.id === link.card);
+const anonymous = OR.backend ? !!OR.backend.boot.shared?.anonymous : !!token;
 const all = OR.standings();
 const base = sharedView ? shared && workspaceResult(shared) : all.find(row => row.key === params.get('id'));
 const requested = params.get('degradation');
@@ -41,10 +42,10 @@ OR.top('leaderboard', { downloadData: false, showAccount: !token });
 if (!entry) {
   $('#page').innerHTML = '<div class="page-head"><div><h1>Model not found</h1><p>Open an active result link or choose a model on the <a href="leaderboard.html">leaderboard</a>.</p></div></div>';
 } else {
-  const title = token ? 'Anonymous model' : modelName(entry);
+  const title = anonymous ? 'Anonymous model' : modelName(entry);
   document.title = `OpenRestor · ${title}`;
   if (sharedView) $('#crumb').textContent = 'Shared result';
-  const row = token ? { ...entry, name: 'Anonymous model', ver: '', team: '' } : entry;
+  const row = anonymous ? { ...entry, name: 'Anonymous model', ver: '', team: '' } : entry;
   const provenance = [['Source code', entry.code], ['Model weights', entry.weights], ['Paper', entry.paper]]
     .filter(([, url]) => /^https?:\/\//i.test(url || ''));
   const benchHref = 'bench.html?card=' + encodeURIComponent(entry.key)
@@ -63,14 +64,14 @@ if (!entry) {
       <header class="sec-head"><h2 id="listening-title">Test listening pairs</h2></header>
       <div id="listening"></div>
     </section>
-    ${!token && provenance.length ? `<section class="sec"><header class="sec-head"><h2>Model resources</h2></header><ul>
+    ${!anonymous && provenance.length ? `<section class="sec"><header class="sec-head"><h2>Model resources</h2></header><ul>
       ${provenance.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul></section>` : ''}`;
   $('#view-metrics').onclick = () => ORResults.openMetrics(row);
   $('#card-scope')?.addEventListener('change', event => {
     params.set('degradation', event.target.value);
     location.search = params.toString();
   });
-  ORListening.mount($('#listening'), () => ({ ...entry, id: entry.key, hideDemoIdentity: !!token }));
+  ORListening.mount($('#listening'), () => ({ ...entry, id: entry.key, hideDemoIdentity: anonymous }));
 }
 </script>
 </body>

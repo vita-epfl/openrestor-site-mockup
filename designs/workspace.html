@@ -180,7 +180,7 @@ function seen(c) {
   if (!OR.cardView(c).metrics && c.status === 'private' && !ws.links.some(link => link.card === c.id)) return 'Restored audio available. Metrics pending.';
   return {
     private: ws.links.some(link => link.card === c.id) ? 'Anyone with the result link can open its card.' : 'Only you can see these results.',
-    published: 'On the public leaderboard. Anyone can hear it and vote.',
+    published: OR.backend ? 'On the public leaderboard. Anyone can hear it.' : 'On the public leaderboard. Anyone can hear it and vote.',
   }[c.status];
 }
 
@@ -262,16 +262,17 @@ function confirmStep(id, title, intro, body, label, kind, fn) {
 // Publish first says what it changes for good, then opens the publish form (checks and the public code link).
 function askPublish(c) {
   confirmStep('ws-publish', `Publish ${esc(full(c))}?`,
-    'It goes on the public leaderboard under its name: anyone can hear it and vote. You can unpublish it later, but you cannot take back what people heard or the votes they cast.',
+    OR.backend ? 'Anyone can listen to the published results on the public leaderboard. You can unpublish the card later.'
+      : 'It goes on the public leaderboard under its name: anyone can hear it and vote. You can unpublish it later, but you cannot take back what people heard or the votes they cast.',
     `<div class="or-rows shift">
         <div><span>Who can hear it</span><span>${ws.links.some(link => link.card === c.id) ? 'People with your result link' : 'Only you'}<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Anyone</b></span></div>
         <div><span>Leaderboard</span><span>Not listed<i aria-hidden="true">→</i><span class="vh"> becomes </span><b>Listed, rating provisional</b></span></div>
       </div>
-      <p class="or-note">Next, you add the link to its public code. Preview only: nothing is published.</p>`,
+      <p class="or-note">Add the link to its public code on the next screen.${OR.backend ? '' : ' Preview only: nothing is published.'}</p>`,
     'Continue to publish', '', () => OR.openPublish());
 }
 function askDelete(c) {
-  const studies = ws.studies.filter(s => s.card === c.id && s.status === 'active');
+  const studies = ws.studies.filter(s => (s.card === c.id || s.opponent === c.id) && s.status === 'active');
   const lost = [
     'The model card, its uploaded results and its details.',
     c.status === 'published' ? 'Its place on the public leaderboard.' : '',
@@ -279,17 +280,23 @@ function askDelete(c) {
     studies.length ? `${studies.length === 1 ? 'Its listening study closes' : `Its ${studies.length} listening studies close`}; the votes so far stay in Listening studies.` : '',
   ].filter(Boolean);
   confirmStep('ws-delete', `Delete ${esc(full(c))}?`, 'This cannot be undone. Deleting removes:',
-    `<ul class="lose">${lost.map(x => `<li>${x}</li>`).join('')}</ul><p class="or-note">Preview only: it is removed from this browser tab.</p>`,
+    `<ul class="lose">${lost.map(x => `<li>${x}</li>`).join('')}</ul>${OR.backend ? '' : '<p class="or-note">Preview only: it is removed from this browser tab.</p>'}`,
     `Delete ${esc(full(c))}`, 'danger', () => remove(c));
 }
-function remove(c) {
+async function remove(c) {
   const i = ws.cards.indexOf(c); if (i < 0) return;
+  if (OR.backend) {
+    try {
+      await OR.backend.request('cards/' + c.id, 'DELETE');
+      OR.backend.boot.publicCards = OR.backend.boot.publicCards.filter(card => card.id !== c.id);
+    } catch (error) { return OR.toast(error.message); }
+  }
   ws.cards.splice(i, 1);
   ws.links = ws.links.filter(link => link.card !== c.id);
-  for (const s of ws.studies) if (s.card === c.id && s.status === 'active') s.status = 'closed';
+  for (const s of ws.studies) if ((s.card === c.id || s.opponent === c.id) && s.status === 'active') s.status = 'closed';
   OR.useCard(); // keeps the selected card, or moves to the first one left
   ws.emit();
-  OR.toast(`${full(c)} deleted. Preview only.`);
+  OR.toast(`${full(c)} deleted.${OR.backend ? '' : ' Preview only.'}`);
   // focus goes to the card that took its place, or to the next thing to do
   const cards = $$('#models .vr');
   (cards[Math.min(i, cards.length - 1)]?.querySelector('.go a') || $('#models [data-do=create]') || $('[data-do=create]'))?.focus();
