@@ -38,6 +38,7 @@
 </main>
 <footer id="foot"></footer>
 <script src="core.js"></script>
+<script src="test-listening-data.js"></script>
 <script>
 'use strict';
 const { ws, esc, toast, $ } = OR;
@@ -51,7 +52,7 @@ function render() {
     const c = cardOf(s), open = s.status === 'active';
     const score = OR.studyScore(s), choices = OR.backend ? s.votes : Object.keys(s.choices || {}).length;
     return `<li><div class="row${open ? '' : ' closed'}" data-tone="a" data-id="${s.id}">
-      <span class="id"><span class="kicker">Created ${esc(s.date)}</span><strong>${esc(s.name)}</strong><span class="fineprint">${esc(setupText(s.setup || ws.setup))}</span></span>
+      <span class="id"><span class="kicker">Created ${esc(s.date)}</span><strong>${esc(s.name)}</strong><span class="fineprint">${OR.backend ? esc([s.scope, `${s.comparisons} comparisons per listener`].filter(Boolean).join(' · ')) : esc(setupText(s.setup || ws.setup))}</span></span>
       <span class="num"><small>Model version</small><b>${c ? `${esc(c.name)} · ${esc(c.ver)}` : 'Removed'}</b></span>
       <span class="num"><small>Responses</small><b>${s.votes} votes</b><i>${s.listeners} listener${s.listeners === 1 ? '' : 's'}</i></span>
       <span class="num"><small>Preference score</small><b>${score === null ? 'Pending' : score + '%'}</b><i>${score === null ? `${choices} / ${OR.STUDY_GOAL} choices` : 'of preference points'}</i></span>

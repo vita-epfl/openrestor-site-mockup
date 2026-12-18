@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
 
+from .database import Database
 from .server import create_app, token
 from .storage import S3Storage
 from .submissions import EVALUATION, FRAMES, RATE, RELEASE, TEST
@@ -107,9 +108,9 @@ def smoke(storage, directory):
             check(visitor.get(shared_audio), 404)
 
         studies = [
-            check(owner.post("/api/studies", json={"card": full["id"], "scope": "Noise", "name": "Private baseline"})).json(),
+            check(owner.post("/api/studies", json={"card": full["id"], "scope": "Noise", "name": "Private baseline", "comparisons": 3})).json(),
             check(owner.post("/api/studies", json={"card": full["id"], "scope": "Noise", "name": "Private A/B",
-                                                  "opponent": pilot["id"]})).json(),
+                                                  "opponent": pilot["id"], "comparisons": 3})).json(),
         ]
         for study in studies:
             study_path = "/api/studies/" + study["id"]
@@ -134,6 +135,33 @@ def smoke(storage, directory):
             check(owner.delete(study_path), 204)
             check(visitor.post(study_path + "/round"), 404)
             check(visitor.get(round_["audio"]["a"]), 404)
+
+        long_study = check(owner.post("/api/studies", json={
+            "card": full["id"], "scope": "Noise", "name": "100 comparisons",
+            "opponent": pilot["id"], "comparisons": 100,
+        })).json()
+        assert long_study["maxComparisons"] == long_study["comparisons"] == 100
+        long_path = "/api/studies/" + long_study["id"]
+        first = check(visitor.post(long_path + "/round")).json()
+        assert first["total"] == 100
+        state = Database(directory / "workspace.sqlite3")
+        with state.connect() as db:
+            rows = db.execute("SELECT * FROM rounds WHERE study = ?", (long_study["id"],)).fetchall()
+        assert {row["item"] for row in rows} == TEST
+        from .submissions import CATALOG
+        preview_ids = {entry["id"] for entry in CATALOG["simple-noise"]}
+        extended = next(row for row in rows if row["item"] not in preview_ids)
+        for side in ("a", "b"):
+            response = check(visitor.get(
+                f"{long_path}/audio/{extended['id']}/{side}", headers={"Range": "bytes=0-63"}
+            ), 206)
+            assert response.content == owner_audio.content
+        vote = dict(round=first["round"], choice="tie")
+        check(visitor.post(long_path + "/vote", json=vote), 204)
+        returning = TestClient(app, headers=HEADERS)
+        returning.cookies.update(visitor.cookies)
+        assert check(returning.post(long_path + "/round")).json()["position"] == 2
+        check(owner.delete(long_path), 204)
 
         check(owner.put(path + "/publish", json={"code": "https://example.org/demo"}))
         assert "Complete tone" in check(visitor.get("/designs/leaderboard.html")).text

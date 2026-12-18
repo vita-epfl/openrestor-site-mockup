@@ -46,6 +46,7 @@ class Study(BaseModel):
     scope: str = ""
     opponent: str = ""
     name: str = Field(min_length=1, max_length=100)
+    comparisons: int = Field(default=10, ge=1, le=100, strict=True)
 
 
 class Vote(BaseModel):
@@ -114,6 +115,7 @@ def project_card(db, card, request, share=None, *, public=False):
         if owner or public:
             entry["modelHash"] = result["modelHash"]
         if owner:
+            entry["testIds"] = result.get("testIds", sorted(TEST))
             entry["downloads"] = {
                 kind: f"{path}/files/{revision}/{kind}" for kind in ("zip", "json")
             }
@@ -142,8 +144,12 @@ def project_study(db, row):
         coalesce(sum(CASE WHEN choice = own_side THEN 1.0 WHEN choice = 'tie' THEN .5 ELSE 0 END), 0)
         FROM rounds WHERE study = ? AND choice IS NOT NULL""", (row["token"],)
     ).fetchone()
+    data = json.loads(row["data"])
     return dict(id=row["token"], card=row["card"], opponent=row["opponent"], name=row["name"], date=row["date"],
                 status="active" if row["active"] else "closed", votes=votes, listeners=listeners,
+                comparisons=data.get("comparisons", ROUNDS),
+                maxComparisons=len(data.get("items", CATALOG[data["dataset"]])),
+                scope=CLASSES.get(data["dataset"].removeprefix("simple-"), ""),
                 score=round(100 * points / votes) if votes >= ROUNDS else None)
 
 
@@ -426,12 +432,20 @@ def create_app(storage, database_path):
                                  if item["dataset"] == chosen["dataset"]), None)
                 if values.opponent == values.card or not opponent:
                     raise HTTPException(422, "Choose a different model with a result for the same Test inputs.")
+            available = set(chosen.get("testIds", TEST))
+            other_ids = opponent.get("testIds", TEST) if opponent else [
+                entry["id"] for entry in CATALOG[chosen["dataset"]]
+            ]
+            items = sorted(available.intersection(other_ids))
+            if values.comparisons > len(items):
+                raise HTTPException(422, f"These results share {len(items)} Test excerpts. Choose at most {len(items)} comparisons.")
             name = values.name.strip()
             if not name:
                 raise HTTPException(422, "Enter a study name.")
             study = token()
             data = dict(result=chosen["id"], dataset=chosen["dataset"],
-                        opponent=opponent["id"] if opponent else None)
+                        opponent=opponent["id"] if opponent else None,
+                        comparisons=values.comparisons, items=items)
             db.execute(
                 "INSERT INTO studies(token, owner, card, opponent, name, data, date) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (study, card["owner"], values.card, values.opponent or None, name, json.dumps(data), date_label()),
@@ -462,26 +476,29 @@ def create_app(storage, database_path):
         listener = existing if re.fullmatch(r"[\w-]{32}", existing, re.ASCII) else token()
         with state.connect(write=True) as db:
             row = active_study(db, study)
+            data = json.loads(row["data"])
+            count = data.get("comparisons", ROUNDS)
             rounds = db.execute("SELECT * FROM rounds WHERE study = ? AND listener = ? ORDER BY position",
                                 (study, listener)).fetchall()
             if not rounds:
-                entries = CATALOG[json.loads(row["data"])["dataset"]]
-                selected = secrets.SystemRandom().sample(entries, ROUNDS)
+                items = data.get("items", [entry["id"] for entry in CATALOG[data["dataset"]]])
+                selected = secrets.SystemRandom().sample(items, count)
                 db.executemany("INSERT INTO rounds(id, study, listener, position, item, own_side) VALUES (?, ?, ?, ?, ?, ?)",
-                               [(token(), study, listener, index, entry["id"], secrets.choice(["a", "b"]))
-                                for index, entry in enumerate(selected, 1)])
+                               [(token(), study, listener, index, item, secrets.choice(["a", "b"]))
+                                for index, item in enumerate(selected, 1)])
                 rounds = db.execute("SELECT * FROM rounds WHERE study = ? AND listener = ? ORDER BY position",
                                     (study, listener)).fetchall()
             ongoing = next((round_ for round_ in rounds if round_["choice"] is None), None)
         if ongoing:
             base = f"/api/studies/{study}/audio/{ongoing['id']}"
-            payload = dict(round=ongoing["id"], position=ongoing["position"], total=ROUNDS,
-                           audio={side: f"{base}/{side}" for side in ("input", "a", "b")})
+            has_input = any(entry["id"] == ongoing["item"] for entry in CATALOG[data["dataset"]])
+            sides = ("input", "a", "b") if has_input else ("a", "b")
+            payload = dict(round=ongoing["id"], position=ongoing["position"], total=count,
+                           audio={side: f"{base}/{side}" for side in sides})
         else:
-            payload = dict(done=True, total=ROUNDS)
+            payload = dict(done=True, total=count)
         response = JSONResponse(payload)
-        if existing != listener:
-            set_cookie(response, LISTENER, listener, request)
+        set_cookie(response, LISTENER, listener, request, max_age=30 * 86400)
         return response
 
     @app.post("/api/studies/{study}/vote")
@@ -520,7 +537,9 @@ def create_app(storage, database_path):
             dataset = data["dataset"]
             variant = "degraded" if side == "input" else "wavecraft-demo" if dataset == "multiple-blind" else "sonic"
             return local_response(local_audio(dataset, item, variant), requested)
-        return storage.response(f"{path}/{item}.wav", requested, "audio/wav")
+        if any(entry["id"] == item for entry in CATALOG[data["dataset"]]):
+            return storage.response(f"{path}/{item}.wav", requested, "audio/wav")
+        return local_response(storage.archive_audio(f"{path}/restored_test.zip", item), requested)
 
     @app.get("/")
     def index():
