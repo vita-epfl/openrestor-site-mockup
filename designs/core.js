@@ -371,12 +371,15 @@
 
   function resultPicker(classes, selected, overallAvailable) {
     if (!classes.length) return '';
-    const options = [OVERALL, ...classes].map(cls =>
+    const options = classes.map(cls =>
       `<option${cls === selected ? ' selected' : ''}>${esc(cls)}</option>`).join('');
-    const count = `${classes.length} / ${CLASSES.length} classes with results`;
-    const note = overallAvailable ? count : `${count} · Overall needs a complete, comparable result for all classes.`;
-    return `<div class="card-result-picker"><label for="card-scope">Degradation</label>
-      <select id="card-scope">${options}</select><span class="results-note">${note}</span></div>`;
+    const overallLabel = overallAvailable ? 'Overall · all 19 classes' : 'Overall · needs all 19 complete evaluations';
+    const count = `${classes.length} of ${CLASSES.length} degradation classes added`;
+    const pending = selected === OVERALL && !overallAvailable
+      ? '<p class="results-note">Overall needs complete, comparable evaluations for all 19 classes. Select a degradation to view its uploaded results.</p>' : '';
+    return `<div class="card-result-picker"><label for="card-scope">Results for</label>
+      <select id="card-scope" aria-describedby="card-class-count">${options}<option value="Overall"${selected === OVERALL ? ' selected' : ''}${overallAvailable ? '' : ' disabled'}>${overallLabel}</option></select>
+      <span class="results-note" id="card-class-count">${count}</span></div>${pending}`;
   }
 
   const modelHref = (key, scope) => 'model.html?id=' + encodeURIComponent(key)

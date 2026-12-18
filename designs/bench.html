@@ -19,6 +19,7 @@
   </div>
   <div class="model-result-controls">
     <div id="result-picker" hidden></div>
+    <div class="model-result-summary" id="result-summary" aria-live="polite"></div>
     <button class="btn" type="button" id="view-metrics">View all metrics</button>
   </div>
   <section class="sec" aria-labelledby="listening-title">
@@ -68,15 +69,21 @@ function render() {
   $('#name').textContent = modelName(card);
   const evaluation = view.evaluation;
   const metrics = evaluation?.pilot && evaluation.count !== null && evaluation.expected !== null
-    ? `Evaluation pilot · ${evaluation.count} / ${evaluation.expected} clips scored`
+    ? `Pilot evaluation · ${evaluation.count.toLocaleString('en-US')} of ${evaluation.expected.toLocaleString('en-US')} clips scored`
     : view.metrics ? 'Metrics available' : 'Metrics pending';
-  const coverage = simple ? `${classResults(card, true).length} / ${CLASSES.length} complete classes`
-    : `${view.files || 0} / 100 Test outputs`;
-  $('#status').textContent = `${published ? 'Published' : 'Private'} · ${coverage} · ${metrics}`;
+  $('#status').textContent = published ? 'Published' : 'Private';
+  const resultLabel = simple ? view.cls === OVERALL ? 'Overall results' : `Results for ${view.cls || 'this degradation'}` : 'Results';
+  const audio = view.cls === OVERALL ? '' : `Test audio · ${view.files || 0} of 100 files uploaded`;
+  $('#result-summary').innerHTML = `<strong>${OR.esc(resultLabel)}</strong>
+    ${audio ? `<p>${OR.esc(audio)}</p>` : ''}
+    <p>${OR.esc(metrics)}</p>`;
+  $('#listening-title').textContent = simple && view.cls && view.cls !== OVERALL
+    ? `Test listening pairs · ${view.cls}` : 'Test listening pairs';
   const picker = $('#result-picker');
   picker.innerHTML = OR.resultPicker(classResults(card).map(result => result.cls), view.cls, workspaceResult(card, OVERALL).overall);
   picker.hidden = !picker.innerHTML;
   $('#view-metrics').disabled = !view.metrics;
+  $('#view-metrics').setAttribute('aria-label', `View all metrics · ${view.cls || card.track}`);
   const button = (action, label, primary = false) =>
     `<button type="button" class="btn${primary ? ' solid' : ''}" data-do="${action}">${label}</button>`;
   $('#actions').innerHTML = [

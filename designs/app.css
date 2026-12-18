@@ -425,6 +425,9 @@ body.has-side{padding-left:var(--side-w);grid-template-columns:minmax(0,1fr)}
 .card-result-picker .results-note{margin:0}
 .model-track{display:inline-flex;margin:0;padding:5px 10px;border-radius:7px;background:var(--b);color:var(--b-ink);font:750 13px/1.3 var(--body)}
 .model-result-controls{display:grid;justify-items:start;gap:10px}
+.model-result-summary{display:grid;gap:4px}
+.model-result-summary strong{font-size:18px}
+.model-result-summary p{margin:0;font-size:14px;color:var(--muted)}
 .comparison-options{align-self:start;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .comparison-options summary{cursor:pointer;font-weight:650}
 .comparison-options summary span,.comparison-options small{color:var(--muted);font-size:12px}
