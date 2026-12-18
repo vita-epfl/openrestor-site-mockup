@@ -115,7 +115,7 @@
 <script>
 'use strict';
 const { DATASETS, TRACKS, CLASSES, showMetric, esc, $ } = OR;
-OR.top('home', { downloadData: false });
+OR.top('home');
 if (OR.ws.user) { const j = $('#join'); j.textContent = 'Open my workspace'; j.href = 'workspace.html'; }
 
 // The benchmark in numbers. Votes count each blind comparison once.

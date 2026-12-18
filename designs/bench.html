@@ -44,7 +44,7 @@ OR.requireUser();
 if (!ws.cards.length) location.replace('workspace.html');
 const query = new URLSearchParams(location.search);
 OR.useCard(query.get('card') || ws.card);
-OR.top('workspace', { downloadData: false });
+OR.top('workspace');
 
 const current = () => ws.current();
 let scope = query.get('degradation');

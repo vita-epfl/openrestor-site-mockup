@@ -38,7 +38,7 @@ const entry = !base ? null : shared
   ? workspaceResult(shared, scope)
   : (scope && scope !== base.cls ? OR.standings(scope).find(row => row.key === base.key)
     || { ...base, cls: OVERALL, evaluation: null, demo: false, rating: null, hasLocalAudio: false } : base);
-OR.top('leaderboard', { downloadData: false, showAccount: !token });
+OR.top('leaderboard', { showAccount: !token });
 if (!entry) {
   $('#page').innerHTML = '<div class="page-head"><div><h1>Model not found</h1><p>Open an active result link or choose a model on the <a href="leaderboard.html">leaderboard</a>.</p></div></div>';
 } else {
